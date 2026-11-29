@@ -610,7 +610,7 @@
       for (let p = 0; p < rd.length; p += 4)all.push(rgb2hsv(rd[p], rd[p + 1], rd[p + 2]));
       const use = all.filter(a => a[1] >= .12 && a[2] >= .1);
       (use.length ? use : all).forEach(([h, s, v]) => { sx += Math.cos(h * Math.PI / 180); sy += Math.sin(h * Math.PI / 180); ss += s; sv += v; n++ });
-      tr.lastSeen = 0; tr.nat = 0; tr.nlast = 0; tr.sig = null; tr.sigLast = null; tr.sigRef = null; tr.dom = null; tr.lsum = null; tr.learnAt = performance.now() + ($("tvue").value === "multi" ? +$("tvd").value * 1000 : 0); tr.learn = 0; tr.decor = []; tr.cand = null; tr.sus = null; tr.anch = true; tr.rx = px; tr.ry = py; sHist.length = 0; auto.max = 0;
+      tr.lastSeen = 0; tr.nat = 0; tr.nlast = 0; tr.sig = null; tr.sigLast = null; tr.sigRef = null; tr.dom = null; tr.lsum = null; tr.cal0 = performance.now(); tr.learnAt = performance.now() + ($("tvue").value === "multi" ? +$("tvd").value * 1000 : 0); tr.learn = 0; tr.decor = []; tr.cand = null; tr.sus = null; tr.anch = true; tr.rx = px; tr.ry = py; sHist.length = 0; auto.max = 0;
       let h = Math.atan2(sy, sx) * 180 / Math.PI; if (h < 0) h += 360;
       ref = { h, s: ss / n, v: sv / n }; waitingTap = false; startAudio(); vid.play().catch(() => { });
       say("Couleur mémorisée. Le suivi est actif.");
@@ -1259,7 +1259,7 @@ function insMode(I, now) {
 }
 const MUL = { note: 1, chord: 1, arp: .3, melody: .55, pad: 1.4 };
 function insTick(I, now, dt) {
-  if (!I.filt || !I.on) return;
+  if (!I.filt || !I.on || !musicReady()) return;
   const k = s => N(I.p + s), mode = insMode(I, now), txt = EL(I, "mode").value === "auto" ? "Mode actuel : " + I3MN[mode] + I.txt : "";
   if (txt !== I.shown) { I.shown = txt; EL(I, "st").textContent = txt }
   const ms = Math.max(90, (3200 - 2900 * k("rate")) * MUL[mode]); I.msCur = ms;
@@ -1364,7 +1364,7 @@ function updateSound() {
   wet.gain.setTargetAtTime(.05 + .7 * N("reverb"), t, .2);
   SRC.slice(1).forEach(([k]) => { $("m_" + k).style.width = srcVal(k) * 100 + "%" });
   $("dinfo").textContent = tr.found ? "Distance estimée : " + tr.dm.toFixed(1) + " m (cerf-volant supposé face à la caméra) · angle " + Math.round(tr.ang * 180 / Math.PI) + "° · traitement " + (tr.ms || 0).toFixed(0) + " ms · audio " + (((ac.baseLatency || 0) + (ac.outputLatency || 0)) * 1000).toFixed(0) + " ms" : "Distance estimée : –";
-  ;$("dinfo").textContent += (tr.sig ? " · forme : aplatissement " + tr.sig.a.toFixed(2) + ", remplissage " + tr.sig.f.toFixed(2) : "") + (tr.sigRef || tr.learnAt > performance.now() ? " · réf. " + (tr.learnAt > performance.now() ? "apprentissage dans " + Math.ceil((tr.learnAt - performance.now()) / 1000) + " s" : tr.learn >= learnN() ? "mémorisée" : "apprentissage " + tr.learn + "/" + learnN()) : "") + " · décor : " + (tr.decor || []).length + (BG.ready && $("tbgm").value === "1" ? " · soustraction de fond" : "") + " · repli plein cadre : " + Math.round(100 * (tr.fbr || 0)) + " %" + " · contexte audio : " + ac.state + " · voix : " + SFE.length + (WEAK ? " · mode économe" : "");
+  ;$("dinfo").textContent += (tr.sig ? " · forme : aplatissement " + tr.sig.a.toFixed(2) + ", remplissage " + tr.sig.f.toFixed(2) : "") + (tr.sigRef || tr.learnAt > performance.now() ? " · réf. " + (tr.learnAt > performance.now() ? "apprentissage dans " + Math.ceil((tr.learnAt - performance.now()) / 1000) + " s" : tr.learn >= learnN() ? "mémorisée" : "apprentissage " + tr.learn + "/" + learnN()) : "") + (!musicReady() ? " · musique en attente de l’apprentissage" : "") + " · décor : " + (tr.decor || []).length + (BG.ready && $("tbgm").value === "1" ? " · soustraction de fond" : "") + " · repli plein cadre : " + Math.round(100 * (tr.fbr || 0)) + " %" + " · contexte audio : " + ac.state + " · voix : " + SFE.length + (WEAK ? " · mode économe" : "");
 }
 
 /* ---------- Échantillons ---------- */
@@ -1947,6 +1947,20 @@ $("rec").addEventListener("click", () => {
   recTimer = setInterval(() => { const sec = Math.floor((Date.now() - t0) / 1000); $("rec").textContent = "■ Arrêter " + Math.floor(sec / 60) + ":" + String(sec % 60).padStart(2, "0") }, 500);
   $("rec").textContent = "■ Arrêter 0:00";
 });
+/* ---------- Réglages dépendants : grisés quand ils n’ont pas d’effet ---------- */
+function setOn(id, on) { const el = $(id); el.disabled = !on; const h = el.closest("label, .mr"); if (h) h.style.opacity = on ? "" : ".45" }
+function syncOpts() {
+  const shape = $("tmode").value !== "col" && $("flt").checked, multi = shape && $("tvue").value === "multi";
+  setOn("tvue", shape); setOn("tcont", shape); setOn("tvd", multi); setOn("tvn", multi); setOn("tfgt", $("tbgm").value === "1"); setOn("tmode", $("flt").checked)
+}
+["tmode", "tvue", "tbgm", "flt"].forEach(id => $(id).addEventListener("change", syncOpts)); syncOpts();
+/* ---------- Démarrage de la musique : dès le suivi, ou après l’apprentissage de la forme ---------- */
+function musicReady() {
+  if ($("tmode").value === "col" || !$("flt").checked) return true; // pas de forme à apprendre : la musique joue dès le suivi
+  if (!tr.cal0) return false; // pas encore calibré
+  const need = $("tvue").value === "multi" ? +$("tvn").value || 90 : 25, multi = $("tvue").value === "multi";
+  return tr.learn >= need || performance.now() - tr.cal0 > 20000 + (multi ? +$("tvd").value * 1000 : 0); // repli : si la forme ne s’apprend pas (objet trop petit), la musique démarre après 20 s
+}
 $("tsat").addEventListener("input", () => $("tsato").textContent = $("tsat").value);
 $("tvd").addEventListener("input", () => $("tvdo").textContent = $("tvd").value);
 $("tvn").addEventListener("input", () => $("tvno").textContent = $("tvn").value);
