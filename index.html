@@ -309,6 +309,10 @@
       <button id="reseed">Nouvelle graine</button>
       <button id="recal" disabled>Recalibrer</button>
       <button id="pp" disabled>Pause</button>
+      <button id="rec" title="Enregistre la vidéo et le son généré dans un fichier (téléchargé à l’arrêt)">● Enregistrer</button>
+      <select id="recmode" aria-label="Contenu de l’enregistrement" title="Image brute = flux de la caméra ou de la vidéo, sans marquages. Image marquée = ce que vous voyez (cercle, trace, masque). Le son est celui généré par la page.">
+        <option value="raw">image brute + son</option><option value="ann">image marquée + son</option><option value="silent">image brute, sans son</option></select>
+      <span id="recmsg" style="color:var(--mute);font-size:.85rem;align-self:center"></span>
       <button id="imu">Capteur IMU</button>
       <button id="imusim">Test IMU</button>
       <button id="snd">Son : activé</button>
@@ -1336,7 +1340,7 @@ function startAudio() {
   ac = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: WEAK ? "balanced" : "interactive" });
   ac.onstatechange = () => { dlog("audio " + ac.state); if (ac.state !== "running") ac.resume().catch(() => { }) };
   master = ac.createGain(); master.gain.value = .49;
-  const comp = ac.createDynamicsCompressor(); master.connect(comp); comp.connect(ac.destination);
+  const comp = ac.createDynamicsCompressor(); master.connect(comp); comp.connect(ac.destination); recDest = ac.createMediaStreamDestination(); comp.connect(recDest);
   bus = ac.createGain(); dry = ac.createGain(); wet = ac.createGain(); wet.gain.value = .4;
   const conv = ac.createConvolver(), len = Math.round(ac.sampleRate * (WEAK ? 1.2 : 2.4)), buf = ac.createBuffer(2, len, ac.sampleRate);
   for (let c = 0; c < 2; c++) { const ch = buf.getChannelData(c); for (let i = 0; i < len; i++)ch[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.5) }
@@ -1907,6 +1911,33 @@ document.querySelectorAll("details.sec").forEach(d => {
   const k = "kite_sec_" + d.dataset.sec;
   try { if (localStorage.getItem(k) === "0") d.open = false } catch (e) { }
   d.addEventListener("toggle", () => { try { localStorage.setItem(k, d.open ? "1" : "0") } catch (e) { } });
+});
+/* ---------- Enregistrement : vidéo + son généré (MediaRecorder) ---------- */
+let recDest = null, recM = null, recChunks = [], recTimer = 0;
+function recFinish(type) {
+  const blob = new Blob(recChunks, { type: type || "video/webm" }), ext = /mp4/.test(blob.type) ? "mp4" : "webm", a = document.createElement("a");
+  a.href = URL.createObjectURL(blob); a.download = "cerf-volant_" + new Date().toISOString().replace(/[:T]/g, "-").slice(0, 19) + "." + ext;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+  $("recmsg").textContent = "Enregistrement terminé : " + (blob.size / 1048576).toFixed(1) + " Mo (" + ext + "), téléchargé."; recChunks = []
+}
+$("rec").addEventListener("click", () => {
+  if (recM) { recM.stop(); return }
+  const msg = $("recmsg"), mode = $("recmode").value;
+  if (typeof MediaRecorder === "undefined") { msg.textContent = "Ce navigateur ne sait pas enregistrer (MediaRecorder absent)."; return }
+  try { startAudio() } catch (e) { }
+  let vs = mode === "ann" ? $("c").captureStream(30) : vid.srcObject || (vid.captureStream ? vid.captureStream() : vid.mozCaptureStream ? vid.mozCaptureStream() : null);
+  const vt = vs ? vs.getVideoTracks() : [];
+  if (!vt.length) { msg.textContent = "Aucune vidéo à enregistrer : choisissez d’abord une source."; return }
+  const tracks = [...vt]; if (mode !== "silent" && recDest) tracks.push(...recDest.stream.getAudioTracks());
+  const mt = ["video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm", "video/mp4"].find(t => MediaRecorder.isTypeSupported(t)) || "";
+  try { recM = new MediaRecorder(new MediaStream(tracks), mt ? { mimeType: mt, videoBitsPerSecond: 3e6 } : undefined) } catch (e) { msg.textContent = "Enregistrement impossible : " + e.message; recM = null; return }
+  recChunks = []; recM.ondataavailable = e => { if (e.data && e.data.size) recChunks.push(e.data) };
+  const t0 = Date.now(), m = recM;
+  m.onstop = () => { clearInterval(recTimer); $("rec").textContent = "● Enregistrer"; recM = null; recFinish(m.mimeType) };
+  m.onerror = e => { msg.textContent = "Erreur d’enregistrement : " + ((e.error && e.error.message) || "inconnue") };
+  m.start(1000); msg.textContent = "";
+  recTimer = setInterval(() => { const sec = Math.floor((Date.now() - t0) / 1000); $("rec").textContent = "■ Arrêter " + Math.floor(sec / 60) + ":" + String(sec % 60).padStart(2, "0") }, 500);
+  $("rec").textContent = "■ Arrêter 0:00";
 });
 try { startAudio() } catch (e) { diagErr(e, "init audio") }
 </script>
