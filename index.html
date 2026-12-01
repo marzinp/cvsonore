@@ -4,7 +4,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Cerf-volant sonore v2</title>
+  <title>Cerf-volant sonore v3</title>
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap"
     rel="stylesheet">
   <style>
@@ -291,7 +291,7 @@
 
 <body>
   <main>
-    <h1>Cerf-volant sonore <small style="font-size:.5em;font-weight:400;opacity:.6">v2</small></h1>
+    <h1>Cerf-volant sonore <small style="font-size:.5em;font-weight:400;opacity:.6">v3</small></h1>
     <p class="sub">Choisissez une source, cliquez les sommets du cerf-volant pour l’identifier, puis écoutez-le jouer.</p>
 
     <div class="layout">
@@ -323,7 +323,10 @@
       <div class="mh" style="margin-top:6px"><label>Décor coloré <select id="tdz"><option value="0" selected>aucun</option><option value="1">quelques zones</option><option value="2">nombreuses zones</option></select></label>
         <label>Leurre mobile <select id="tdm"><option value="0" selected>non</option><option value="1">oui</option></select></label>
         <label>Bruit <select id="tdn"><option value="0" selected>aucun</option><option value="1">faible</option><option value="2">moyen</option><option value="3">fort</option></select></label>
-        <label>Parasites rouges <select id="tdp"><option value="0" selected>non</option><option value="1">oui</option></select></label></div>
+        <label>Parasites rouges <select id="tdp"><option value="0" selected>non</option><option value="1">oui</option></select></label>
+        <label>Lignes de décor <select id="tdl"><option value="0" selected>aucune</option><option value="1">quelques lignes</option><option value="2">charpente (réseau)</option></select></label>
+        <label>Fond <select id="tdb"><option value="0" selected>salle sombre</option><option value="1">verrière claire (contre-jour)</option></select></label>
+        <label>Cerf-volant <select id="tdk"><option value="0" selected>rouge</option><option value="1">gris clair</option></select></label></div>
       <p class="sub" style="margin:6px 0 0;font-size:.8rem">Zones fixes de couleur proche du cerf-volant (rectangles, disques, triangles), second objet rouge mobile, bruit coloré et petits parasites rouges par image. Même graine = même trajectoire du cerf-volant. La vidéo de test se régénère au changement.</p><p class="sub tiptxt" style="margin:6px 0 0;font-size:.8rem;color:var(--ink)">Touchez ou survolez une option pour lire son rôle.</p></details>
     <details style="margin:6px 0;font-size:.85rem"><summary style="cursor:pointer;color:var(--mute)">Réglages du suivi</summary>
       <div class="mr" style="margin-top:6px"><span>Seuil de changement : <output id="tfgo">40</output><input type="range" id="tfgt" min="10" max="150" value="40"></span></div>
@@ -350,7 +353,7 @@
       <div id="msg">Choisissez une vidéo ou la caméra pour commencer.</div>
     </div>
     <div id="calbar" style="display:none;margin:8px 0">
-      <div class="row" style="gap:6px;flex-wrap:wrap"><button id="calUndo" style="flex:1 1 120px;padding:10px">↶ Retirer le dernier sommet</button><button id="calClr" style="padding:10px">Effacer</button></div>
+      <div class="row" style="gap:6px;flex-wrap:wrap"><button id="calUndo" style="flex:1 1 120px;padding:10px">↶ Retirer le dernier sommet</button><button id="calClr" style="padding:10px">Effacer</button><button id="calZoom" style="padding:10px" title="Molette ou pincement : zoom ; glisser : déplacer la vue">↺ Vue entière</button></div>
       <p class="sub" id="calmsg" style="margin:4px 0;font-size:.85rem"></p>
       <button id="calGo" class="main" style="width:100%;padding:12px" disabled>▶ Valider le polygone et lancer la lecture</button>
     </div>
@@ -528,7 +531,17 @@
           if (kind === 0) b.rect(x, y, sz * u2(.6, 1.6), sz); else if (kind === 1) b.arc(x, y, sz / 2, 0, 7); else { b.moveTo(x, y - sz / 2); b.lineTo(x + sz / 2, y + sz / 2); b.lineTo(x - sz / 2, y + sz / 2); b.closePath() }
           b.fill()
         } }
-      const l = P(light), gr = b.createRadialGradient(l[0], l[1], 0, l[0], l[1], W * .7); gr.addColorStop(0, "rgba(0,0,0,.32)"); gr.addColorStop(1, "rgba(0,0,0,.72)"); b.fillStyle = gr; b.fillRect(0, 0, W, H);
+      const bright = $("tdb").value === "1";
+      if (bright) { const gs = b.createLinearGradient(0, 0, 0, H); gs.addColorStop(0, "rgb(236,240,244)"); gs.addColorStop(.7, "rgb(214,220,226)"); gs.addColorStop(1, "rgb(150,140,125)"); b.fillStyle = gs; b.fillRect(0, 0, W, H) } // verrière à contre-jour
+      { const R3 = rng(seed * 15485863 + 3), u3 = (lo, hi) => lo + (hi - lo) * R3(), nl = +$("tdl").value || 0; // lignes de décor (générateur à part : la trajectoire ne change pas)
+        const ln = (x0, y0, x1, y1, wd, col) => { b.strokeStyle = col; b.lineWidth = wd; b.beginPath(); b.moveTo(x0, y0); b.lineTo(x1, y1); b.stroke() };
+        if (nl === 1) for (let k = 0; k < 12; k++) { const x = u3(0, W), y = u3(0, H), a = u3(0, Math.PI), L = u3(.3, 1) * W; ln(x - Math.cos(a) * L, y - Math.sin(a) * L, x + Math.cos(a) * L, y + Math.sin(a) * L, u3(2, 9), `rgb(${u3(40, 90) | 0},${u3(38, 80) | 0},${u3(35, 75) | 0})`) }
+        if (nl === 2) { // charpente : deux familles de lignes croisées, des diagonales fines et quelques poutres
+          const a1 = u3(.15, .45), a2 = a1 + u3(1.1, 1.5), fam = (a, sp, wd, col) => { const c = Math.cos(a), sn = Math.sin(a), D = W + H; for (let t = -D; t < D; t += sp) ln(t * -sn + W / 2 - c * D, t * c + H / 2 - sn * D, t * -sn + W / 2 + c * D, t * c + H / 2 + sn * D, wd, col) };
+          fam(a1, u3(60, 90), 3, "rgba(70,62,58,.95)"); fam(a2, u3(110, 160), 4, "rgba(60,55,52,.95)"); fam((a1 + a2) / 2, u3(45, 70), 1.5, "rgba(95,95,100,.8)");
+          for (let k = 0; k < 3; k++) { const y = u3(.1, .8) * H; ln(0, y, W, y + u3(-200, 200), u3(12, 22), "rgb(55,48,42)") }
+        } }
+      if (!bright) { const l = P(light), gr = b.createRadialGradient(l[0], l[1], 0, l[0], l[1], W * .7); gr.addColorStop(0, "rgba(0,0,0,.32)"); gr.addColorStop(1, "rgba(0,0,0,.72)"); b.fillStyle = gr; b.fillRect(0, 0, W, H) }
       const rz = (v, a) => [Math.cos(a) * v[0] - Math.sin(a) * v[1], Math.sin(a) * v[0] + Math.cos(a) * v[1], v[2]];
       const rx = (v, a) => [v[0], Math.cos(a) * v[1] - Math.sin(a) * v[2], Math.sin(a) * v[1] + Math.cos(a) * v[2]];
       const ry = (v, a) => [Math.cos(a) * v[0] + Math.sin(a) * v[2], v[1], -Math.sin(a) * v[0] + Math.cos(a) * v[2]];
@@ -548,7 +561,7 @@
         const ld = light.map((x, i) => x - pos[i]), dist = Math.hypot(...ld), dot = Math.abs((n[0] * ld[0] + n[1] * ld[1] + n[2] * ld[2]) / dist);
         const k = Math.min(1, Math.max(.4, 1.2 - .06 * dist)) * (.3 + .7 * (.75 + .25 * dot));
         if (dcy) { const lx = W * (.5 + .38 * s(.31 * t + 1)), ly = H * (.5 + .25 * s(.23 * t + 2)), sz = 38 + 10 * s(.9 * t), an = .6 * t; g.fillStyle = "rgb(190,40,35)"; g.beginPath(); for (let i = 0; i < 3; i++) { const q = an + i * 2.094, X = lx + sz * Math.cos(q), Y = ly + sz * Math.sin(q); i ? g.lineTo(X, Y) : g.moveTo(X, Y) } g.closePath(); g.fill() }
-        path(g, V); g.fillStyle = `rgb(${Math.min(255, Math.round(215 * k * 1.15))},${Math.round(25 * k)},${Math.round(25 * k)})`; g.fill();
+        path(g, V); g.fillStyle = $("tdk").value === "1" ? `rgb(${Math.min(255, Math.round(200 * k * 1.2))},${Math.min(255, Math.round(205 * k * 1.2))},${Math.min(255, Math.round(200 * k * 1.2))})` : `rgb(${Math.min(255, Math.round(215 * k * 1.15))},${Math.round(25 * k)},${Math.round(25 * k)})`; g.fill();
         if (prs) { g.fillStyle = "rgb(205,35,30)"; for (let i = 0; i < 25; i++) { const q = 8 + Math.random() * 8; g.fillRect(Math.random() * W, Math.random() * H, q, q) } }
         if (nzl) { g.save(); g.globalCompositeOperation = "overlay"; g.globalAlpha = nzl; const ox = -Math.floor(Math.random() * 256), oy = -Math.floor(Math.random() * 256); for (let x = ox; x < W; x += 256) for (let y = oy; y < H; y += 256) g.drawImage(nz, x, y); g.restore() }
         testRaf = requestAnimationFrame(frame);
@@ -558,7 +571,7 @@
     }
     $("reseed").addEventListener("click", () => { $("seed").value = 1 + Math.floor(Math.random() * 9999); if (vid.srcObject && vid.srcObject._test) $("test").click() });
     $("seed").addEventListener("change", () => { if (vid.srcObject && vid.srcObject._test) $("test").click() });
-    ["tdz", "tdm", "tdn", "tdp"].forEach(id => $(id).addEventListener("change", () => { if (vid.srcObject && vid.srcObject._test) $("test").click() }));
+    ["tdz", "tdm", "tdn", "tdp", "tdl", "tdb", "tdk"].forEach(id => $(id).addEventListener("change", () => { if (vid.srcObject && vid.srcObject._test) $("test").click() }));
     function makeTestStreamOld() {
       cancelAnimationFrame(testRaf);
       const W = 960, H = 540, c = document.createElement("canvas"); c.width = W; c.height = H; const g = c.getContext("2d");
@@ -610,50 +623,71 @@
     const CAL = { on: false, pts: [], closed: false, t: -1, drag: -1, moved: false, hover: -1 };
     const calMsg = t => { $("calmsg").innerHTML = t };
     function calEnter() {
-      CAL.on = true; CAL.pts = []; CAL.closed = false; CAL.t = -1; CAL.drag = -1; $("calbar").style.display = "block"; calInfo();
+      zReset(); CAL.on = true; CAL.pts = []; CAL.closed = false; CAL.t = -1; CAL.drag = -1; $("calbar").style.display = "block"; calInfo();
     }
-    function calExit() { CAL.on = false; CAL.drag = -1; $("calbar").style.display = "none" }
+    function calExit() { CAL.on = false; CAL.drag = -1; zReset(); $("calbar").style.display = "none" }
     function calInfo() {
       const n = CAL.pts.length;
       $("calGo").disabled = !CAL.closed;
-      calMsg(!n ? "Cliquez les sommets du cerf-volant un par un, dans l’ordre du contour. Cliquez sur le premier point pour fermer le polygone."
+      calMsg(!n ? "Cliquez les sommets du cerf-volant un par un, dans l’ordre du contour, puis le premier point pour fermer. Molette ou pincement : zoom ; glisser : déplacer la vue."
         : !CAL.closed ? n + " sommet" + (n > 1 ? "s" : "") + (n >= 3 ? " · cliquez sur le premier point (cerclé) pour fermer" : "")
           : "Polygone fermé (" + n + " sommets). Faites glisser un sommet pour l’ajuster, puis validez.");
     }
     const calSrc = () => vid.srcObject && vid.paused && fzOk ? fz : vid;
-    function calPx(e) { // position du pointeur en coordonnées normalisées de la vidéo, et taille d’un pixel écran en unités normalisées
-      const r = cv.getBoundingClientRect(), sc = Math.min(r.width / cv.width, r.height / cv.height);
-      const ox = (r.width - cv.width * sc) / 2, oy = (r.height - cv.height * sc) / 2;
-      return { x: ((e.clientX - r.left - ox) / sc) / cv.width, y: ((e.clientY - r.top - oy) / sc) / cv.height, kx: 1 / (cv.width * sc), ky: 1 / (cv.height * sc) };
+    /* zoom du calibrage : molette (ou pincement) centré sur le pointeur, glisser pour déplacer, « Vue entière » pour revenir */
+    const Z = { s: 1, tx: 0, ty: 0 }, PTR = new Map();
+    function zClamp() { Z.s = Math.min(16, Math.max(1, Z.s)); Z.tx = Math.min(0, Math.max(cv.width * (1 - Z.s), Z.tx)); Z.ty = Math.min(0, Math.max(cv.height * (1 - Z.s), Z.ty)) }
+    function zReset() { Z.s = 1; Z.tx = Z.ty = 0 }
+    function cvPix(e) { // position du pointeur en pixels du canevas (avant zoom) et nombre de pixels du canevas par pixel écran
+      const r = cv.getBoundingClientRect(), sc = Math.min(r.width / cv.width, r.height / cv.height), ox = (r.width - cv.width * sc) / 2, oy = (r.height - cv.height * sc) / 2;
+      return { X: (e.clientX - r.left - ox) / sc, Y: (e.clientY - r.top - oy) / sc, k: 1 / sc };
     }
-    function calHit(p, R = 14) { // indice du sommet sous le pointeur (rayon R pixels écran)
+    function calPx(e) { // position du pointeur en coordonnées normalisées de la vidéo (zoom compris), et taille d’un pixel écran en unités normalisées
+      const c = cvPix(e);
+      return { x: (c.X - Z.tx) / Z.s / cv.width, y: (c.Y - Z.ty) / Z.s / cv.height, kx: c.k / Z.s / cv.width, ky: c.k / Z.s / cv.height, X: c.X, Y: c.Y };
+    }
+    function calHit(p, R = 7) { // indice du sommet sous le pointeur (rayon R pixels écran)
       for (let i = 0; i < CAL.pts.length; i++) { const q = CAL.pts[i]; if (Math.hypot((q[0] - p.x) / p.kx, (q[1] - p.y) / p.ky) <= R) return i }
       return -1;
     }
+    function zoomAt(X, Y, f) { const s0 = Z.s; Z.s *= f; zClamp(); const g = Z.s / s0; Z.tx = X - (X - Z.tx) * g; Z.ty = Y - (Y - Z.ty) * g; zClamp() }
+    cv.addEventListener("wheel", e => { if (!CAL.on) return; e.preventDefault(); const c = cvPix(e); zoomAt(c.X, c.Y, Math.exp(-Math.max(-200, Math.min(200, e.deltaY)) * .002)) }, { passive: false });
     cv.addEventListener("pointerdown", e => {
       if (!mask || !waitingTap) return;
-      const p = calPx(e); if (p.x < 0 || p.x > 1 || p.y < 0 || p.y > 1) return;
+      const p = calPx(e); PTR.set(e.pointerId, { X: p.X, Y: p.Y });
+      if (PTR.size === 2) { CAL.press = null; CAL.drag = -1; const [a, b] = [...PTR.values()]; CAL.pinch = { d: Math.hypot(a.X - b.X, a.Y - b.Y), s: Z.s }; return }
+      if (p.x < 0 || p.x > 1 || p.y < 0 || p.y > 1) return;
       if (!vid.paused) vid.pause(); // la vidéo tournait sans suivi : on fige l’image touchée
       const tcur = vid.srcObject ? 0 : vid.currentTime;
       if (CAL.pts.length && Math.abs(CAL.t - tcur) > 1e-3) { CAL.pts = []; CAL.closed = false }
-      CAL.t = tcur;
+      CAL.t = tcur; cv.setPointerCapture(e.pointerId);
       const h = calHit(p);
-      if (h === 0 && !CAL.closed && CAL.pts.length >= 3) { CAL.closed = true; calInfo(); return }
-      if (h >= 0) { CAL.drag = h; CAL.moved = false; cv.setPointerCapture(e.pointerId); return }
-      if (CAL.closed) return;
-      CAL.pts.push([p.x, p.y]); calInfo();
+      if (h >= 0 && !(h === 0 && !CAL.closed && CAL.pts.length >= 3)) { CAL.drag = h; return }
+      CAL.press = { X: p.X, Y: p.Y, tx: Z.tx, ty: Z.ty, moved: false, hit: h }; // clic ou déplacement de la vue : décidé au relâchement
     });
     cv.addEventListener("pointermove", e => {
       if (!CAL.on) return; const p = calPx(e);
-      if (CAL.drag >= 0) { CAL.pts[CAL.drag] = [Math.min(1, Math.max(0, p.x)), Math.min(1, Math.max(0, p.y))]; CAL.moved = true; return }
+      if (PTR.has(e.pointerId)) PTR.set(e.pointerId, { X: p.X, Y: p.Y });
+      if (PTR.size === 2 && CAL.pinch) { const [a, b] = [...PTR.values()], d = Math.hypot(a.X - b.X, a.Y - b.Y); zoomAt((a.X + b.X) / 2, (a.Y + b.Y) / 2, CAL.pinch.s * d / CAL.pinch.d / Z.s); return }
+      if (CAL.drag >= 0) { CAL.pts[CAL.drag] = [Math.min(1, Math.max(0, p.x)), Math.min(1, Math.max(0, p.y))]; return }
+      if (CAL.press) { const dx = p.X - CAL.press.X, dy = p.Y - CAL.press.Y; if (Math.hypot(dx, dy) / (cvPix(e).k) > 5) CAL.press.moved = true; if (CAL.press.moved && Z.s > 1) { Z.tx = CAL.press.tx + dx; Z.ty = CAL.press.ty + dy; zClamp() } return }
       CAL.hover = calHit(p); cv.style.cursor = CAL.hover >= 0 ? "move" : "crosshair";
     });
-    ["pointerup", "pointercancel"].forEach(ev => cv.addEventListener(ev, () => { CAL.drag = -1 }));
-    function calDraw() {
-      const P = CAL.pts, VW = cv.width, VH = cv.height, k = VW / 640; if (!P.length) return;
-      ctx.save(); ctx.lineWidth = 2 * k; ctx.strokeStyle = "#ffe828"; ctx.fillStyle = "rgba(255,232,40,.18)";
+    ["pointerup", "pointercancel"].forEach(ev => cv.addEventListener(ev, e => {
+      PTR.delete(e.pointerId); if (PTR.size < 2) CAL.pinch = null;
+      const pr = CAL.press; CAL.press = null; CAL.drag = -1;
+      if (!pr || pr.moved || ev === "pointercancel" || !CAL.on) return;
+      const p = calPx(e);
+      if (pr.hit === 0 && !CAL.closed && CAL.pts.length >= 3) { CAL.closed = true; calInfo(); return }
+      if (CAL.closed || p.x < 0 || p.x > 1 || p.y < 0 || p.y > 1) return;
+      CAL.pts.push([p.x, p.y]); calInfo();
+    }));
+    $("calZoom").addEventListener("click", zReset);
+    function calDraw() { // appelé avec la transformation du zoom active : tailles en pixels écran
+      const P = CAL.pts, VW = cv.width, VH = cv.height, r = cv.getBoundingClientRect(), k = 1 / (Math.min(r.width / cv.width, r.height / cv.height) || 1) / Z.s; if (!P.length) return;
+      ctx.save(); ctx.lineWidth = 1.5 * k; ctx.strokeStyle = "#ffe828"; ctx.fillStyle = "rgba(255,232,40,.15)";
       ctx.beginPath(); P.forEach((q, i) => i ? ctx.lineTo(q[0] * VW, q[1] * VH) : ctx.moveTo(q[0] * VW, q[1] * VH)); if (CAL.closed) { ctx.closePath(); ctx.fill() } ctx.stroke();
-      P.forEach((q, i) => { ctx.beginPath(); ctx.arc(q[0] * VW, q[1] * VH, (i === 0 && !CAL.closed && P.length >= 3 ? 9 : 5) * k, 0, 7); ctx.fillStyle = i === CAL.hover ? "#fff" : "#ffe828"; ctx.fill(); ctx.strokeStyle = "#000"; ctx.lineWidth = 1.2 * k; ctx.stroke() });
+      P.forEach((q, i) => { const first = i === 0 && !CAL.closed && P.length >= 3; ctx.beginPath(); ctx.arc(q[0] * VW, q[1] * VH, (first ? 6 : 3) * k, 0, 7); if (first) { ctx.strokeStyle = "#ffe828"; ctx.lineWidth = 1.5 * k; ctx.stroke() } else { ctx.fillStyle = i === CAL.hover ? "#fff" : "#ffe828"; ctx.fill() } });
       ctx.restore();
     }
     $("calUndo").addEventListener("click", () => { if (CAL.closed) CAL.closed = false; else CAL.pts.pop(); calInfo() });
@@ -687,9 +721,22 @@
     const fz = document.createElement("canvas"), fzc = fz.getContext("2d"); let fzOk = false, fzN = 0; // dernière image d’un flux, pour l’afficher en pause
 
     /* ---------- Image d’analyse ---------- */
+    /* ---------- Image utile : les bandes noires (vidéo de téléphone en portrait enregistrée en paysage, etc.) sont exclues de l’analyse ---------- */
+    const CROP = { x: 0, y: 0, w: 1, h: 1 };
+    function detectCrop(src) {
+      const VW = cv.width, VH = cv.height, w = 240, h = Math.max(8, Math.round(w * VH / VW)), c = document.createElement("canvas"); c.width = w; c.height = h;
+      const x = c.getContext("2d", { willReadFrequently: true }); x.drawImage(src, 0, 0, w, h); const d = x.getImageData(0, 0, w, h).data;
+      const colMax = new Float32Array(w), rowMax = new Float32Array(h);
+      for (let y = 0; y < h; y++)for (let xx = 0; xx < w; xx++) { const q = (y * w + xx) * 4, v = Math.max(d[q], d[q + 1], d[q + 2]); if (v > colMax[xx]) colMax[xx] = v; if (v > rowMax[y]) rowMax[y] = v }
+      let x0 = 0, x1 = w - 1, y0 = 0, y1 = h - 1; while (x0 < x1 && colMax[x0] < 24) x0++; while (x1 > x0 && colMax[x1] < 24) x1--; while (y0 < y1 && rowMax[y0] < 24) y0++; while (y1 > y0 && rowMax[y1] < 24) y1--;
+      if (x1 - x0 < w * .2 || y1 - y0 < h * .2) { x0 = 0; x1 = w - 1; y0 = 0; y1 = h - 1 } // image presque noire : pas de recadrage
+      const sx = VW / w, sy = VH / h, m = 2; // marge de sécurité (bord flou des bandes)
+      CROP.x = Math.round(x0 > 0 ? (x0 + m) * sx : 0); CROP.y = Math.round(y0 > 0 ? (y0 + m) * sy : 0);
+      CROP.w = Math.round((x1 < w - 1 ? (x1 + 1 - m) * sx : VW) - CROP.x); CROP.h = Math.round((y1 < h - 1 ? (y1 + 1 - m) * sy : VH) - CROP.y);
+    }
     const AN = { w: 0, h: 0, c: null, x: null, d: null, g: null, pg: null, B: null, Bg: null, Bok: null, lo: null, hi: null, sc: null, fg: null, f2: null, t1: null, mv: null, lab: null, stk: null, inK: null, gain: 1, sx: 0, sy: 0, psx: 0, psy: 0, n: 0, ready: false, rf: 0 };
     function anSize() {
-      const VW = cv.width, VH = cv.height, w = Math.min(VW, +$("tres").value || 480), h = Math.max(8, Math.round(w * VH / VW)), N = w * h;
+      const R0 = +$("tres").value || 480, k = Math.min(1, Math.sqrt(R0 * R0 * 9 / 16 / (CROP.w * CROP.h))), w = Math.max(16, Math.round(CROP.w * k)), h = Math.max(16, Math.round(CROP.h * k)), N = w * h; // budget de pixels : celui d’une image 16/9 de la largeur choisie, appliqué à l’image utile
       if (AN.c && AN.w === w && AN.h === h) return false;
       AN.w = w; AN.h = h; AN.c = document.createElement("canvas"); AN.c.width = w; AN.c.height = h; AN.x = AN.c.getContext("2d", { willReadFrequently: true });
       AN.g = new Uint8Array(N); AN.pg = new Uint8Array(N); AN.pl = new Uint8Array(N); AN.ph = new Uint8Array(N); AN.B = new Float32Array(N * 3); AN.Bg = new Uint8Array(N); AN.Bok = new Uint8Array(N); AN.lo = new Uint8Array(N * 3); AN.hi = new Uint8Array(N * 3);
@@ -697,7 +744,7 @@
       AN.ready = false; AN.n = 0; return true;
     }
     function anGrab(src) {
-      AN.x.drawImage(src, 0, 0, AN.w, AN.h); AN.d = AN.x.getImageData(0, 0, AN.w, AN.h).data;
+      AN.x.drawImage(src, CROP.x, CROP.y, CROP.w, CROP.h, 0, 0, AN.w, AN.h); AN.d = AN.x.getImageData(0, 0, AN.w, AN.h).data;
       const d = AN.d, g = AN.g; for (let i = 0, q = 0; i < g.length; i++, q += 4) g[i] = (d[q] * 3 + d[q + 1] * 6 + d[q + 2]) / 10;
     }
     function bgRange() { // minimum et maximum du fond sur 3×3 : tolère un décalage d’un pixel (vibration, recompression, accentuation du téléphone)
@@ -736,16 +783,19 @@
     async function bgFromVideo(N = 21) { // vidéo enregistrée : fond = médiane de N images réparties sur toute la vidéo (le cerf-volant, qui bouge, disparaît de la médiane)
       const dur = vid.duration; if (vid.srcObject || !isFinite(dur) || dur < 2) return false;
       const t0 = vid.currentTime, w = AN.w, h = AN.h, M = w * h, S = [];
+      AN.frz = document.createElement("canvas"); AN.frz.width = cv.width; AN.frz.height = cv.height; AN.frz.getContext("2d").drawImage(cv, 0, 0); AN.learning = true; // l’image reste figée à l’écran pendant les allers-retours dans la vidéo
+      try {
       for (let k = 0; k < N; k++) {
         say("Apprentissage du fond sur la vidéo… " + (k + 1) + "/" + N);
         await new Promise(res => { const f = () => res(); vid.addEventListener("seeked", f, { once: true }); vid.currentTime = (k + .5) / N * dur; setTimeout(f, 3000) });
-        AN.x.drawImage(vid, 0, 0, w, h); S.push(AN.x.getImageData(0, 0, w, h).data);
+        AN.x.drawImage(vid, CROP.x, CROP.y, CROP.w, CROP.h, 0, 0, w, h); S.push(AN.x.getImageData(0, 0, w, h).data);
       }
       const B = AN.B, col = new Uint8Array(N), mid = N >> 1;
       for (let i = 0; i < M; i++) for (let c = 0; c < 3; c++) { for (let k = 0; k < N; k++) col[k] = S[k][i * 4 + c]; col.sort(); B[i * 3 + c] = col[mid] }
       for (let i = 0; i < M; i++) { AN.Bg[i] = (B[i * 3] * 3 + B[i * 3 + 1] * 6 + B[i * 3 + 2]) / 10; AN.Bok[i] = 1; AN.sc[i] = 0 }
       await new Promise(res => { const f = () => res(); vid.addEventListener("seeked", f, { once: true }); vid.currentTime = t0; setTimeout(f, 3000) });
-      anGrab(vid); AN.gain = 1; AN.sx = AN.sy = AN.psx = AN.psy = 0; bgRange(); AN.rf = 0; AN.ready = true; grayRange();
+      anGrab(vid); AN.gain = 1; AN.sx = AN.sy = AN.psx = AN.psy = 0; AN.rf = 0; AN.ready = true; grayRange();
+      } finally { AN.learning = false }
       return true;
     }
     function bgSnapshot(excl) { // fond = image courante, sauf la zone excl (masque) qui reste « inconnue »
@@ -754,7 +804,7 @@
         if (excl && excl[i]) { AN.Bok[i] = 0; AN.sc[i] = 0; continue }
         B[i * 3] = d[q]; B[i * 3 + 1] = d[q + 1]; B[i * 3 + 2] = d[q + 2]; AN.Bg[i] = AN.g[i]; AN.Bok[i] = 1; AN.sc[i] = 0;
       }
-      AN.gain = 1; AN.sx = AN.sy = AN.psx = AN.psy = 0; bgRange(); AN.rf = 0; AN.ready = true; grayRange();
+      AN.gain = 1; AN.sx = AN.sy = AN.psx = AN.psy = 0; AN.rf = 0; AN.ready = true; grayRange();
     }
     // premier plan : pixels hors de la plage du fond (au décalage près), après correction de luminosité globale
     function fgCompute() {
@@ -793,7 +843,7 @@
         B[o] += (d[q] * ig - B[o]) * a; B[o + 1] += (d[q + 1] * ig - B[o + 1]) * a; B[o + 2] += (d[q + 2] * ig - B[o + 2]) * a;
         AN.Bg[j] = (B[o] * 3 + B[o + 1] * 6 + B[o + 2]) / 10;
       }
-      if (++AN.rf % 6 === 0) bgRange();
+
     }
 
     /* ---------- Modèle de couleur : intérieur du polygone contre reste de l’image ---------- */
@@ -842,6 +892,27 @@
       const wgt = Math.min(1, (c.n - 25) / 80); return 1 - wgt * (1 - f1 * f2);
     }
 
+    /* ---------- Filtre de forme : silhouette ramenée à une covariance unité (rotation, échelle et inclinaison retirées), comparée au polygone de référence sur 36 rotations × miroir ---------- */
+    const SG = 24, SL = 2.2;
+    function whiten(P) {
+      const n = P.length; let mx = 0, my = 0; for (const p of P) { mx += p[0]; my += p[1] } mx /= n; my /= n; let a = 0, b = 0, c = 0; for (const p of P) { const x = p[0] - mx, y = p[1] - my; a += x * x; b += y * y; c += x * y } a /= n; b /= n; c /= n;
+      const q = Math.sqrt(((a - b) / 2) ** 2 + c * c), l1 = Math.max(1e-9, (a + b) / 2 + q), l2 = Math.max(1e-9, (a + b) / 2 - q), th = .5 * Math.atan2(2 * c, a - b), co = Math.cos(th), si = Math.sin(th);
+      return { pts: P.map(p => { const x = p[0] - mx, y = p[1] - my; return [(x * co + y * si) / Math.sqrt(l1), (-x * si + y * co) / Math.sqrt(l2)] }), asp: Math.sqrt(l2 / l1) };
+    }
+    function sgrid(pts) { const g = new Uint8Array(SG * SG); for (const [u, v] of pts) { const i = Math.floor((u + SL) / (2 * SL) * SG), j = Math.floor((v + SL) / (2 * SL) * SG); if (i < 0 || j < 0 || i >= SG || j >= SG) continue; for (let dj = -1; dj <= 1; dj++)for (let di = -1; di <= 1; di++) { const ii = i + di, jj = j + dj; if (ii >= 0 && jj >= 0 && ii < SG && jj < SG) g[jj * SG + ii] = 1 } } return g }
+    const inSG = (g, u, v) => { const i = Math.floor((u + SL) / (2 * SL) * SG), j = Math.floor((v + SL) / (2 * SL) * SG); return i >= 0 && j >= 0 && i < SG && j < SG && g[j * SG + i] };
+    const subS = (P, m) => P.length <= m ? P : P.filter((_, i) => i % Math.ceil(P.length / m) === 0);
+    function shapeRef(P) { const W = whiten(subS(P, 400)), R = []; for (let m = 0; m < 2; m++) for (let k = 0; k < 36; k++) { const a = k * Math.PI / 18, c = Math.cos(a), s = Math.sin(a), pts = W.pts.map(([u, v]) => { const uu = c * u - s * v, vv = s * u + c * v; return [uu, m ? -vv : vv] }); R.push({ pts, g: sgrid(pts) }) } return { R, asp: W.asp } }
+    function blobPts(c) { const w = AN.w, lab = AN.lab, fg = AN.fg, P = []; for (let y = c.y0; y <= c.y1; y++)for (let x = c.x0; x <= c.x1; x++) { const i = y * w + x; if (lab[i] === c.id && fg[i]) P.push([x, y]) } return P }
+    function shapeTest(c) { // { m : recouvrement 0..1 (1 = même forme), r : allongement relatif à la référence } ; null si trop petit pour juger
+      if (c.sh !== undefined) return c.sh;
+      if (c.n < 15) return c.sh = null;
+      const W = whiten(subS(blobPts(c), 400)), g = sgrid(W.pts); let best = 0;
+      for (const r of REF.shape.R) { let a = 0, b = 0; for (const [u, v] of W.pts) a += inSG(r.g, u, v); for (const [u, v] of r.pts) b += inSG(g, u, v); const s = Math.min(a / W.pts.length, b / r.pts.length); if (s > best) best = s }
+      return c.sh = { m: best, r: W.asp / REF.shape.asp };
+    }
+    const shapeOK = c => { const t = shapeTest(c); return !!t && t.m >= .86 && t.r >= .4 };
+
     /* ---------- Référence ---------- */
     let REF = null;
     function rasterPoly(P, w, h, out) { // remplit out (w×h) avec l’intérieur du polygone (coordonnées en pixels d’analyse)
@@ -856,8 +927,8 @@
       return n;
     }
     function trCalibrate(Pn) {
-      anSize(); anGrab(calSrc());
-      const w = AN.w, h = AN.h, N = w * h, P = Pn.map(p => [p[0] * w, p[1] * h]);
+      detectCrop(calSrc()); AN.c = null; anSize(); anGrab(calSrc());
+      const w = AN.w, h = AN.h, N = w * h, P = Pn.map(p => [(p[0] * cv.width - CROP.x) / CROP.w * w, (p[1] * cv.height - CROP.y) / CROP.h * h]);
       if (polyArea(P) < 0) { P.reverse(); Pn.reverse() } // sens trigonométrique de l’image (y vers le bas) : toujours le même
       const inside = new Uint8Array(N), n = rasterPoly(P, w, h, inside); if (n < 12) return false;
       let sx = 0, sy = 0, mxx = 0, myy = 0, mxy = 0;
@@ -868,8 +939,9 @@
       const V = P.map(p => [p[0] - vc[0], p[1] - vc[1]]); // sommets autour de leur centre (« repère de la plaque »)
       let rxx = 0, rxy = 0, ryy = 0; V.forEach(v => { rxx += v[0] * v[0]; rxy += v[0] * v[1]; ryy += v[1] * v[1] });
       const det = rxx * ryy - rxy * rxy, col = colModel(inside);
-      REF = { K: P.length, n, sol: n / Math.max(1, polyArea(P)), i1: affI1(c), l1: (cxx + cyy) / 2 + q, l2: Math.max(1e-6, (cxx + cyy) / 2 - q), th: .5 * Math.atan2(2 * cxy, cxx - cyy), V, RR: [ryy / det, -rxy / det, -rxy / det, rxx / det], rad: Math.sqrt(n / Math.PI), W: col.W, wm: col.mean, areaV: n * (cv.width / w) ** 2, Pn };
+      REF = { K: P.length, n, sol: n / Math.max(1, polyArea(P)), i1: affI1(c), l1: (cxx + cyy) / 2 + q, l2: Math.max(1e-6, (cxx + cyy) / 2 - q), th: .5 * Math.atan2(2 * cxy, cxx - cyy), V, RR: [ryy / det, -rxy / det, -rxy / det, rxx / det], rad: Math.sqrt(n / Math.PI), W: col.W, wm: col.mean, areaV: n * (CROP.w / w) ** 2, Pn };
       REF.sol = Math.min(1, REF.sol);
+      { const P = []; for (let i = 0; i < N; i++) if (inside[i]) P.push([i % w, (i / w) | 0]); REF.shape = shapeRef(P) }
       // fond : image du calibrage, sauf le polygone élargi (sa zone sera apprise dès que le cerf-volant la quitte)
       const ex = new Uint8Array(N), m = Math.max(2, .25 * REF.rad); rasterPoly(P.map(p => [vc[0] + (p[0] - vc[0]) * (1 + m / REF.rad), vc[1] + (p[1] - vc[1]) * (1 + m / REF.rad)]), w, h, ex);
       bgSnapshot(ex);
@@ -920,63 +992,73 @@
     }
     const colFac = c => { const k = 1.6 * (+$("tcw").value || 0) / 100, m = c.cw / c.n; return Math.exp(k * (Math.min(m, REF.wm) - REF.wm) / 2) };
 
-    function scoreFree(C, pil, skip, ex) { // meilleur objet en mouvement ressemblant au cerf-volant, n’importe où dans l’image (ex : point de sortie, favorisé)
-      const w = AN.w, h = AN.h, nE = tr.nExp, diag = Math.hypot(w, h); let best = null, bs = 0;
+    function freeCands(C) { // objets en mouvement de taille plausible, hors du cerf-volant suivi
+      const nE = tr.nExp, out = [];
       for (const c of C) {
-        if (c === pil || c === skip || (skip && c.id === skip.id) || (c.n > 5 * nE && c.n > 60)) continue;
         const lo = c.edge ? .04 : .15; if (c.n < Math.max(4, lo * nE) || c.n > 4 * nE) continue;
         if (c.mv / (4 * Math.sqrt(c.n)) < .1) continue; // immobile (peu de pixels qui changent sur le contour) : ce n’est pas un cerf-volant en vol
-        const H = rowHull(c), fS = c.edge && c.n < nE ? 1 : Math.pow(Math.min(c.n, nE) / Math.max(c.n, nE), .5);
-        const fE = .35 + .65 * Math.exp(-((Math.hypot(c.cx - ex.x, c.cy - ex.y) / (.3 * diag)) ** 2) / 2);
-        let fA = 1; if (c.n >= 20 && !c.edge) { const mx = c.cx, my = c.cy, a = c.mxx / c.n - mx * mx, b = c.myy / c.n - my * my, d = c.mxy / c.n - mx * my, q = Math.sqrt(((a - b) / 2) ** 2 + d * d), r = Math.sqrt(Math.max(0, (a + b) / 2 - q) / Math.max(1e-6, (a + b) / 2 + q)), r0 = Math.sqrt(REF.l2 / REF.l1); if (r < .35 * r0) fA = Math.max(.15, r / (.35 * r0)) } // très allongé (bras, perche) : cerf-volant vu par la tranche, possible mais peu probable
-        const s = fS * shapeFac(c, H) * colFac(c) * fE * fA;
-        if (s > bs) { bs = s; best = c; best.H = H }
+        out.push(c);
       }
-      return best ? { c: best, s: bs } : null;
+      return out;
+    }
+    function candScore(c, ex) { // ressemblance (forme exigée) ; 0 si refusé
+      if (c.edge || !shapeOK(c)) return 0;
+      const nE = tr.nExp, t = shapeTest(c), fS = Math.pow(Math.min(c.n, nE) / Math.max(c.n, nE), .5);
+      const fE = ex ? .5 + .5 * Math.exp(-((Math.hypot(c.cx - ex.x, c.cy - ex.y) / (.3 * Math.hypot(AN.w, AN.h))) ** 2) / 2) : 1;
+      return t.m * fS * colFac(c) * fE;
     }
     /* ---------- Choix du cerf-volant ---------- */
     function pickKite(C, now) {
       const w = AN.w, h = AN.h, since = (now - tr.lastSeen) / 1000, nE = tr.nExp, rad = Math.sqrt(nE / Math.PI);
-      const big = c => c.n > 5 * nE && c.n > 60;
-      // pilote : grande tache, posée sur le bas de l’image ou plus haute que large
-      let pil = null; for (const c of C) if (big(c) && (c.y1 >= h - 2 || (c.y1 - c.y0) > 1.3 * (c.x1 - c.x0)) && (!pil || c.n > pil.n)) pil = c;
-      tr.pilot = pil ? { x0: pil.x0, x1: pil.x1, y0: pil.y0, y1: pil.y1 } : null;
       const tracking = tr.lastSeen && since < .6;
       tr.dbg = [];
-      let best = null, bs = 0, why = "";
+      let best = null, bs = 0;
       if (tracking) { // suivi continu : la position prédite prime
+        tr.ents = null;
         const dt = Math.min(.25, since), X = tr.px + tr.pvx * dt, Y = tr.py + tr.pvy * dt, R = Math.max(4, 1.1 * rad + Math.hypot(tr.pvx, tr.pvy) * dt * .8 + since * 20);
         for (let c of C) {
           if (c.n < Math.max(3, .12 * nE)) continue;
           let pen = 1;
-          if (c.n > 1.8 * nE + 6 || (c.n > 1.35 * tr.nPrev + 10 && !c.edge)) { // tache bien plus grosse que le cerf-volant, ou qui grossit d’un coup : fusion (pilote, autre objet) → on ne garde que la partie autour de la position prédite
+          if (c.n > 1.8 * nE + 6 || (c.n > 1.35 * tr.nPrev + 10 && !c.edge)) { // tache bien plus grosse que le cerf-volant, ou qui grossit d’un coup : fusion avec un autre objet → on ne garde que la partie autour de la position prédite
             if (!(X >= c.x0 - rad && X <= c.x1 + rad && Y >= c.y0 - rad && Y <= c.y1 + rad)) continue;
-            const isP = c === pil, cc = clipBlob(c, X, Y, 1.3 * rad + 3); if (!cc || cc.n < .25 * nE) continue; c = cc; pen = isP ? .35 : .6;
+            const cc = clipBlob(c, X, Y, 1.3 * rad + 3); if (!cc || cc.n < .25 * nE) continue; c = cc; pen = .6;
           }
           const dd = Math.hypot(c.cx - X, c.cy - Y) / R; if (dd > 2) continue;
           const H = c.clip ? null : rowHull(c), fS = c.edge && c.n < tr.nPrev ? 1 : Math.pow(Math.min(c.n, tr.nPrev) / Math.max(c.n, tr.nPrev), .7);
           const s = pen * Math.exp(-dd * dd / 2) * fS * Math.sqrt(shapeFac(c, H)) * colFac(c);
           if (s > bs) { bs = s; best = c; best.H = H }
         }
-        // garde-fou : un autre objet en mouvement nettement plus ressemblant, de façon durable, reprend le suivi
-        const alt = scoreFree(C, pil, best, { x: tr.px, y: tr.py });
-        if (best) tr.mvE = (tr.mvE ?? .3) + (Math.min(1, best.mv / (4 * Math.sqrt(best.n))) - (tr.mvE ?? .3)) * .1; // le cerf-volant suivi bouge-t-il encore ?
-        // seulement si l’objet suivi est devenu immobile (accroché au décor)
-        tr.clipN = best && best.clip ? (tr.clipN || 0) + 1 : 0; // suivi d’un morceau de tache fusionnée depuis longtemps : douteux
-        const stuck = (tr.mvE ?? .3) < .04 && alt && alt.s > 2 * Math.max(bs, .02), merged = tr.clipN > 12 && alt && alt.s > .6 * bs;
-        if (alt && alt.s > .1 && (stuck || merged)) { const a = tr.alt, near = a && Math.hypot(alt.c.cx - a.x, alt.c.cy - a.y) < 2.5 * Math.sqrt(alt.c.n / Math.PI) + 6; tr.alt = { x: alt.c.cx, y: alt.c.cy, k: near ? a.k + 1 : 1 }; if (tr.alt.k >= (merged ? 3 : 5)) { tr.alt = null; tr.mvE = .3; tr.clipN = 0; tr.pvx = tr.pvy = 0; tr.ver = null; dlog("suivi repris par un objet plus ressemblant"); return { c: alt.c, s: alt.s, re: true } } }
+        // garde-fou : si l’objet suivi est devenu immobile (accroché au décor) ou n’est plus qu’un morceau de tache fusionnée depuis longtemps,
+        // un autre objet en mouvement, de forme conforme, reprend le suivi après quelques images
+        if (best) tr.mvE = (tr.mvE ?? .3) + (Math.min(1, best.mv / (4 * Math.sqrt(best.n))) - (tr.mvE ?? .3)) * .1;
+        tr.clipN = best && best.clip ? (tr.clipN || 0) + 1 : 0;
+        let alt = null, as = 0; for (const c of freeCands(C)) { if (best && (c === best || c.id === best.id)) continue; const s = candScore(c, null); if (s > as) { as = s; alt = c } }
+        const stuck = (tr.mvE ?? .3) < .04, merged = tr.clipN > 12;
+        if (alt && as > .3 && (stuck || merged)) { const a = tr.alt, near = a && Math.hypot(alt.cx - a.x, alt.cy - a.y) < 2.5 * Math.sqrt(alt.n / Math.PI) + 6; tr.alt = { x: alt.cx, y: alt.cy, k: near ? a.k + 1 : 1 }; if (tr.alt.k >= 4) { tr.alt = null; tr.mvE = .3; tr.clipN = 0; tr.pvx = tr.pvy = 0; tr.ver = null; dlog("suivi repris par un objet de forme conforme"); return { c: alt, s: as, re: true } } }
         else tr.alt = null;
+        // immobile depuis 2 s : ce n’est plus le cerf-volant (le suivi a glissé sur le décor) → relâché
+        tr.stillN = best && best.mv / (4 * Math.sqrt(best.n)) < .05 ? (tr.stillN || 0) + 1 : 0;
+        if (tr.stillN > 2 * 30) { tr.stillN = 0; tr.why = "objet suivi immobile : relâché"; dlog("objet suivi immobile : relâché"); tr.lastSeen = now - 1000; return null }
         if (best && bs > .03) { tr.cand = null; return { c: best, s: bs } }
         return null;
       }
-      // reprise : le candidat doit bouger, ressembler au cerf-volant, et se confirmer sur plusieurs images ; priorité près du point de sortie
-      const fr = scoreFree(C, pil, null, tr.exit || { x: tr.px, y: tr.py }); if (fr) { best = fr.c; bs = fr.s }
-      if (!best || bs < .06) { tr.cand = null; tr.why = "aucun candidat en mouvement"; return null }
-      const cd = tr.cand, near = cd && Math.hypot(best.cx - cd.x, best.cy - cd.y) < 2.5 * Math.sqrt(best.n / Math.PI) + 6;
-      tr.cand = near ? { x: best.cx, y: best.cy, k: cd.k + 1 } : { x: best.cx, y: best.cy, k: 1 };
-      tr.why = "candidat " + tr.cand.k + "/3 (score " + bs.toFixed(2) + ")";
-      if (tr.cand.k < 3) { tr.candBlob = best; return null }
-      tr.cand = null; tr.pvx = tr.pvy = 0; tr.nPrev = best.n; tr.ver = null; tr.mvE = .3; return { c: best, s: bs, re: true };
+      // reprise : seul un objet ENTRÉ par un bord de l’image, ou apparu là où le cerf-volant a disparu, peut être le cerf-volant ;
+      // il est accepté une fois entièrement dans l’image, si sa forme est conforme, sur 3 images de suite
+      const ex = tr.exit || { x: tr.px, y: tr.py, edge: false }, R0 = 3 * rad + 8, ents = tr.ents || [], nxt = [];
+      for (const c of freeCands(C)) {
+        let m = null, md = 1e9; for (const e of ents) { const d = Math.hypot(c.cx - e.x, c.cy - e.y); if (d < md && d < 2.5 * Math.sqrt(Math.max(c.n, e.n) / Math.PI) + 10) { md = d; m = e } }
+        const ok = m ? m.ok : (c.edge || Math.hypot(c.cx - ex.x, c.cy - ex.y) < R0 + since * 2 * rad); // nouvel objet : admissible s’il touche un bord ou apparaît près du point de disparition
+        const s = ok ? candScore(c, ex) : 0, k = s > .3 ? (m ? m.k : 0) + 1 : 0;
+        nxt.push({ x: c.cx, y: c.cy, n: c.n, ok, k, c, s });
+      }
+      tr.ents = nxt;
+      let top = null; for (const e of nxt) if (e.ok && (!top || e.k > top.k || (e.k === top.k && e.s > top.s))) top = e;
+      if (!top) { tr.cand = null; tr.candBlob = null; tr.why = nxt.length ? nxt.length + " objet(s) en mouvement, aucun entré par un bord" : "aucun objet en mouvement"; return null }
+      tr.cand = { x: top.x, y: top.y, k: top.k }; tr.candBlob = top.c;
+      const t = top.c.edge ? null : shapeTest(top.c);
+      tr.why = top.c.edge ? "objet entrant (au bord)" : "candidat " + top.k + "/3" + (t ? " · forme " + Math.round(t.m * 100) + " %" : "");
+      if (top.k < 3) return null;
+      tr.cand = null; tr.ents = null; tr.pvx = tr.pvy = 0; tr.nPrev = top.c.n; tr.ver = null; tr.mvE = .3; return { c: top.c, s: top.s, re: true };
     }
 
     /* ---------- Pose ---------- */
@@ -1037,7 +1119,7 @@
       const h0 = tr.hist[0], dt = (now - h0[0]) / 1000; if (dt > .06) tr.rot = (tr.angU - h0[1]) / dt;
       // taille et distance (le grand axe de la plaque n’est pas raccourci par l’inclinaison)
       const S = Math.sqrt(REF.areaV) * s; tr.s += (proximity(S) - tr.s) * .4;
-      const fpx = .5 * VW / Math.tan((+$("fov").value || 70) * Math.PI / 360), area = REF.areaV * s * s;
+      const fpx = .5 * CROP.w / Math.tan((+$("fov").value || 70) * Math.PI / 360), area = REF.areaV * s * s;
       tr.dm = fpx * Math.sqrt(((+$("kw").value || 1) * (+$("kh").value || .7) / 2) / Math.max(1, area));
     }
     /* ---------- Boucle ---------- */
@@ -1095,13 +1177,13 @@
       ovx2.putImageData(ovi2, 0, 0); ctx.imageSmoothingEnabled = false; ctx.drawImage(ovc2, 0, 0, w, h, 0, 0, VW, VH); ctx.imageSmoothingEnabled = true;
     }
     function drawTrack(VW, VH) {
-      const k0 = VW / 640, sx = VW / AN.w, sy = VH / AN.h;
-      if ($("tmvv").value === "1") drawFg(VW, VH);
-      ctx.save();
-      if (tr.pilot) { const p = tr.pilot; ctx.strokeStyle = "rgba(200,200,200,.7)"; ctx.setLineDash([6 * k0, 5 * k0]); ctx.lineWidth = 1.5 * k0; ctx.strokeRect(p.x0 * sx, p.y0 * sy, (p.x1 - p.x0 + 1) * sx, (p.y1 - p.y0 + 1) * sy); ctx.setLineDash([]); ctx.fillStyle = "rgba(220,220,220,.9)"; ctx.font = (12 * k0) + "px sans-serif"; ctx.fillText("pilote", p.x0 * sx + 3 * k0, p.y0 * sy - 4 * k0) }
+      const k0 = VW / 640, sx = CROP.w / AN.w, sy = CROP.h / AN.h;
+      ctx.save(); ctx.translate(CROP.x, CROP.y);
+      if ($("tmvv").value === "1") drawFg(CROP.w, CROP.h);
+      if (CROP.x || CROP.y) { ctx.strokeStyle = "rgba(127,209,199,.35)"; ctx.lineWidth = k0; ctx.strokeRect(0, 0, CROP.w, CROP.h) } // image utile analysée
       if (!tr.found && tr.cand && tr.candBlob) { const c = tr.candBlob; ctx.strokeStyle = "#f0a05a"; ctx.lineWidth = 2 * k0; ctx.strokeRect(c.x0 * sx, c.y0 * sy, (c.x1 - c.x0 + 1) * sx, (c.y1 - c.y0 + 1) * sy) }
       if (!tr.found && tr.exit) { ctx.strokeStyle = "rgba(240,160,90,.8)"; ctx.lineWidth = 2 * k0; ctx.beginPath(); ctx.arc(tr.exit.x * sx, tr.exit.y * sy, 18 * k0, 0, 7); ctx.stroke() }
-      ctx.strokeStyle = "#7fd1c7"; ctx.lineWidth = 2 * k0; ctx.beginPath(); trail.forEach((q, i) => { const X = q[0] * VW, Y = q[1] * VH; i ? ctx.lineTo(X, Y) : ctx.moveTo(X, Y) }); ctx.stroke();
+      ctx.strokeStyle = "#7fd1c7"; ctx.lineWidth = 2 * k0; ctx.beginPath(); trail.forEach((q, i) => { const X = q[0] * CROP.w, Y = q[1] * CROP.h; i ? ctx.lineTo(X, Y) : ctx.moveTo(X, Y) }); ctx.stroke();
       if (tr.found && tr.sel) {
         const c = tr.sel;
         if (tr.ver) { ctx.strokeStyle = "#5fd68a"; ctx.lineWidth = 2 * k0; ctx.beginPath(); tr.ver.forEach((v, i) => i ? ctx.lineTo(v[0] * sx, v[1] * sy) : ctx.moveTo(v[0] * sx, v[1] * sy)); ctx.closePath(); ctx.stroke(); ctx.fillStyle = "#5fd68a"; ctx.beginPath(); ctx.arc(tr.ver[0][0] * sx, tr.ver[0][1] * sy, 4 * k0, 0, 7); ctx.fill() }
@@ -1119,13 +1201,14 @@
     function loop() {
       requestAnimationFrame(loop);
       if (!mask) return;
+      if (AN.learning && AN.frz) { ctx.drawImage(AN.frz, 0, 0); return }
       const T0 = performance.now();
       if (vid.srcObject) {
         if (!vid.paused && vid.readyState >= 2) { ctx.drawImage(vid, 0, 0, cv.width, cv.height); if ((fzN = (fzN + 1) % 6) === 0) fzc.drawImage(cv, 0, 0) }
         else if (fzOk) ctx.drawImage(fz, 0, 0);
         else return;
       } else { if (vid.readyState < 2) return; ctx.drawImage(vid, 0, 0, cv.width, cv.height) }
-      if (CAL.on) calDraw();
+      if (CAL.on) { if (Z.s > 1) { ctx.setTransform(Z.s, 0, 0, Z.s, Z.tx, Z.ty); ctx.drawImage(vid.srcObject ? (vid.paused && fzOk ? fz : vid) : vid, 0, 0, cv.width, cv.height) } calDraw(); ctx.setTransform(1, 0, 0, 1, 0, 0) }
       if (!REF || vid.paused) return;
       if (!vid.srcObject) { // vidéo enregistrée : on n’analyse que les images nouvelles ; un saut (rebouclage, curseur) remet la prédiction à zéro
         const ct = vid.currentTime;
@@ -1890,7 +1973,7 @@ $("lis").addEventListener("input", e => $("liso").textContent = e.target.value);
     });
 
     /* ---------- Préférences mémorisées ---------- */
-    const PREF_KEY = "cerf-volant-prefs-v2", PREF_IDS = ["ninst", "lis", "seed", "kw", "kh", "fov", "tonic", "scale", "hon", "hprog", "hsrc", "hmod", "hdur", "hcoh", "tfgt", "tcw", "tmvv", "tstab", "tres", "tdz", "tdm", "tdn", "tdp", ...INS_PREF];
+    const PREF_KEY = "cerf-volant-prefs-v2", PREF_IDS = ["ninst", "lis", "seed", "kw", "kh", "fov", "tonic", "scale", "hon", "hprog", "hsrc", "hmod", "hdur", "hcoh", "tfgt", "tcw", "tmvv", "tstab", "tres", "tdz", "tdm", "tdn", "tdp", "tdl", "tdb", "tdk", ...INS_PREF];
     let prefT = null;
     function savePrefs() {
       try { localStorage.setItem(PREF_KEY, JSON.stringify({ ui: Object.fromEntries(PREF_IDS.map(i => [i, $(i).value])), map: MAP })) } catch (e) { }
@@ -1951,7 +2034,10 @@ const TIPS = {
   tdz: "Vidéo de test : zones fixes de couleur proche du cerf-volant dans le décor (rectangles, disques, triangles).",
   tdm: "Vidéo de test : second triangle rouge mobile qui croise parfois le cerf-volant.",
   tdn: "Vidéo de test : bruit de couleur ajouté à chaque image.",
-  tdp: "Vidéo de test : petits carrés rouges aléatoires ajoutés à chaque image."
+  tdp: "Vidéo de test : petits carrés rouges aléatoires ajoutés à chaque image.",
+  tdl: "Vidéo de test : lignes sombres fixes (poutres, câbles), ou réseau croisé comme une charpente de verrière. Les lignes passent derrière le cerf-volant.",
+  tdb: "Vidéo de test : salle sombre éclairée, ou verrière claire à contre-jour (fond presque blanc).",
+  tdk: "Vidéo de test : cerf-volant rouge (facile), ou gris clair (proche d’une verrière claire, comme en vrai)."
 };
 const tipBox = document.createElement("div"); tipBox.id = "tipbox"; tipBox.setAttribute("role", "status");
 tipBox.style.cssText = "position:fixed;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom,0px));z-index:50;background:var(--panel,#222);color:var(--ink,#eee);border:1px solid var(--acc,#7fd1c7);border-radius:12px;padding:10px 12px;font-size:.85rem;line-height:1.35;box-shadow:0 4px 18px rgba(0,0,0,.5);display:none";
