@@ -4,7 +4,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Cerf-volant sonore v5.9</title>
+  <title>Cerf-volant sonore v5.10</title>
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap"
     rel="stylesheet">
   <style>
@@ -291,7 +291,7 @@
 
 <body>
   <main>
-    <h1>Cerf-volant sonore <small style="font-size:.5em;font-weight:400;opacity:.6">v5.9</small></h1>
+    <h1>Cerf-volant sonore <small style="font-size:.5em;font-weight:400;opacity:.6">v5.10</small></h1>
     <p class="sub">Choisissez une source, cliquez les sommets du cerf-volant pour l’identifier, puis écoutez-le jouer.</p>
 
     <div class="layout">
@@ -421,8 +421,8 @@
     <div class="row"><button id="resetp">Réinitialiser les préférences</button><span
         style="align-self:center;color:var(--mute);font-size:.85rem">Les réglages sont mémorisés automatiquement sur cet
         appareil.</span></div>
-    <div class="row"><button id="pExp">Exporter dans un fichier</button><label class="btn">Importer un fichier<input type="file" id="pImp" accept=".json,application/json"></label><span
-        style="align-self:center;color:var(--mute);font-size:.85rem">Pour conserver ou transférer vos réglages (la mémoire du navigateur est propre à chaque adresse de site).</span></div>
+    <div class="row"><button id="pExp" title="Enregistre les réglages en cours dans un fichier, au nom indiqué ci-dessus : un fichier = un jeu.">Exporter dans un fichier</button><label class="btn" title="Applique le jeu du fichier et l’ajoute à la liste sous son nom (un jeu du même nom est remplacé).">Importer un fichier<input type="file" id="pImp" accept=".json,application/json"></label><span
+        style="align-self:center;color:var(--mute);font-size:.85rem">Un fichier contient un seul jeu : pour en partager un, chargez-le puis exportez-le.</span></div>
 </details>
 </section>
 </div>
@@ -2247,21 +2247,25 @@ $("qsub").addEventListener("change", () => { QT0 = -1 });
       const o = readP(); delete o[n]; writeP(o); refreshPresets(); say("Préférences « " + n + " » supprimées.");
     });
     refreshPresets();
-    $("pExp").addEventListener("click", () => {
+    const snapNow = () => ({ ui: Object.fromEntries(PREF_IDS.map(i => [i, $(i).value])), map: JSON.parse(JSON.stringify(MAP)) });
+    $("pExp").addEventListener("click", () => { // un fichier = un jeu : les réglages en cours, sous le nom donné
       try {
-        const data = { app: "cerf-volant-sonore", version: 1, prefs: JSON.parse(localStorage.getItem(PREF_KEY) || "null"), presets: readP() };
+        const name = $("pname").value.trim() || $("presets").value || "reglages";
+        const data = { app: "cerf-volant-sonore", version: 2, name, ...snapNow() };
         const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 1)], { type: "application/json" }));
-        a.download = "cerf-volant-preferences.json"; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-        say("Préférences exportées (cerf-volant-preferences.json).");
+        a.download = name.replace(/[\\/:*?"<>|]+/g, "_") + ".json"; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+        say("Jeu « " + name + " » exporté (" + a.download + ").");
       } catch (e) { say("Exportation impossible : " + (e && e.message || e)) }
     });
-    $("pImp").addEventListener("change", async e => {
+    $("pImp").addEventListener("change", async e => { // applique le jeu et l’ajoute à la liste sous son nom (remplace un jeu du même nom)
       const f = e.target.files[0]; e.target.value = ""; if (!f) return;
       try {
-        const d = JSON.parse(await f.text()); if (!d || d.app !== "cerf-volant-sonore") throw new Error("ce fichier n’est pas une exportation de préférences");
-        const bad = d.prefs ? applySnap(d.prefs) : 0; if (d.prefs) savePrefs();
-        if (d.presets) writeP({ ...readP(), ...d.presets }); refreshPresets();
-        say("Préférences importées" + (bad ? " (" + bad + " valeur(s) périmée(s) ignorée(s))." : "."));
+        const d = JSON.parse(await f.text()); if (!d || d.app !== "cerf-volant-sonore") throw new Error("ce fichier n’est pas un jeu de réglages du cerf-volant sonore");
+        const o = readP(); let bad = 0, name;
+        if (d.version >= 2) { name = (d.name || f.name.replace(/\.json$/i, "")).trim() || "importé"; bad = applySnap(d); o[name] = snapNow() }
+        else { if (d.prefs) bad = applySnap(d.prefs); if (d.presets) Object.assign(o, d.presets); name = "" } // ancien fichier à plusieurs jeux
+        savePrefs(); writeP(o); refreshPresets(name); if (name) $("pname").value = name;
+        say((name ? "Jeu « " + name + " » importé et appliqué" : "Ancien fichier importé : réglages appliqués, " + Object.keys(d.presets || {}).length + " jeu(x) ajouté(s) à la liste") + (bad ? " (" + bad + " valeur(s) périmée(s) ignorée(s))." : "."));
       } catch (err) { say("Import impossible : " + (err && err.message || err)) }
     });
 
