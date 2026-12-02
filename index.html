@@ -4,7 +4,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Cerf-volant sonore v5.10</title>
+  <title>Cerf-volant sonore v5.11</title>
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap"
     rel="stylesheet">
   <style>
@@ -291,7 +291,7 @@
 
 <body>
   <main>
-    <h1>Cerf-volant sonore <small style="font-size:.5em;font-weight:400;opacity:.6">v5.10</small></h1>
+    <h1>Cerf-volant sonore <small style="font-size:.5em;font-weight:400;opacity:.6">v5.11</small></h1>
     <p class="sub">Choisissez une source, cliquez les sommets du cerf-volant pour l’identifier, puis écoutez-le jouer.</p>
 
     <div class="layout">
@@ -332,7 +332,7 @@
       <div class="mr" style="margin-top:6px"><span>Seuil de changement : <output id="tfgo">50</output><input type="range" id="tfgt" min="20" max="150" value="50"></span></div>
       <div class="mr"><span>Poids de la couleur : <output id="tcwo">50</output> %<input type="range" id="tcw" min="0" max="100" value="50"></span></div>
       <div class="mh"><label>Forme du cerf-volant <select id="tshape"><option value="kitana" selected>Kitana (100 × 70)</option><option value="libre">quelconque (apprise au calibrage)</option></select></label></div>
-      <div class="mh"><label>Afficher le premier plan <select id="tmvv"><option value="0" selected>non</option><option value="1">oui (cyan)</option></select></label><label>Compenser le tremblement <select id="tstab"><option value="1" selected>oui</option><option value="0">non</option></select></label><label>Résolution d’analyse <select id="tres"><option value="320">320 px</option><option value="480" selected>480 px</option><option value="640">640 px</option></select></label><button id="tbgsnap">Réapprendre le fond</button></div>
+      <div class="mh"><label>Afficher le premier plan <select id="tmvv"><option value="0" selected>non</option><option value="1">oui (cyan)</option></select></label><label>Compenser le tremblement <select id="tstab"><option value="1" selected>oui</option><option value="0">non</option></select></label><label>Résolution d’analyse <select id="tres"><option value="320">320 px</option><option value="480" selected>480 px</option><option value="640">640 px</option></select></label></div>
     </details>
     <div id="diag" hidden style="border:1px solid #f0a05a;border-radius:10px;padding:10px 12px;margin:8px 0;font-size:.85rem;background:rgba(240,160,90,.08);color:var(--ink)">
       <b>⚠ Son interrompu ?</b>
@@ -340,23 +340,26 @@
       <pre id="diagd" style="white-space:pre-wrap;font-size:.75rem;color:var(--mute);margin:4px 0;font-family:inherit"></pre>
       <button id="diagcp">Copier le diagnostic</button> <button id="diagx">Masquer 1 min</button>
     </div>
-    <div class="vbar" role="toolbar" aria-label="Contrôles vidéo" style="margin:8px 0 6px">
-        <div class="row" style="gap:6px"><button id="recal" disabled style="flex:1 1 120px;padding:12px 10px" title="Image figée : cliquez les sommets du cerf-volant (pose précise : roulis et inclinaison avec leur sens)">Recalibrer</button><button id="calAuto" disabled style="flex:1 1 120px;padding:12px 10px" title="Laissez voler le cerf-volant : l’objet le plus rapide, de façon soutenue, est retenu après ~3 s et appris tout seul (taille, forme, couleur)">Calibrage auto</button><button id="pp" disabled style="padding:12px 14px">Pause</button><button id="rec" style="padding:12px 14px" title="Enregistre la vidéo et le son généré dans un fichier (téléchargé à l’arrêt)">● Enregistrer</button></div>
-        <div class="sl" style="grid-template-columns:44px 1fr 44px;margin-top:6px"><output id="tcur"
-        style="text-align:left">–</output><input type="range" id="seek" min="0" max="1000" value="0" disabled
-        aria-label="Position de lecture de la vidéo"><output id="tdur">–</output></div>
-        <span id="recmsg" style="display:block;color:var(--mute);font-size:.85rem;min-height:1em"></span>
+    <div id="calzone" style="margin:8px 0 6px">
+      <div class="row" id="calidle" style="gap:6px"><button id="recal" disabled style="flex:1 1 120px;padding:12px 10px" title="Image figée : cliquez les sommets du cerf-volant (pose précise : roulis et inclinaison avec leur sens)">Recalibrer</button><button id="calAuto" disabled style="flex:1 1 120px;padding:12px 10px" title="Laissez voler le cerf-volant : l’objet le plus rapide, de façon soutenue, est retenu après ~3 s et appris tout seul (taille, forme, couleur)">Calibrage auto</button></div>
+      <div id="calbar" style="display:none">
+        <p class="sub" id="calmsg" style="margin:0 0 6px;font-size:.85rem;line-height:1.4;min-height:4.2em"></p>
+        <div class="row" style="gap:6px;flex-wrap:wrap"><button id="calUndo" style="flex:1 1 120px;padding:10px">↶ Retirer le dernier sommet</button><button id="calClr" style="padding:10px">Effacer</button><button id="calZoom" hidden style="padding:10px" title="Molette ou pincement : zoom ; glisser : déplacer la vue">↺ Vue entière</button></div>
+        <button id="calGo" class="main" style="width:100%;padding:12px;margin-top:6px;visibility:hidden">▶ Valider le polygone et lancer la lecture</button>
       </div>
-      <div class="stage">
+    </div>
+    <div class="stage">
       <canvas id="c" width="640" height="400"></canvas>
       <div id="bgring" style="display:none;position:absolute;inset:0;border:4px solid transparent;border-radius:14px;pointer-events:none;z-index:2"></div>
       <div id="bgbadge" style="display:none;position:absolute;left:10px;top:10px;padding:3px 9px;border-radius:999px;font-size:.78rem;font-weight:600;color:#06231c;pointer-events:none;z-index:3"></div>
       <div id="msg">Choisissez une vidéo ou la caméra pour commencer.</div>
     </div>
-    <div id="calbar" style="display:none;margin:8px 0">
-      <div class="row" style="gap:6px;flex-wrap:wrap"><button id="calUndo" style="flex:1 1 120px;padding:10px">↶ Retirer le dernier sommet</button><button id="calClr" style="padding:10px">Effacer</button><button id="calZoom" style="padding:10px" title="Molette ou pincement : zoom ; glisser : déplacer la vue">↺ Vue entière</button></div>
-      <p class="sub" id="calmsg" style="margin:4px 0;font-size:.85rem"></p>
-      <button id="calGo" class="main" style="width:100%;padding:12px" disabled>▶ Valider le polygone et lancer la lecture</button>
+    <div class="vbar" role="toolbar" aria-label="Contrôles vidéo" style="margin:6px 0">
+      <div class="row" style="gap:6px"><button id="pp" disabled style="padding:12px 14px">Pause</button><button id="rec" style="padding:12px 14px" title="Enregistre la vidéo et le son généré dans un fichier (téléchargé à l’arrêt)">● Enregistrer</button></div>
+      <div class="sl" style="grid-template-columns:44px 1fr 44px;margin-top:6px"><output id="tcur"
+        style="text-align:left">–</output><input type="range" id="seek" min="0" max="1000" value="0" disabled
+        aria-label="Position de lecture de la vidéo"><output id="tdur">–</output></div>
+      <span id="recmsg" style="display:block;color:var(--mute);font-size:.85rem;min-height:1em"></span>
     </div>
 </details>
     <details class="sec" data-sec="mesures" open><summary><h2>Mesures</h2></summary>
@@ -1269,13 +1272,14 @@
     const CAL = { on: false, pts: [], closed: false, t: -1, drag: -1, moved: false, hover: -1 };
     const calMsg = t => { $("calmsg").innerHTML = t };
     function calEnter() {
-      zReset(); CAL.on = true; CAL.pts = []; CAL.closed = false; CAL.t = -1; CAL.drag = -1; $("calbar").style.display = "block"; calInfo();
+      zReset(); CAL.on = true; CAL.pts = []; CAL.closed = false; CAL.t = -1; CAL.drag = -1; $("calbar").style.display = "block"; $("calidle").style.display = "none"; calInfo();
     }
-    function calExit() { CAL.on = false; CAL.drag = -1; zReset(); $("calbar").style.display = "none" }
+    function calExit() { CAL.on = false; CAL.drag = -1; zReset(); $("calbar").style.display = "none"; $("calidle").style.display = "" }
     function calInfo() {
       const n = CAL.pts.length;
-      $("calGo").disabled = !CAL.closed;
-      calMsg(!n ? "Cliquez les sommets du cerf-volant un par un, dans l’ordre du contour, puis le premier point pour fermer. Molette ou pincement : zoom ; glisser : déplacer la vue."
+      const go = $("calGo"), show = CAL.closed; // « Valider » n’apparaît qu’une fois le polygone fermé (sa place est réservée : l’image ne bouge pas sous le doigt), et la page défile pour le montrer
+      if (show !== (go.style.visibility !== "hidden")) { go.style.visibility = show ? "" : "hidden"; if (show) requestAnimationFrame(() => go.scrollIntoView({ block: "nearest", behavior: "smooth" })) }
+      calMsg(!n ? "Touchez les sommets du cerf-volant dans l’ordre du contour, puis le premier pour fermer. Zoom : pincement ou molette."
         : !CAL.closed ? n + " sommet" + (n > 1 ? "s" : "") + (n >= 3 ? " · cliquez sur le premier point (cerclé) pour fermer" : "")
           : "Polygone fermé (" + n + " sommets). Faites glisser un sommet pour l’ajuster, puis validez.");
     }
@@ -1283,7 +1287,8 @@
     /* zoom du calibrage : molette (ou pincement) centré sur le pointeur, glisser pour déplacer, « Vue entière » pour revenir */
     const Z = { s: 1, tx: 0, ty: 0 }, PTR = new Map();
     function zClamp() { Z.s = Math.min(16, Math.max(1, Z.s)); Z.tx = Math.min(0, Math.max(cv.width * (1 - Z.s), Z.tx)); Z.ty = Math.min(0, Math.max(cv.height * (1 - Z.s), Z.ty)) }
-    function zReset() { Z.s = 1; Z.tx = Z.ty = 0 }
+    function zReset() { Z.s = 1; Z.tx = Z.ty = 0; zUI() }
+    function zUI() { const b = $("calZoom"); if (b) b.hidden = Z.s <= 1.001 } // « Vue entière » seulement quand l’image est zoomée
     function cvPix(e) { // position du pointeur en pixels du canevas (avant zoom) et nombre de pixels du canevas par pixel écran
       const r = cv.getBoundingClientRect(), sc = Math.min(r.width / cv.width, r.height / cv.height), ox = (r.width - cv.width * sc) / 2, oy = (r.height - cv.height * sc) / 2;
       return { X: (e.clientX - r.left - ox) / sc, Y: (e.clientY - r.top - oy) / sc, k: 1 / sc };
@@ -1296,7 +1301,7 @@
       for (let i = 0; i < CAL.pts.length; i++) { const q = CAL.pts[i]; if (Math.hypot((q[0] - p.x) / p.kx, (q[1] - p.y) / p.ky) <= R) return i }
       return -1;
     }
-    function zoomAt(X, Y, f) { const s0 = Z.s; Z.s *= f; zClamp(); const g = Z.s / s0; Z.tx = X - (X - Z.tx) * g; Z.ty = Y - (Y - Z.ty) * g; zClamp() }
+    function zoomAt(X, Y, f) { const s0 = Z.s; Z.s *= f; zClamp(); const g = Z.s / s0; Z.tx = X - (X - Z.tx) * g; Z.ty = Y - (Y - Z.ty) * g; zClamp(); zUI() }
     cv.addEventListener("wheel", e => { if (!CAL.on) return; e.preventDefault(); const c = cvPix(e); zoomAt(c.X, c.Y, Math.exp(-Math.max(-200, Math.min(200, e.deltaY)) * .002)) }, { passive: false });
     cv.addEventListener("pointerdown", e => {
       if (!mask || !waitingTap) return;
@@ -1343,9 +1348,9 @@
       if (!vid.srcObject && CAL.t >= 0 && Math.abs(vid.currentTime - CAL.t) > 1e-3) { try { vid.currentTime = CAL.t } catch (e) { } }
       const src = calSrc(); detectCrop(src); AV.dim = anDims(); const d = grab(src);
       const r = await wreq({ type: "calib", Pn: CAL.pts.map(q => q.slice()), data: d }, [d]); const ok = r.ok; if (ok) { REF = r.ref; ref = true }
-      if (!ok) { calMsg("Polygone trop petit pour l’analyse : agrandissez-le (zoom de la vidéo) ou augmentez la résolution d’analyse."); return }
+      if (!ok) { calMsg("Polygone trop petit pour l’analyse : augmentez la résolution d’analyse, ou calibrez sur une image où le cerf-volant est plus grand."); return }
       waitingTap = false; calExit(); startAudio();
-      $("calGo").disabled = true; const full = await bgFromVideo(); wcall({ type: "resume", free: !!vid.srcObject }); // flux en direct : la scène a continué pendant le calibrage, le cerf-volant peut être n’importe où à la reprise
+      const full = await bgFromVideo(); wcall({ type: "resume", free: !!vid.srcObject }); // flux en direct : la scène a continué pendant le calibrage, le cerf-volant peut être n’importe où à la reprise
       vid.play().catch(() => { });
       say("Cerf-volant mémorisé (" + REF.K + " sommets)" + (full ? ", fond appris sur toute la vidéo" : "") + ". Le suivi est actif.");
     });
@@ -1440,11 +1445,7 @@
       say("Calibrage auto : faites voler le cerf-volant ~3 s…");
     }
     $("calAuto").addEventListener("click", autoStart);
-    $("tbgsnap").addEventListener("click", () => { // fond réappris (toute la vidéo, ou l’image courante en direct), sauf autour du cerf-volant suivi
-      if (!REF) { say("Calibrez d’abord le cerf-volant."); return }
-      if (!vid.srcObject) { const was = !vid.paused; vid.pause(); bgFromVideo().then(ok => { say(ok ? "Fond réappris sur toute la vidéo." : "Vidéo trop courte ou durée inconnue : fond non réappris."); wcall({ type: "lost" }); if (was) vid.play().catch(() => { }) }); return }
-      const d = grab(calSrc()); wcall({ type: "bgSnapK", data: d }, [d]); say("Fond réappris sur l’image courante.");
-    });
+
 
     /* ---------- Dessin ---------- */
     let ovc2 = null, ovx2 = null, ovi2 = null;
@@ -2356,7 +2357,6 @@ const TIPS = {
   tstab: "Compense un petit tremblement global de l’image (± 3 pixels d’analyse), par exemple une vidéo de téléphone tenue sur un support souple. À désactiver si la caméra est parfaitement fixe.",
   lis: "Retard maximal du lissage, quand le cerf-volant est presque immobile : il gomme le tremblement d’un pixel. En mouvement, le lissage s’efface de lui-même et le retard tombe à quelques millisecondes. 0 = aucun lissage.",
   tres: "Largeur de l’image analysée. Plus haut : cerf-volant lointain mieux résolu (coins et inclinaison plus fiables), mais calcul plus lent. Changer cette valeur demande de recalibrer.",
-  tbgsnap: "Réapprend le fond sur l’image affichée, sauf autour du cerf-volant suivi. Utile si la caméra a bougé. Le fond s’entretient sinon tout seul : ce qui reste immobile ~1,5 s y entre.",
   tdz: "Vidéo de test : zones fixes de couleur proche du cerf-volant dans le décor (rectangles, disques, triangles).",
   tdm: "Vidéo de test : second triangle rouge mobile qui croise parfois le cerf-volant.",
   tdn: "Vidéo de test : bruit de couleur ajouté à chaque image.",
