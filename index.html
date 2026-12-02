@@ -4,7 +4,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Cerf-volant sonore v5.16</title>
+  <title>Cerf-volant sonore v5.17</title>
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap"
     rel="stylesheet">
   <style>
@@ -294,7 +294,7 @@
 
 <body>
   <main>
-    <h1>Cerf-volant sonore <small style="font-size:.5em;font-weight:400;opacity:.6">v5.16</small></h1>
+    <h1>Cerf-volant sonore <small style="font-size:.5em;font-weight:400;opacity:.6">v5.17</small></h1>
     <p class="sub">Choisissez une source, cliquez les sommets du cerf-volant pour l’identifier, puis écoutez-le jouer.</p>
 
     <div class="layout">
@@ -568,6 +568,22 @@
     /* ---------- Modèle de couleur : intérieur du polygone contre reste de l’image ---------- */
     const CB = 300; // 10 × 10 chromaticités × 3 niveaux de luminosité
     const colBin = (r, g, b) => { const s = r + g + b + 1, M = Math.max(r, g, b); return (Math.min(9, (10 * r / s) | 0) * 10 + Math.min(9, (10 * g / s) | 0)) * 3 + (M < 70 ? 0 : M < 150 ? 1 : 2) };
+    function chromaW(W) { const C = new Float32Array(CB / 3); for (let k = 0; k < C.length; k++) C[k] = Math.max(W[3 * k], W[3 * k + 1], W[3 * k + 2]); return C } // teinte seule : la luminosité ne compte plus (ombre, reflet)
+    function colAdapt(c, now) { // pendant un suivi sûr : la couleur apprise suit lentement l’éclairage (pixels dans l’enveloppe du cerf-volant contre une couronne autour)
+      if (!REF.hk || now - (REF.adT || 0) < 300) return; REF.adT = now;
+      const P = blobPts(c); if (P.length < 15) return; const H = hullPts(P.map(p => [p[0], p[1]])); if (H.length < 3) return;
+      const w = AN.w, h = AN.h, d = AN.d, mx = .4 * (c.x1 - c.x0 + 1) + 3, my = .4 * (c.y1 - c.y0 + 1) + 3, hk = new Float32Array(CB), hb = new Float32Array(CB); let nk = 0, nb = 0, sw = 0;
+      const inH = (x, y) => { for (let i = 0, j = H.length - 1; i < H.length; j = i++) if ((H[i][0] - H[j][0]) * (y - H[j][1]) - (H[i][1] - H[j][1]) * (x - H[j][0]) < 0) return false; return true };
+      const sgn = polyArea(H) < 0; // sens du contour
+      for (let y = Math.max(0, Math.floor(c.y0 - my)); y <= Math.min(h - 1, Math.ceil(c.y1 + my)); y++) for (let x = Math.max(0, Math.floor(c.x0 - mx)); x <= Math.min(w - 1, Math.ceil(c.x1 + mx)); x++) {
+        const q = (y * w + x) * 4, b = colBin(d[q], d[q + 1], d[q + 2]), ins = sgn ? !inH2(x, y) : inH(x, y);
+        if (ins) { hk[b]++; nk++; sw += REF.W[b] } else { hb[b]++; nb++ }
+      }
+      function inH2(x, y) { for (let i = 0, j = H.length - 1; i < H.length; j = i++) if ((H[i][0] - H[j][0]) * (y - H[j][1]) - (H[i][1] - H[j][1]) * (x - H[j][0]) > 0) return false; return true }
+      if (nk < 15 || nb < 15 || sw / nk < REF.wm - .6) return; // ce qu’on voit ne ressemble plus assez au cerf-volant : on n’apprend rien (pas de dérive vers le décor)
+      const a = .06; for (let b = 0; b < CB; b++) { REF.hk[b] = (1 - a) * REF.hk[b] + a * hk[b] / nk; REF.hb[b] = (1 - a) * REF.hb[b] + a * hb[b] / nb; REF.W[b] = Math.max(-3, Math.min(3, Math.log((REF.hk[b] + 1e-3) / (REF.hb[b] + 1e-3)))) }
+      REF.WC = chromaW(REF.W); let m = 0; for (let b = 0; b < CB; b++) m += REF.hk[b] * REF.W[b]; REF.wm = m; // moyenne attendue du score de couleur sur le cerf-volant
+    }
     function colModel(inside) {
       const d = AN.d, N = AN.w * AN.h, hk = new Float32Array(CB), hb = new Float32Array(CB); let nk = 0, nb = 0;
       const add = (H, b, v) => { H[b] += v; const l = b % 3; if (l > 0) H[b - 1] += .4 * v; if (l < 2) H[b + 1] += .4 * v }; // tolérance aux changements de luminosité
@@ -577,7 +593,7 @@
       // couleur signature : teintes du cerf-volant rares dans le reste de l’image (ex. la tache verte), présentes sur au moins 1 % de sa surface
       const SIG = new Uint8Array(CB); let ns = 0; for (let b = 0; b < CB; b++) if (W[b] > 1.2 && hk[b] >= .01 * nk) SIG[b] = 1;
       for (let i = 0, q = 0; i < N; i++, q += 4) if (inside[i] && SIG[colBin(d[q], d[q + 1], d[q + 2])]) ns++;
-      return { W, mean: nk ? m / nk : 0, SIG, sigF: nk ? ns / nk : 0 };
+      return { W, mean: nk ? m / nk : 0, SIG, sigF: nk ? ns / nk : 0, hk: hk.map(v => v / Math.max(1, nk)), hb: hb.map(v => v / Math.max(1, nb)) };
     }
 
     /* ---------- Formes ---------- */
@@ -631,9 +647,13 @@
       for (const r of SR.R) { let a = 0, b = 0; for (const [u, v] of W.pts) a += inSG(r.g, u, v); for (const [u, v] of r.pts) b += inSG(g, u, v); const s = Math.min(a / W.pts.length, b / r.pts.length); if (s > best) best = s }
       return { m: best, r: W.asp / SR.asp };
     }
+    function hullFill(P) { const H = hullPts(P.map(p => [p[0], p[1]])); if (H.length < 3) return P; const sg = polyArea(H) < 0 ? -1 : 1, xs = H.map(p => p[0]), ys = H.map(p => p[1]), out = [];
+      for (let y = Math.floor(Math.min(...ys)); y <= Math.ceil(Math.max(...ys)); y++) for (let x = Math.floor(Math.min(...xs)); x <= Math.ceil(Math.max(...xs)); x++) { let ok = true; for (let i = 0, j = H.length - 1; i < H.length && ok; j = i++) if (sg * ((H[i][0] - H[j][0]) * (y - H[j][1]) - (H[i][1] - H[j][1]) * (x - H[j][0])) < -1e-9) ok = false; if (ok) out.push([x, y]) }
+      return out.length >= P.length ? out : P }
     function shapeTest(c) { // { m : recouvrement 0..1 (1 = même forme), r : allongement relatif à la référence } ; null si trop petit pour juger
       if (c.sh !== undefined) return c.sh;
       if (c.n < 15) return c.sh = null;
+      if (AN.cam) return c.sh = matchPts(hullFill(blobPts(c)), REF.shape); // mode couleur : forme jugée sur l’enveloppe (trous d’ombre et morceaux ignorés)
       return c.sh = matchPts(c.op || (c.op = openPts(blobPts(c))), REF.shape); // bâton et ficelles rabotés avant la comparaison
     }
     /* ---------- Kitana : forme connue d’avance (envergure 100, hauteur 70 ; sommet du haut à 40 au-dessus de la ligne des pointes d’ailes, pointe du bas à 30 en dessous) ---------- */
@@ -714,7 +734,7 @@
       const V = P.map(p => [p[0] - vc[0], p[1] - vc[1]]); // sommets autour de leur centre (« repère de la plaque »)
       let rxx = 0, rxy = 0, ryy = 0; V.forEach(v => { rxx += v[0] * v[0]; rxy += v[0] * v[1]; ryy += v[1] * v[1] });
       const det = rxx * ryy - rxy * rxy, col = colModel(inside);
-      REF = { K: P.length, n, sol: n / Math.max(1, polyArea(P)), i1: affI1(c), l1: (cxx + cyy) / 2 + q, l2: Math.max(1e-6, (cxx + cyy) / 2 - q), th: .5 * Math.atan2(2 * cxy, cxx - cyy), V, RR: [ryy / det, -rxy / det, -rxy / det, rxx / det], rad: Math.sqrt(n / Math.PI), W: col.W, wm: col.mean, SIG: col.SIG, sigF: col.sigF >= .02 ? col.sigF : 0, areaV: n * (CROP.w / w) ** 2 };
+      REF = { K: P.length, n, sol: n / Math.max(1, polyArea(P)), i1: affI1(c), l1: (cxx + cyy) / 2 + q, l2: Math.max(1e-6, (cxx + cyy) / 2 - q), th: .5 * Math.atan2(2 * cxy, cxx - cyy), V, RR: [ryy / det, -rxy / det, -rxy / det, rxx / det], rad: Math.sqrt(n / Math.PI), W: col.W, wm: col.mean, hk: col.hk, hb: col.hb, WC: chromaW(col.W), SIG: col.SIG, sigF: col.sigF >= .02 ? col.sigF : 0, areaV: n * (CROP.w / w) ** 2 };
       REF.sol = Math.min(1, REF.sol);
       { const P = []; for (let i = 0; i < N; i++) if (inside[i]) P.push([i % w, (i / w) | 0]); REF.shape = shapeRef(P) }
       return { cx, cy, vc };
@@ -729,7 +749,8 @@
     function blobs() {
       const w = AN.w, h = AN.h, N = w * h, fg = AN.fg, f2 = AN.f2, lab = AN.lab, stk = AN.stk, d = AN.d, W = REF.W, mv = AN.mv;
       // nettoyage : ouverture (érosion + dilatation en croix) seulement si le cerf-volant est assez gros pour y survivre
-      if ((tr.nExp || 0) >= 70) {
+      { let ni = 0; for (let y = 1; y < h - 1; y++) for (let x = 1, i = y * w + 1; x < w - 1; x++, i++) if (fg[i] && !fg[i - 1] && !fg[i + 1] && !fg[i - w] && !fg[i + w] && !fg[i - w - 1] && !fg[i - w + 1] && !fg[i + w - 1] && !fg[i + w + 1]) ni++; AN.iso = ni } // points isolés (bruit), comptés avant tout nettoyage
+      if (!AN.cam && (tr.nExp || 0) >= 70) { // (pas en mode couleur : elle rongerait un objet lointain)
         const t = AN.t1;
         for (let y = 0, i = 0; y < h; y++)for (let x = 0; x < w; x++, i++) t[i] = fg[i] && (x === 0 || fg[i - 1]) && (x === w - 1 || fg[i + 1]) && (y === 0 || fg[i - w]) && (y === h - 1 || fg[i + w]) ? 1 : 0;
         for (let y = 0, i = 0; y < h; y++)for (let x = 0; x < w; x++, i++) fg[i] = fg[i] && (t[i] || x > 0 && t[i - 1] || x < w - 1 && t[i + 1] || y > 0 && t[i - w] || y < h - 1 && t[i + w]) ? 1 : 0;
@@ -737,7 +758,7 @@
       // regroupement : morceaux séparés de moins de 2 px reliés (dilatation 3×3), puis étiquetage 8-connexe ; statistiques sur les pixels réels
       for (let y = 0, i = 0; y < h; y++)for (let x = 0; x < w; x++, i++) {
         let v = fg[i];
-        if (!v) for (let dy = -1; dy <= 1 && !v; dy++) { const yy = y + dy; if (yy < 0 || yy >= h) continue; for (let dx = -1; dx <= 1; dx++) { const xx = x + dx; if (xx >= 0 && xx < w && fg[yy * w + xx]) { v = 1; break } } }
+        const gr = AN.cam ? 2 : 1; if (!v) for (let dy = -gr; dy <= gr && !v; dy++) { const yy = y + dy; if (yy < 0 || yy >= h) continue; for (let dx = -gr; dx <= gr; dx++) { const xx = x + dx; if (xx >= 0 && xx < w && fg[yy * w + xx]) { v = 1; break } } }
         f2[i] = v;
       }
       lab.fill(0); const C = [];
@@ -764,13 +785,14 @@
       }
       if (!o.n) return null; o.cx = o.sx / o.n; o.cy = o.sy / o.n; o.edge = true; return o; // forme non fiable : traitée comme coupée
     }
-    let THA = 50, thT = 0, thN = 2; // seuil de changement automatique
+    let THA = 50, thT = 0, thN = 0; // seuil de changement automatique
     const thrEff = () => S.tfgta === "0" ? +S.tfgt || 50 : THA;
     function thrAuto(C, r, now) { // monte si une neige de petits points apparaît (bruit, compression, reflets) ; descend si le cerf-volant sûr se troue
       const dt = thT ? Math.min(.5, (now - thT) / 1000) : 0; thT = now; if (!dt || AN.cam) return;
-      let ns = 0; for (const o of C) if (o.n < 6 && (!r || o !== r.c)) ns++; thN += (ns - thN) * Math.min(1, dt / 1.5);
+      thN += (((AN.iso || 0) > 60 ? 1 : 0) - thN) * Math.min(1, dt / 3); // part des images bruitées (> 60 points isolés) sur ~3 s : le bruit du capteur est permanent, les bouffées (secousse, exposition) intermittentes
       let fill = -1; if (r && !r.re && !r.c.clip && !tr.blur && r.c.n > 30) { const c = r.c, lab = AN.lab, fg = AN.fg, w = AN.w, P = []; for (let y = c.y0; y <= c.y1; y++) for (let x = c.x0; x <= c.x1; x++) { const i = y * w + x; if (lab[i] === c.id && fg[i]) P.push([x, y]) } fill = c.n / Math.max(1, Math.abs(polyArea(hullPts(P)))) }
-      let v = 0; if (thN > 8) v = Math.min(1, (thN - 8) / 16); else if (fill >= 0 && fill < .75 && thN < 4) v = -Math.min(1, (.75 - fill) / .2);
+      let v = 0; if (thN > .8) v = (thN - .8) / .2; else if (fill >= 0 && fill < .75 && thN < .3) v = -Math.min(1, (.75 - fill) / .2);
+      else if (thN < .3 && THA > 50) v = -.4; // le bruit est retombé : retour vers la valeur de départ
       THA = Math.min(100, Math.max(20, THA + v * 10 * dt));
     }
     let CWA = 25, cwT = 0; // poids de la couleur automatique (%)
@@ -791,6 +813,7 @@
         if (!(REF.sigF > 0 && c.n >= .3 * nE && c.sg >= Math.max(3, .4 * REF.sigF * c.n))) return 0;
         return .5 * zoneFac(c);
       }
+      if (AN.camL && c.n < 15 && c.cw / c.n >= REF.wm - .3) return .5 * zoneFac(c); // caméra en main, objet lointain : trop petit pour la forme, la couleur et la continuité décident
       if (!shapeOK(c) || !sigOK(c)) return 0;
       const t = shapeTest(c), fS = Math.pow(Math.min(c.n, nE) / Math.max(c.n, nE), .5);
       const fE = ex ? .5 + .5 * Math.exp(-((Math.hypot(c.cx - ex.x, c.cy - ex.y) / (.3 * Math.hypot(AN.w, AN.h))) ** 2) / 2) : 1;
@@ -849,13 +872,13 @@
       // admissible à la naissance : entré par un bord, apparu près du point de disparition, ou n’importe où après un saut dans la vidéo
       // perdu en plein champ : le cerf-volant a continué sur sa lancée ; zone admissible = autour de sa position extrapolée, élargie à sa vitesse habituelle × temps écoulé
       const e0 = tr.exit || { x: tr.px, y: tr.py }, ts = Math.min(since, 4), ex = { x: e0.x + (e0.vx || 0) * Math.min(ts, .5), y: e0.y + (e0.vy || 0) * Math.min(ts, .5) }, R0 = 3 * rad + 8 + ts * Math.max(.05 * diagA(), tr.vRef || 0);
-      sortStep(C, now, c => tr.free || (lost && ((c.edge && Math.hypot(c.cx - e0.x, c.cy - e0.y) < .45 * diagA()) || Math.hypot(c.cx - ex.x, c.cy - ex.y) < R0)), lost && !tr.free ? ex : null); // pendant le suivi, aucun nouvel objet n’est admissible // entrée par un bord : seulement du côté où il est sorti
+      sortStep(C, now, c => tr.free || (lost && AN.camL) || (lost && ((c.edge && Math.hypot(c.cx - e0.x, c.cy - e0.y) < .45 * diagA()) || Math.hypot(c.cx - ex.x, c.cy - ex.y) < R0)), lost && !tr.free ? ex : null); // pendant le suivi, aucun nouvel objet n’est admissible // entrée par un bord : seulement du côté où il est sorti
       const T = tr.tracks, vmin = vMinA(), K = T.find(t => t.id === tr.kid);
       if (tr.kid && !K) { tr.kid = null; return null } // trace du cerf-volant supprimée (non revue depuis 0,6 s) : perdu
-      const best = () => { let b = null, bs = 0; for (const t of T) { if (t === K || !t.ok || !t.c || t.c.edge || t.good < 3 || (t.pk || 0) < vmin || now - t.born < 250) continue; const s = t.s * Math.min(1, t.pk / Math.max(1, tr.vRef || vmin)) * (t.c ? colFac(t.c) : 1); if (s > bs) { bs = s; b = t } } return b ? { t: b, s: bs } : null };
+      const best = () => { let b = null, bs = 0; for (const t of T) { if (t === K || !t.ok || !t.c || t.c.edge || t.good < 3 || (!AN.camL && (t.pk || 0) < vmin) || now - t.born < 250) continue; const s = t.s * (AN.camL ? 1 : Math.min(1, t.pk / Math.max(1, tr.vRef || vmin))) * (t.c ? colFac(t.c) : 1); if (s > bs) { bs = s; b = t } } return b ? { t: b, s: bs } : null };
       if (K) {
         // le cerf-volant n’avance plus depuis 1 s (accroché au décor) : relâché, ou remplacé par une trace rapide de forme conforme
-        K.slow = K.spd < .5 * vmin ? (K.slow || now) : 0;
+        K.slow = !AN.camL && K.spd < .5 * vmin ? (K.slow || now) : 0; // caméra en main : la vitesse dans l’image ne dit rien (la caméra suit le cerf-volant)
         if (K.slow && now - K.slow > 1000) {
           const b = best(); tr.kid = null;
           if (b) { tr.kid = b.t.id; tr.ver = null; tr.pvx = tr.pvy = 0; dlog("suivi repris par une trace rapide de forme conforme"); return { c: b.t.c, s: b.s, re: true } }
@@ -995,9 +1018,11 @@
       fgCompute();
       { // caméra qui bouge (téléphone en main) ou image très différente du fond : le premier plan vient alors de la couleur du cerf-volant
         let nf = 0; const fg = AN.fg; for (let i = 0; i < fg.length; i++) nf += fg[i];
-        AN.cam = nf > .25 * fg.length;
+        AN.cam = nf > .25 * fg.length; if (AN.cam) AN.camT = now; AN.camL = now - (AN.camT || -1e9) < 2000; // camL : caméra en main (encore dans les 2 dernières secondes)
         if (AN.cam) {
-          const d = AN.d, W = REF.W, S = REF.SIG, sigOn = REF.sigF > 0; for (let i = 0, q = 0; i < fg.length; i++, q += 4) { const b = colBin(d[q], d[q + 1], d[q + 2]); fg[i] = W[b] > 1.2 || (sigOn && S[b]) ? 1 : 0 }
+          const d = AN.d, WC = REF.WC || chromaW(REF.W), S = REF.SIG, sigOn = REF.sigF > 0, w = AN.w, h = AN.h, t = AN.t1 || (AN.t1 = new Uint8Array(fg.length));
+          for (let i = 0, q = 0; i < fg.length; i++, q += 4) { const r0 = d[q], g0 = d[q + 1], b0 = d[q + 2], b = colBin(r0, g0, b0), M = Math.max(r0, g0, b0); t[i] = M < 25 ? 0 : WC[(b / 3) | 0] > 1 || (sigOn && S[b]) ? 2 : WC[(b / 3) | 0] > .2 ? 1 : 0; fg[i] = t[i] === 2 ? 1 : 0 }
+          for (let pass = 0; pass < 2; pass++) for (let y = 1; y < h - 1; y++) for (let x = 1, i = y * w + 1; x < w - 1; x++, i++) if (!fg[i] && t[i] === 1 && (fg[i - 1] || fg[i + 1] || fg[i - w] || fg[i + w])) fg[i] = 1; // teintes voisines (ombre, reflet) gardées si elles touchent la couleur reconnue
           AN.bad = (AN.bad || 0) + 1; if (AN.bad > 45) { const ex = new Uint8Array(fg.length); if (tr.found) { const R = 1.8 * Math.sqrt(tr.nExp / Math.PI) + 4; for (let i = 0; i < ex.length; i++) { const x = i % AN.w, y = (i / AN.w) | 0; if ((x - tr.px) ** 2 + (y - tr.py) ** 2 <= R * R) ex[i] = 1 } } bgSnapshot(ex); AN.bad = 0; dlog("caméra déplacée : fond réappris") }
         } else AN.bad = 0;
       }
@@ -1007,9 +1032,10 @@
       if (r) {
         const c = r.c, dS = Math.max(.004, (now - tr.lastSeen) / 1000);
         if (!r.re && tr.lastSeen && dS < .4) { tr.pvx += ((c.cx - tr.px) / dS - tr.pvx) * .5; tr.pvy += ((c.cy - tr.py) / dS - tr.pvy) * .5; const m = Math.hypot(tr.pvx, tr.pvy), mm = 15 * Math.sqrt(tr.nExp); if (m > mm) { tr.pvx *= mm / m; tr.pvy *= mm / m } } // au plus 15 tailles par seconde
-        tr.px = c.cx; tr.py = c.cy; if (!c.clip) tr.nPrev = c.n; if (!c.edge && !c.clip) tr.nExp += (c.n - tr.nExp) * (c.n > tr.nExp ? .05 : .02);
+        tr.px = c.cx; tr.py = c.cy; if (!c.clip) tr.nPrev = c.n; if (!c.edge && !c.clip) tr.nExp += (c.n - tr.nExp) * (c.n > tr.nExp || !r.re ? .05 : .02); // suivi continu : la taille attendue suit aussi vite un éloignement qu’un rapprochement
         tr.sel = c; tr.sc = r.s; tr.lastSeen = now; tr.found = true; tr.exit = null; tr.why = "";
-        tr.blur = blurry(c, tr.pvx, tr.pvy); if (!tr.blur) pose(c, now); // image floue : on garde la pose précédente
+        tr.blur = blurry(c, tr.pvx, tr.pvy); if (!tr.blur) pose(c, now);
+        if (AN.camL && !r.re && !c.clip && !c.edge && !tr.blur && r.s >= 1) colAdapt(c, now); // caméra en main seulement (en caméra fixe, le mouvement suffit et l’adaptation brouillerait un cerf-volant peu coloré) // image floue : on garde la pose précédente
         // protection du fond : un disque autour du cerf-volant n’est jamais appris
         const R = 1.6 * Math.sqrt(Math.max(c.n, tr.nExp) / Math.PI) + 4; for (let y = Math.max(0, Math.floor(c.cy - R)); y <= Math.min(h - 1, Math.ceil(c.cy + R)); y++)for (let x = Math.max(0, Math.floor(c.cx - R)); x <= Math.min(w - 1, Math.ceil(c.cx + R)); x++) if ((x - c.cx) ** 2 + (y - c.cy) ** 2 <= R * R) AN.inK[y * w + x] = 1;
         // sorties
