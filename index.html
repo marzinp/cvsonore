@@ -4,7 +4,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Cerf-volant sonore v5.13</title>
+  <title>Cerf-volant sonore v5.14</title>
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap"
     rel="stylesheet">
   <style>
@@ -126,6 +126,9 @@
       cursor: pointer
     }
 
+    button.calon { background: #d6f1dc !important; border-color: #86c99a !important; color: #14532d !important }
+    @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) button.calon { background: #1f4a2c !important; border-color: #3f8a55 !important; color: #d8f5df !important } }
+    :root[data-theme="dark"] button.calon { background: #1f4a2c !important; border-color: #3f8a55 !important; color: #d8f5df !important }
     button.main,
     label.btn.main {
       background: var(--acc);
@@ -291,7 +294,7 @@
 
 <body>
   <main>
-    <h1>Cerf-volant sonore <small style="font-size:.5em;font-weight:400;opacity:.6">v5.13</small></h1>
+    <h1>Cerf-volant sonore <small style="font-size:.5em;font-weight:400;opacity:.6">v5.14</small></h1>
     <p class="sub">Choisissez une source, cliquez les sommets du cerf-volant pour l’identifier, puis écoutez-le jouer.</p>
 
     <div class="layout">
@@ -1030,7 +1033,7 @@
           if (!REF) { postMessage({ type: "result", tr: { found: false }, trail: [], ref: null }); return }
           const t0 = NOW; trackStep(NOW, data);
           const c = tr.sel, cb = tr.candBlob, out = { type: "result",
-            tr: { found: tr.found, x: tr.x, y: tr.y, rx: tr.rx, ry: tr.ry, spd: tr.spd, vx: tr.vx, vy: tr.vy, lag: tr.lag || 0, lagv: tr.lagv || 0, s: tr.s, size: tr.size, dm: tr.dm, ang: tr.ang, rot: tr.rot, tilt: tr.tilt, pitch: tr.pitch, yaw: tr.yaw, roll: tr.roll, blur: tr.blur, mode: tr.mode, back: tr.back, sc: tr.sc, why: tr.why, px: tr.px, py: tr.py,
+            tr: { found: tr.found, x: tr.x, y: tr.y, rx: tr.rx, ry: tr.ry, auto: !!tr.autoS, spd: tr.spd, vx: tr.vx, vy: tr.vy, lag: tr.lag || 0, lagv: tr.lagv || 0, s: tr.s, size: tr.size, dm: tr.dm, ang: tr.ang, rot: tr.rot, tilt: tr.tilt, pitch: tr.pitch, yaw: tr.yaw, roll: tr.roll, blur: tr.blur, mode: tr.mode, back: tr.back, sc: tr.sc, why: tr.why, px: tr.px, py: tr.py,
               sel: c ? { x0: c.x0, x1: c.x1, y0: c.y0, y1: c.y1, cx: c.cx, cy: c.cy, n: c.n } : null, ver: tr.ver, ax: tr.ax, cand: tr.cand, candBlob: cb ? { x0: cb.x0, x1: cb.x1, y0: cb.y0, y1: cb.y1 } : null, exit: tr.exit ? { x: tr.exit.x, y: tr.exit.y } : null, nb: (tr.blobs || []).length },
             trail: trail.slice(), ref: refInfo(), an: { w: AN.w, h: AN.h, gain: AN.gain, sx: AN.sx, sy: AN.sy, ready: AN.ready, cam: !!AN.cam } };
           const tf = []; if (m.fgOn) { out.fg = AN.fg.slice(); tf.push(out.fg.buffer) }
@@ -1104,7 +1107,7 @@
       fz.width = cv.width; fz.height = cv.height;
       if (vid.srcObject) { fzc.drawImage(vid, 0, 0, cv.width, cv.height); fzOk = true }
       vid.pause(); $("pp").textContent = "Lecture"; try { vid.currentTime = .01 } catch (e) { } if (!vid.srcObject && !isFinite(vid.duration)) fixDuration();
-      startAudio(); ref = null; REF = null; wcall({ type: "unref" }); tr.found = false; waitingTap = false; calExit(); $("recal").disabled = false; $("calAuto").disabled = false; $("pp").disabled = false;
+      startAudio(); ref = null; REF = null; wcall({ type: "unref" }); tr.found = false; waitingTap = false; autoPh = 0; calExit(); $("recal").disabled = false; $("calAuto").disabled = false; $("pp").disabled = false;
       say((vid.srcObject ? "Cadrez de façon que le cerf-volant soit bien visible" : "Calez la vidéo (lecture ou curseur) de façon que le cerf-volant soit bien visible") + ", puis choisissez « Calibrage manuel » ou « Calibrage auto »." + presetNote); presetNote = "";
     }
     vid.addEventListener("loadeddata", onReady);
@@ -1260,7 +1263,7 @@
       if (vid.srcObject) vid.srcObject.getTracks().forEach(t => t.stop());
       vid.removeAttribute("src"); vid.srcObject = makeTestStream(); vid.play().catch(() => { });
     });
-    $("recal").addEventListener("click", () => { vid.pause(); ref = null; REF = null; wcall({ type: "unref" }); tr.found = false; waitingTap = true; calEnter(); trail.length = 0; updateSound(); say("Image figée : cliquez les sommets du cerf-volant (de préférence vu de face), fermez le polygone, puis validez. Lecture et curseur restent utilisables, sans suivi, jusqu’à la validation.") });
+    $("recal").addEventListener("click", () => { autoPh = 0; vid.pause(); ref = null; REF = null; wcall({ type: "unref" }); tr.found = false; waitingTap = true; calEnter(); trail.length = 0; updateSound(); say("Image figée : cliquez les sommets du cerf-volant (de préférence vu de face), fermez le polygone, puis validez. Lecture et curseur restent utilisables, sans suivi, jusqu’à la validation.") });
 
     /* ================= Suivi v2 : le mouvement d’abord, la forme et la couleur en arbitres =================
        1) fond appris automatiquement (caméra fixe ou presque : petit tremblement compensé, variations de lumière compensées)
@@ -1272,9 +1275,11 @@
     const CAL = { on: false, pts: [], closed: false, t: -1, drag: -1, moved: false, hover: -1 };
     const calMsg = t => { $("calmsg").innerHTML = t };
     function calEnter() {
-      zReset(); CAL.on = true; CAL.pts = []; CAL.closed = false; CAL.t = -1; CAL.drag = -1; $("calbar").style.display = "block"; $("recal").style.display = "none"; calInfo(); // « Calibrage auto » reste proposé pendant le calibrage manuel
+      zReset(); CAL.on = true; CAL.pts = []; CAL.closed = false; CAL.t = -1; CAL.drag = -1; $("calbar").style.display = "block"; calMark("recal"); calInfo(); // bouton du calibrage en cours en vert léger ; « Calibrage auto » reste proposé
     }
-    function calExit() { CAL.on = false; CAL.drag = -1; zReset(); $("calbar").style.display = "none"; $("recal").style.display = "" }
+    function calExit() { CAL.on = false; CAL.drag = -1; zReset(); $("calbar").style.display = "none"; if (!autoPh) calMark(null) }
+    let autoPh = 0; // calibrage auto : 1 lancé, 2 observation en cours (signalée par le fil de calcul)
+    function calMark(id) { ["recal", "calAuto"].forEach(k => $(k).classList.toggle("calon", k === id)) }
     function calInfo() {
       const n = CAL.pts.length;
       const go = $("calGo"), show = CAL.closed; // « Valider » n’apparaît qu’une fois le polygone fermé (sa place est réservée : l’image ne bouge pas sous le doigt), et la page défile pour le montrer
@@ -1405,7 +1410,7 @@
     TW.onerror = e => { AV.busy = false; say("Erreur du fil de calcul : " + (e.message || e)); try { dlog("erreur worker : " + e.message) } catch (x) { } };
     function onResult(m) {
       AV.busy = false; AV.res = m; if (m.fg) AV.fg = m.fg;
-      Object.assign(tr, m.tr); trail.length = 0; for (const q of m.trail || []) trail.push(q);
+      Object.assign(tr, m.tr); if (autoPh === 1 && tr.auto) autoPh = 2; else if (autoPh === 2 && !tr.auto) { autoPh = 0; calMark(null) } trail.length = 0; for (const q of m.trail || []) trail.push(q);
       if (m.ref !== undefined) REF = m.ref;
       if (!REF) return;
       if (REF.prov) { if (tr.why) say(tr.why.charAt(0).toUpperCase() + tr.why.slice(1) + "…") }
@@ -1432,7 +1437,7 @@
     }
     async function autoStart() {
       if (!mask) return;
-      calExit(); waitingTap = false;
+      calExit(); waitingTap = false; autoPh = 1; calMark("calAuto");
       const src = calSrc(); detectCrop(src); AV.dim = anDims(); const d = grab(src);
       const r = await wreq({ type: "autoInit", data: d }, [d]); REF = r.ref; ref = null;
       trail.length = 0; startAudio();
