@@ -4,7 +4,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Cerf-volant sonore v5.11</title>
+  <title>Cerf-volant sonore v5.12</title>
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap"
     rel="stylesheet">
   <style>
@@ -291,7 +291,7 @@
 
 <body>
   <main>
-    <h1>Cerf-volant sonore <small style="font-size:.5em;font-weight:400;opacity:.6">v5.11</small></h1>
+    <h1>Cerf-volant sonore <small style="font-size:.5em;font-weight:400;opacity:.6">v5.12</small></h1>
     <p class="sub">Choisissez une source, cliquez les sommets du cerf-volant pour l’identifier, puis écoutez-le jouer.</p>
 
     <div class="layout">
@@ -342,7 +342,7 @@
     </div>
     <div id="calzone" style="margin:8px 0 6px">
       <div class="row" id="calidle" style="gap:6px"><button id="recal" disabled style="flex:1 1 120px;padding:12px 10px" title="Image figée : cliquez les sommets du cerf-volant (pose précise : roulis et inclinaison avec leur sens)">Recalibrer</button><button id="calAuto" disabled style="flex:1 1 120px;padding:12px 10px" title="Laissez voler le cerf-volant : l’objet le plus rapide, de façon soutenue, est retenu après ~3 s et appris tout seul (taille, forme, couleur)">Calibrage auto</button></div>
-      <div id="calbar" style="display:none">
+      <div id="calbar" style="display:none;margin-top:6px">
         <p class="sub" id="calmsg" style="margin:0 0 6px;font-size:.85rem;line-height:1.4;min-height:4.2em"></p>
         <div class="row" style="gap:6px;flex-wrap:wrap"><button id="calUndo" style="flex:1 1 120px;padding:10px">↶ Retirer le dernier sommet</button><button id="calClr" style="padding:10px">Effacer</button><button id="calZoom" hidden style="padding:10px" title="Molette ou pincement : zoom ; glisser : déplacer la vue">↺ Vue entière</button></div>
         <button id="calGo" class="main" style="width:100%;padding:12px;margin-top:6px;visibility:hidden">▶ Valider le polygone et lancer la lecture</button>
@@ -1272,9 +1272,9 @@
     const CAL = { on: false, pts: [], closed: false, t: -1, drag: -1, moved: false, hover: -1 };
     const calMsg = t => { $("calmsg").innerHTML = t };
     function calEnter() {
-      zReset(); CAL.on = true; CAL.pts = []; CAL.closed = false; CAL.t = -1; CAL.drag = -1; $("calbar").style.display = "block"; $("calidle").style.display = "none"; calInfo();
+      zReset(); CAL.on = true; CAL.pts = []; CAL.closed = false; CAL.t = -1; CAL.drag = -1; $("calbar").style.display = "block"; $("recal").style.display = "none"; calInfo(); // « Calibrage auto » reste proposé pendant le calibrage manuel
     }
-    function calExit() { CAL.on = false; CAL.drag = -1; zReset(); $("calbar").style.display = "none"; $("calidle").style.display = "" }
+    function calExit() { CAL.on = false; CAL.drag = -1; zReset(); $("calbar").style.display = "none"; $("recal").style.display = "" }
     function calInfo() {
       const n = CAL.pts.length;
       const go = $("calGo"), show = CAL.closed; // « Valider » n’apparaît qu’une fois le polygone fermé (sa place est réservée : l’image ne bouge pas sous le doigt), et la page défile pour le montrer
