@@ -4,7 +4,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Cerf-volant sonore v5.1</title>
+  <title>Cerf-volant sonore v5.6</title>
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap"
     rel="stylesheet">
   <style>
@@ -291,7 +291,7 @@
 
 <body>
   <main>
-    <h1>Cerf-volant sonore <small style="font-size:.5em;font-weight:400;opacity:.6">v5.1</small></h1>
+    <h1>Cerf-volant sonore <small style="font-size:.5em;font-weight:400;opacity:.6">v5.6</small></h1>
     <p class="sub">Choisissez une source, cliquez les sommets du cerf-volant pour l’identifier, puis écoutez-le jouer.</p>
 
     <div class="layout">
@@ -331,6 +331,7 @@
     <details style="margin:6px 0;font-size:.85rem"><summary style="cursor:pointer;color:var(--mute)">Réglages du suivi</summary>
       <div class="mr" style="margin-top:6px"><span>Seuil de changement : <output id="tfgo">50</output><input type="range" id="tfgt" min="20" max="150" value="50"></span></div>
       <div class="mr"><span>Poids de la couleur : <output id="tcwo">50</output> %<input type="range" id="tcw" min="0" max="100" value="50"></span></div>
+      <div class="mh"><label>Forme du cerf-volant <select id="tshape"><option value="kitana" selected>Kitana (100 × 70)</option><option value="libre">quelconque (apprise au calibrage)</option></select></label></div>
       <div class="mh"><label>Afficher le premier plan <select id="tmvv"><option value="0" selected>non</option><option value="1">oui (cyan)</option></select></label><label>Compenser le tremblement <select id="tstab"><option value="1" selected>oui</option><option value="0">non</option></select></label><label>Résolution d’analyse <select id="tres"><option value="320">320 px</option><option value="480" selected>480 px</option><option value="640">640 px</option></select></label><button id="tbgsnap">Réapprendre le fond</button></div>
     </details>
     <div id="diag" hidden style="border:1px solid #f0a05a;border-radius:10px;padding:10px 12px;margin:8px 0;font-size:.85rem;background:rgba(240,160,90,.08);color:var(--ink)">
@@ -402,6 +403,11 @@
       <div class="mh" style="margin-top:8px"><label>Changement d’accord <select id="hsrc"></select></label><label>Modulation <select id="hmod"></select></label><label>Notes <select id="hcoh"><option value="safe">accord + notes sûres</option><option value="chord">accord seul</option><option value="scale">toute la gamme (ancien)</option></select></label></div>
       <div class="mr"><span>Durée d’un accord : <output id="hduro">8 s</output><input type="range" id="hdur" min="2" max="30" value="8"></span></div>
       <p class="sub" id="hst" style="margin:6px 0 0;font-size:.8rem">Les accords, arpèges et nappes se calent sur la fondamentale de l’accord courant ; mélodie et notes seules privilégient ses notes. À la fin de chaque cycle, la tonalité peut se déplacer (modulation).</p></div>
+    <div class="mrow"><div class="mh"><b>Rythme</b><label title="Subdivision de la grille sur laquelle se calent les instruments « calés sur la mesure »">Grille <select id="qsub"><option value="1">noires</option><option value="2" selected>croches</option><option value="3">triolets</option><option value="4">doubles croches</option></select></label></div>
+      <div class="sl" title="Tempo de la mesure commune"><span>Tempo</span><input type="range" id="qbpm" min="40" max="180" value="90"><output id="qbpmo">90</output></div>
+      <div class="sl" title="0 % : jeu libre (comme avant). 100 % : chaque note attend la case suivante de la grille. Entre les deux, la note est attirée vers la grille sans devenir rigide (quantification légère) ; plus c’est fort, plus le retard possible sur le geste est grand."><span>Calage</span><input type="range" id="qamt" min="0" max="100" value="0"><output id="qamto">0</output></div>
+      <div class="sl" title="Retard des contretemps (croches et doubles croches) : 0 = droit, 33 % ≈ swing ternaire."><span>Swing</span><input type="range" id="qswg" min="0" max="50" value="0"><output id="qswgo">0</output></div>
+    </div>
     <div id="mx"></div>
     </details>
 <details class="sec" data-sec="prefs" open><summary><h2>Préférences enregistrées</h2></summary>
@@ -602,12 +608,54 @@
     const subS = (P, m) => P.length <= m ? P : P.filter((_, i) => i % Math.ceil(P.length / m) === 0);
     function shapeRef(P) { const W = whiten(subS(P, 400)), R = []; for (let m = 0; m < 2; m++) for (let k = 0; k < 36; k++) { const a = k * Math.PI / 18, c = Math.cos(a), s = Math.sin(a), pts = W.pts.map(([u, v]) => { const uu = c * u - s * v, vv = s * u + c * v; return [uu, m ? -vv : vv] }); R.push({ pts, g: sgrid(pts) }) } return { R, asp: W.asp } }
     function blobPts(c) { const w = AN.w, lab = AN.lab, fg = AN.fg, P = []; for (let y = c.y0; y <= c.y1; y++)for (let x = c.x0; x <= c.x1; x++) { const i = y * w + x; if (lab[i] === c.id && fg[i]) P.push([x, y]) } return P }
+    function matchPts(P, SR) { // ressemblance d’un ensemble de pixels à une forme de référence SR (shapeRef)
+      const W = whiten(subS(P, 400)), g = sgrid(W.pts); let best = 0;
+      for (const r of SR.R) { let a = 0, b = 0; for (const [u, v] of W.pts) a += inSG(r.g, u, v); for (const [u, v] of r.pts) b += inSG(g, u, v); const s = Math.min(a / W.pts.length, b / r.pts.length); if (s > best) best = s }
+      return { m: best, r: W.asp / SR.asp };
+    }
     function shapeTest(c) { // { m : recouvrement 0..1 (1 = même forme), r : allongement relatif à la référence } ; null si trop petit pour juger
       if (c.sh !== undefined) return c.sh;
       if (c.n < 15) return c.sh = null;
-      const W = whiten(subS(blobPts(c), 400)), g = sgrid(W.pts); let best = 0;
-      for (const r of REF.shape.R) { let a = 0, b = 0; for (const [u, v] of W.pts) a += inSG(r.g, u, v); for (const [u, v] of r.pts) b += inSG(g, u, v); const s = Math.min(a / W.pts.length, b / r.pts.length); if (s > best) best = s }
-      return c.sh = { m: best, r: W.asp / REF.shape.asp };
+      return c.sh = matchPts(c.op || (c.op = openPts(blobPts(c))), REF.shape); // bâton et ficelles rabotés avant la comparaison
+    }
+    /* ---------- Kitana : forme connue d’avance (envergure 100, hauteur 70 ; sommet du haut à 40 au-dessus de la ligne des pointes d’ailes, pointe du bas à 30 en dessous) ---------- */
+    const KITANA = [[0, -40], [50, 0], [0, 30], [-50, 0]]; // sommet, aile droite, pointe du bas, aile gauche (y vers le bas, comme l’image)
+    function kitanaPts(sc) { const P = KITANA.map(p => [p[0] * sc, p[1] * sc]), xs = P.map(p => p[0]), ys = P.map(p => p[1]), out = []; for (let y = Math.floor(Math.min(...ys)); y <= Math.max(...ys); y++)for (let x = Math.floor(Math.min(...xs)); x <= Math.max(...xs); x++) { let ins = false; for (let i = 0, j = 3; i < 4; j = i++) { const [xi, yi] = P[i], [xj, yj] = P[j]; if ((yi > y + .5) !== (yj > y + .5) && x + .5 < (xj - xi) * (y + .5 - yi) / (yj - yi) + xi) ins = !ins } if (ins) out.push([x, y]) } return out }
+    let KSHAPE = null; const kShape = () => KSHAPE || (KSHAPE = shapeRef(kitanaPts(1.2)));
+    function fitAff(V, O) { // A, t tels que O ≈ A·V + t (moindres carrés) ; résidu moyen
+      const K = V.length; let vx = 0, vy = 0, ox = 0, oy = 0; for (let i = 0; i < K; i++) { vx += V[i][0]; vy += V[i][1]; ox += O[i][0]; oy += O[i][1] } vx /= K; vy /= K; ox /= K; oy /= K;
+      let sxx = 0, sxy = 0, syy = 0, a = 0, b = 0, c = 0, d = 0; for (let i = 0; i < K; i++) { const u = V[i][0] - vx, v = V[i][1] - vy, p = O[i][0] - ox, q = O[i][1] - oy; sxx += u * u; sxy += u * v; syy += v * v; a += p * u; b += p * v; c += q * u; d += q * v }
+      const det = sxx * syy - sxy * sxy || 1e-9, i00 = syy / det, i01 = -sxy / det, i11 = sxx / det, A = [a * i00 + b * i01, a * i01 + b * i11, c * i00 + d * i01, c * i01 + d * i11];
+      let e = 0; for (let i = 0; i < K; i++) { const u = V[i][0] - vx, v = V[i][1] - vy; e += Math.hypot(A[0] * u + A[1] * v + ox - O[i][0], A[2] * u + A[3] * v + oy - O[i][1]) } return { A, e: e / K };
+    }
+    function kitanaOrder(H) { // 4 sommets observés → dans l’ordre du Kitana (sommet, aile droite, pointe du bas, aile gauche) ; le rapport 40/30 sur l’épine distingue le haut du bas
+      let best = null, bv = 1e18;
+      for (let s0 = 0; s0 < 4; s0++) { const O = []; for (let i = 0; i < 4; i++) O.push(H[(s0 + i) % 4]); const r = fitAff(KITANA, O); if (r.e < bv) { bv = r.e; best = { O, A: r.A, e: r.e } } } // H est déjà dans le sens trigonométrique de l’image, comme KITANA
+      return best;
+    }
+    function useKitana(P) { // remplace la référence apprise par la forme exacte du Kitana (pose absolue, et non relative à la position du calibrage)
+      const k = kitanaOrder(P); if (!k) return P;
+      const S = svd2(...k.A), sc = Math.max(1e-3, S.s1), V0 = KITANA.map(p => [p[0] * sc, p[1] * sc]), cx = 0, cy = (-40 + 0 + 30 + 0) / 4 * sc;
+      REF.V = V0.map(p => [p[0] - cx, p[1] - cy]); let rxx = 0, rxy = 0, ryy = 0; REF.V.forEach(v => { rxx += v[0] * v[0]; rxy += v[0] * v[1]; ryy += v[1] * v[1] }); const det = rxx * ryy - rxy * rxy; REF.RR = [ryy / det, -rxy / det, -rxy / det, rxx / det];
+      const P2 = kitanaPts(sc); let sx = 0, sy = 0, xx = 0, yy = 0, xy = 0; for (const [x, y] of P2) { sx += x; sy += y; xx += x * x; yy += y * y; xy += x * y } const n = P2.length, mx = sx / n, my = sy / n, a = xx / n - mx * mx, b = yy / n - my * my, c = xy / n - mx * my, q = Math.sqrt(((a - b) / 2) ** 2 + c * c);
+      REF.l1 = (a + b) / 2 + q; REF.l2 = Math.max(1e-6, (a + b) / 2 - q); REF.th = .5 * Math.atan2(2 * c, a - b); REF.shape = kShape(); REF.kitana = true;
+      REF.areaV = polyArea(V0) * (CROP.w / AN.w) ** 2; REF.sol = 1;
+      return k.O;
+    }
+    function openPts(P) { // rabote les parties fines (bâton, ficelle) : érosion puis dilatation, plus grande pièce restante
+      if (P.length < 40) return P;
+      const r = P.length > 300 ? 2 : 1; let x0 = 1e9, y0 = 1e9, x1 = -1, y1 = -1; for (const [x, y] of P) { if (x < x0) x0 = x; if (y < y0) y0 = y; if (x > x1) x1 = x; if (y > y1) y1 = y }
+      const W = x1 - x0 + 1 + 2 * r, H = y1 - y0 + 1 + 2 * r, m = new Uint8Array(W * H), e = new Uint8Array(W * H), o = new Uint8Array(W * H);
+      for (const [x, y] of P) m[(y - y0 + r) * W + x - x0 + r] = 1;
+      for (let y = r; y < H - r; y++)for (let x = r; x < W - r; x++) { let k = 1; for (let dy = -r; dy <= r && k; dy++)for (let dx = -r; dx <= r; dx++) if (!m[(y + dy) * W + x + dx]) { k = 0; break } e[y * W + x] = k }
+      for (let y = 0; y < H; y++)for (let x = 0; x < W; x++) if (e[y * W + x]) for (let dy = -r; dy <= r; dy++)for (let dx = -r; dx <= r; dx++) { const yy = y + dy, xx = x + dx; if (yy >= 0 && xx >= 0 && yy < H && xx < W && m[yy * W + xx]) o[yy * W + xx] = 1 }
+      // plus grande pièce
+      const lab = new Int32Array(W * H), st = []; let bestL = 0, bestN = 0, L = 0;
+      for (let i = 0; i < W * H; i++) if (o[i] && !lab[i]) { L++; let n = 0; st.push(i); lab[i] = L; while (st.length) { const j = st.pop(), x = j % W, y = (j / W) | 0; n++; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const xx = x + dx, yy = y + dy, q = yy * W + xx; if (xx >= 0 && yy >= 0 && xx < W && yy < H && o[q] && !lab[q]) { lab[q] = L; st.push(q) } } } if (n > bestN) { bestN = n; bestL = L } }
+      if (bestN < .4 * P.length) return P; // trop petit pour être raboté sans le détruire
+      // reconstruction : on rend les pixels d’origine proches (2r) de la pièce gardée — les pointes fines du cerf-volant reviennent, le bâton (loin) non
+      const k = new Uint8Array(W * H), R2 = 2 * r; for (let i = 0; i < W * H; i++) if (lab[i] === bestL) { const x = i % W, y = (i / W) | 0; for (let dy = -R2; dy <= R2; dy++)for (let dx = -R2; dx <= R2; dx++) { const xx = x + dx, yy = y + dy; if (xx >= 0 && yy >= 0 && xx < W && yy < H) k[yy * W + xx] = 1 } }
+      const out = []; for (let i = 0; i < W * H; i++) if (k[i] && m[i]) out.push([i % W + x0 - r, ((i / W) | 0) + y0 - r]); return out;
     }
     const sigOK = c => { if (!REF.sigF) return true; const exp = REF.sigF * c.n; return exp < 4 || c.sg >= .25 * exp }; // tache signature exigée si l’objet est assez grand pour qu’on la voie
     const shapeOK = c => { const t = shapeTest(c); return !!t && t.m >= .76 && t.r >= .4 };
@@ -630,7 +678,8 @@
       const w = AN.w, h = AN.h, N = w * h, P = Pn.map(p => [(p[0] * cv.width - CROP.x) / CROP.w * w, (p[1] * cv.height - CROP.y) / CROP.h * h]);
       if (polyArea(P) < 0) { P.reverse(); Pn.reverse() } // sens trigonométrique de l’image (y vers le bas) : toujours le même
       const inside = new Uint8Array(N), n = rasterPoly(P, w, h, inside); if (n < 12) return false;
-      const { cx, cy, vc } = refBuild(P, inside, n);
+      let { cx, cy, vc } = refBuild(P, inside, n);
+      if (S.tshape === "kitana" && P.length === 4) { const P2 = useKitana(P); P.splice(0, 4, ...P2) } // sommets remis dans l’ordre du Kitana
       // fond : image du calibrage, sauf le polygone élargi (sa zone sera apprise dès que le cerf-volant la quitte)
       const ex = new Uint8Array(N), m = Math.max(2, .25 * REF.rad); rasterPoly(P.map(p => [vc[0] + (p[0] - vc[0]) * (1 + m / REF.rad), vc[1] + (p[1] - vc[1]) * (1 + m / REF.rad)]), w, h, ex);
       bgSnapshot(ex);
@@ -655,7 +704,7 @@
     function trStart(P, cx, cy, n) { // état du suivi : le cerf-volant est là
       const w = AN.w, h = AN.h;
       Object.assign(tr, { found: true, lastSeen: NOW, px: cx, py: cy, pvx: 0, pvy: 0, nExp: n, nPrev: n, ver: P.map(p => p.slice()), verC: [cx, cy], A: [1, 0, 0, 1], cand: null, exit: null, why: "", mode: "", pilot: null, sc: 0, tilt: 0, pitch: 0, yaw: 0, back: false, roll: 0, ac: 1, as: 0, ang: 0, angU: 0, rot: 0, hist: [], x: cx / w, y: cy / h, rx: cx / w, ry: cy / h, spd: 0, vx: 0, vy: 0, cal0: NOW });
-      tr.sel = null; tr.free = false; tr.ents = null; tr.vRef = 0; tr.tracks = [{ id: ++TID, x: cx, y: cy, vx: 0, vy: 0, n, t: NOW, born: NOW, hits: 5, good: 3, s: 1, spd: 0, ok: true, c: null }]; tr.kid = TID; trail.length = 0; sHist.length = 0; auto.max = 0; ref = REF;
+      tr.sel = null; tr.free = false; tr.ents = null; tr.vRef = 0; tr.vHist = []; tr.zone = null; tr.tracks = [{ id: ++TID, x: cx, y: cy, vx: 0, vy: 0, n, t: NOW, born: NOW, hits: 5, good: 3, s: 1, spd: 0, ok: true, c: null }]; tr.kid = TID; trail.length = 0; sHist.length = 0; auto.max = 0; ref = REF;
     }
 
     /* ---------- Taches du premier plan ---------- */
@@ -704,18 +753,27 @@
       const nE = tr.nExp;
       if (c.edge) { // encore coupé par le bord : forme illisible ; admis seulement s’il porte nettement la tache signature
         if (!(REF.sigF > 0 && c.n >= .3 * nE && c.sg >= Math.max(3, .4 * REF.sigF * c.n))) return 0;
-        return .5 * colFac(c);
+        return .5 * zoneFac(c);
       }
       if (!shapeOK(c) || !sigOK(c)) return 0;
       const t = shapeTest(c), fS = Math.pow(Math.min(c.n, nE) / Math.max(c.n, nE), .5);
       const fE = ex ? .5 + .5 * Math.exp(-((Math.hypot(c.cx - ex.x, c.cy - ex.y) / (.3 * Math.hypot(AN.w, AN.h))) ** 2) / 2) : 1;
-      return t.m * fS * colFac(c) * fE;
+      return t.m * fS * fE * zoneFac(c); // la couleur ne bloque pas : elle ne sert qu’à départager (voir best())
+    }
+    /* zone de vol apprise : cases (grille 16 × 16) où le cerf-volant a été suivi ; un candidat hors de cette zone (et de ses cases voisines) est fortement pénalisé */
+    const ZG = 16;
+    function zoneAdd(x, y) { const Z = tr.zone || (tr.zone = { c: new Uint16Array(ZG * ZG), n: 0 }), i = Math.min(ZG - 1, Math.max(0, (x / AN.w * ZG) | 0)), j = Math.min(ZG - 1, Math.max(0, (y / AN.h * ZG) | 0)); if (Z.c[j * ZG + i] < 65535) Z.c[j * ZG + i]++; Z.n++ }
+    function zoneFac(c) {
+      const Z = tr.zone; if (!Z || Z.n < 60) return 1; // zone pas encore apprise (~2 s de suivi)
+      const i = Math.min(ZG - 1, Math.max(0, (c.cx / AN.w * ZG) | 0)), j = Math.min(ZG - 1, Math.max(0, (c.cy / AN.h * ZG) | 0));
+      for (let dj = -1; dj <= 1; dj++)for (let di = -1; di <= 1; di++) { const ii = i + di, jj = j + dj; if (ii >= 0 && jj >= 0 && ii < ZG && jj < ZG && Z.c[jj * ZG + ii]) return 1 }
+      return .3;
     }
     /* ---------- Suivi multi-objets type SORT : chaque objet en mouvement est une « trace » (identifiant, position et vitesse filtrées, filtre alpha-bêta),
        associée à chaque image à la tache la plus proche de sa position prédite. Le cerf-volant est une de ces traces. ---------- */
     let TID = 0;
     const diagA = () => Math.hypot(AN.w, AN.h);
-    const vMinA = () => Math.max(.03 * diagA(), .35 * (tr.vRef || 0)); // vitesse minimale d’un candidat (pixels d’analyse par seconde)
+    const vMinA = () => Math.max(.05 * diagA(), .35 * (tr.vRef || 0)); // vitesse minimale d’un candidat (pixels d’analyse par seconde)
     function sortStep(C, now, admit, ex) {
       const T = tr.tracks || (tr.tracks = []), nE = tr.nExp, rad = Math.sqrt(nE / Math.PI), vmax = 1.5 * diagA();
       for (const t of T) { t.dt = Math.max(.001, (now - t.t) / 1000); t.qx = t.x + t.vx * t.dt; t.qy = t.y + t.vy * t.dt; t.c = null }
@@ -734,7 +792,7 @@
         if (usedT.has(t) || usedC.has(c.id)) continue; usedT.add(t); usedC.add(c.id);
         const rx = c.cx - t.qx, ry = c.cy - t.qy; t.x = t.qx + .7 * rx; t.y = t.qy + .7 * ry; t.vx += .3 * rx / t.dt; t.vy += .3 * ry / t.dt;
         const v = Math.hypot(t.vx, t.vy); if (v > vmax) { t.vx *= vmax / v; t.vy *= vmax / v }
-        t.n += (c.n - t.n) * .3; t.t = now; t.hits++; t.c = c; t.spd += (Math.hypot(t.vx, t.vy) - t.spd) * .2;
+        t.n += (c.n - t.n) * .3; t.t = now; t.hits++; t.c = c; t.spd += (Math.hypot(t.vx, t.vy) - t.spd) * .2; t.pk = Math.max(t.spd, (t.pk || 0) * Math.pow(.5, t.dt / .7)); // pointe de vitesse récente (demi-vie 0,7 s) : un cerf-volant qui ralentit un instant reste « rapide »
         if (!c.edge && !c.clip && !blurry(c, t.vx, t.vy)) { const sc = candScore(c, ex); t.s = sc; t.good = sc > .3 ? t.good + 1 : Math.max(0, t.good - 1) } // image au bord ou floue : ni comptée ni pénalisante
       }
       for (const c of D) if (!c.forK && !usedC.has(c.id)) { const sc = c.edge ? 0 : candScore(c, ex); T.push({ id: ++TID, x: c.cx, y: c.cy, vx: 0, vy: 0, n: c.n, t: now, born: now, hits: 1, good: sc > .3 ? 1 : 0, s: sc, spd: 0, ok: admit(c), c }) }
@@ -758,7 +816,7 @@
       sortStep(C, now, c => tr.free || (lost && ((c.edge && Math.hypot(c.cx - e0.x, c.cy - e0.y) < .45 * diagA()) || Math.hypot(c.cx - ex.x, c.cy - ex.y) < R0)), lost && !tr.free ? ex : null); // pendant le suivi, aucun nouvel objet n’est admissible // entrée par un bord : seulement du côté où il est sorti
       const T = tr.tracks, vmin = vMinA(), K = T.find(t => t.id === tr.kid);
       if (tr.kid && !K) { tr.kid = null; return null } // trace du cerf-volant supprimée (non revue depuis 0,6 s) : perdu
-      const best = () => { let b = null, bs = 0; for (const t of T) { if (t === K || !t.ok || !t.c || t.c.edge || t.good < 3 || t.spd < vmin || now - t.born < 250) continue; const s = t.s * Math.min(1, t.spd / Math.max(1, tr.vRef || vmin)); if (s > bs) { bs = s; b = t } } return b ? { t: b, s: bs } : null };
+      const best = () => { let b = null, bs = 0; for (const t of T) { if (t === K || !t.ok || !t.c || t.c.edge || t.good < 3 || (t.pk || 0) < vmin || now - t.born < 250) continue; const s = t.s * Math.min(1, t.pk / Math.max(1, tr.vRef || vmin)) * (t.c ? colFac(t.c) : 1); if (s > bs) { bs = s; b = t } } return b ? { t: b, s: bs } : null };
       if (K) {
         // le cerf-volant n’avance plus depuis 1 s (accroché au décor) : relâché, ou remplacé par une trace rapide de forme conforme
         K.slow = K.spd < .5 * vmin ? (K.slow || now) : 0;
@@ -767,14 +825,21 @@
           if (b) { tr.kid = b.t.id; tr.ver = null; tr.pvx = tr.pvy = 0; dlog("suivi repris par une trace rapide de forme conforme"); return { c: b.t.c, s: b.s, re: true } }
           tr.why = "objet suivi immobile : relâché"; dlog("objet suivi immobile : relâché"); tr.lastSeen = now - 1000; return null;
         }
-        if (K.c) { if (!K.c.clip && !K.c.edge && K.hits > 10) tr.vRef = tr.vRef ? tr.vRef + Math.sign(K.spd - tr.vRef) * Math.min(Math.abs(K.spd - tr.vRef), .03 * tr.vRef) : K.spd; return { c: K.c, s: 1 } } // vitesse habituelle : médiane glissante
+        if (K.c) {
+          if (!K.c.clip && !K.c.edge && K.hits > 10) { // vitesse habituelle : 75e centile des vitesses du cerf-volant sur ~20 s (un passage lent ne la fait pas chuter)
+            const H = tr.vHist || (tr.vHist = []); H.push(K.spd); if (H.length > 600) H.shift();
+            if (H.length >= 15 && (H.length % 10 === 0 || !tr.vRef)) { const q = H.slice().sort((a, b) => a - b); tr.vRef = q[Math.floor(.75 * (q.length - 1))] }
+          }
+          if (!K.c.clip) zoneAdd(K.c.cx, K.c.cy);
+          return { c: K.c, s: 1 };
+        }
         return null; // pas vu sur cette image : la trace continue sur sa prédiction
       }
       // perdu : la meilleure trace admissible, confirmée sur 3 images, assez rapide
       const b = best();
       const cand = T.filter(t => t.ok && t.c).sort((p, q) => q.good - p.good || q.spd - p.spd)[0];
       tr.cand = cand ? { x: cand.x, y: cand.y, k: cand.good } : null; tr.candBlob = cand ? cand.c : null;
-      tr.why = (tr.free ? "recherche libre · " : "") + (cand ? (cand.c.edge ? "objet entrant (au bord)" : "candidat " + Math.min(3, cand.good) + "/3 · forme " + Math.round(100 * ((cand.c.sh && cand.c.sh.m) || 0)) + " %") + " · vitesse " + Math.round(100 * cand.spd / diagA()) + " %/s (min " + Math.round(100 * vmin / diagA()) + ")" : T.some(t => t.c) ? T.filter(t => t.c).length + " objet(s) en mouvement, aucun admissible" : "aucun objet en mouvement");
+      tr.why = (tr.free ? "recherche libre · " : "") + (cand ? (cand.c.edge ? "objet entrant (au bord)" : "candidat " + Math.min(3, cand.good) + "/3 · forme " + Math.round(100 * ((cand.c.sh && cand.c.sh.m) || 0)) + " %") +  " · vitesse " + Math.round(100 * (cand.pk || 0) / diagA()) + " %/s (min " + Math.round(100 * vmin / diagA()) + ")" : T.some(t => t.c) ? T.filter(t => t.c).length + " objet(s) en mouvement, aucun admissible" : "aucun objet en mouvement");
       if (!b) return null;
       tr.kid = b.t.id; tr.free = false; tr.cand = null; tr.pvx = tr.pvy = 0; tr.nPrev = b.t.c.n; tr.ver = null; return { c: b.t.c, s: b.s, re: true };
     }
@@ -793,22 +858,27 @@
         let r = A.rec.get(t.id); if (!r) { r = { x0: t.x, y0: t.y, maxd: 0, cnt: 0, sp: 0, ns: 0, best: null }; A.rec.set(t.id, r) }
         r.maxd = Math.max(r.maxd, Math.hypot(t.x - r.x0, t.y - r.y0)); r.cnt++; r.sp += t.spd; r.ns += t.c.n;
         // silhouette la plus grande (le plus de face) : on la garde, avec l’image, pour les objets qui vont vite
-        if (r.cnt >= 4 && t.spd >= vmin && (!r.best || t.c.n > 1.1 * r.best.n) && A.copies < 60 && !autoBlur(t)) { r.best = { n: t.c.n, pts: blobPts(t.c), data: AN.d.slice() }; A.copies++ }
+        if (r.cnt >= 4 && t.spd >= vmin && A.copies < 80 && !autoBlur(t)) {
+          if (REF.kit) { // Kitana : on garde l’image où sa silhouette (bâton raboté) lui ressemble le plus, à surface égale la plus grande (la plus de face)
+            if (t.c.n >= 30 && (!r.best || t.c.n > .7 * r.best.n)) { const P = openPts(blobPts(t.c)), mt = matchPts(P, kShape()), q = mt.m * Math.sqrt(P.length); r.mx = Math.max(r.mx || 0, mt.m); if (mt.m >= .78 && (!r.best || q > r.best.q)) { r.best = { n: P.length, pts: P, data: AN.d.slice(), q, m: mt.m }; A.copies++ } }
+          } else if (!r.best || t.c.n > 1.1 * r.best.n) { r.best = { n: t.c.n, pts: openPts(blobPts(t.c)), data: AN.d.slice() }; A.copies++ }
+        }
       }
       const el = now - A.t0;
-      if (el < 3000) { tr.why = "calibrage auto : observation " + (el / 1000).toFixed(1) + " s / 3 s"; return null }
+      if (el < 3000) { tr.why = "calibrage auto : observation " + (el / 1000).toFixed(1) + " s / 3 s" + (REF.kit ? " (recherche du Kitana)" : ""); return null }
       // choix : déplacement net (ce qui tremble sur place ne compte pas) × vitesse moyenne
       let bid = null, bs = 0; const T = new Map(tr.tracks.map(t => [t.id, t]));
       for (const [id, r] of A.rec) {
         if (!r.best || r.cnt < 10) continue; const sz = Math.sqrt(r.ns / r.cnt), sp = r.sp / r.cnt;
         if (r.maxd < 3 * sz || sp < vmin) continue;
-        const sc = (r.maxd / sz) * sp * (T.has(id) ? 1.5 : 1); if (sc > bs) { bs = sc; bid = id }
+        const sc = (REF.kit ? r.maxd * r.best.n * r.best.m * r.best.m : r.maxd / sz) * sp * (T.has(id) ? 1.5 : 1); if (sc > bs) { bs = sc; bid = id } // Kitana : à ressemblance égale, le plus grand objet (un petit leurre rapide ne l’emporte pas : à petite taille, un rectangle et un Kitana incliné se ressemblent trop)
       }
-      if (bid === null) { tr.why = el > 12000 ? "calibrage auto : aucun objet rapide trouvé — relancez quand le cerf-volant vole" : "calibrage auto : aucun objet rapide pour l’instant (" + (el / 1000).toFixed(0) + " s)"; if (el > 12000) { tr.autoS = null } return null }
+      if (bid === null) { tr.why = el > 12000 ? "calibrage auto : " + (REF.kit ? "aucun Kitana en mouvement trouvé" : "aucun objet rapide trouvé") + " — relancez quand le cerf-volant vole" : "calibrage auto : " + (REF.kit ? "pas encore de Kitana reconnu" : "aucun objet rapide pour l’instant") + " (" + (el / 1000).toFixed(0) + " s)"; if (el > 12000) { tr.autoS = null } return null }
       const r = A.rec.get(bid), w = AN.w, h = AN.h, N = w * h, inside = new Uint8Array(N);
       for (const [x, y] of r.best.pts) inside[y * w + x] = 1;
       let H = hullPts(r.best.pts.map(p => [p[0], p[1]])); H = reduceTo(H, 4); if (polyArea(H) < 0) H.reverse();
-      const d0 = AN.d; AN.d = r.best.data; const { cx, cy } = refBuild(H, inside, r.best.pts.length); AN.d = d0; // couleur et forme apprises sur l’image où il était le plus grand
+      const kit = REF.kit, d0 = AN.d; AN.d = r.best.data; const { cx, cy } = refBuild(H, inside, r.best.pts.length); AN.d = d0; // couleur et forme apprises sur l’image où il était le plus grand
+      if (kit) H = useKitana(H);
       const nm = r.ns / r.cnt, keep = tr.tracks, kt = T.get(bid);
       trStart(H, cx, cy, nm); REF.Pn = null;
       tr.tracks = keep; for (const t of keep) t.ok = t.id === bid; tr.nExp = tr.nPrev = nm; tr.autoS = null; // les autres objets vus pendant l’observation ne sont pas admissibles
@@ -830,12 +900,13 @@
       return { A, e: Math.sqrt(e / K), ox, oy };
     }
     function corners(c) { // sommets observés, mis en correspondance avec la référence ; null si pas fiables
-      if (!c.H || c.edge || c.n < 120 || REF.K < 3) return null;
-      const H = reduceTo(c.H, REF.K), K = REF.K; if (H.length !== K) return null;
+      if (c.edge || c.clip || c.n < 120 || REF.K < 3) return null;
+      const OP = c.op || (c.op = openPts(blobPts(c))), H0 = hullPts(OP.flatMap(([x, y]) => [[x - .5, y - .5], [x + .5, y - .5], [x - .5, y + .5], [x + .5, y + .5]])); // contour sans le bâton
+      const H = reduceTo(H0, REF.K), K = REF.K; if (H.length !== K) return null;
       if (polyArea(H) < 0) H.reverse();
       const prev = tr.ver && tr.verC ? tr.ver.map(v => [v[0] - tr.verC[0] + c.cx, v[1] - tr.verC[1] + c.cy]) : null;
       let bestF = null, bv = 1e18; const rad = Math.sqrt(c.n / Math.PI);
-      for (let flip = 0; flip < 2; flip++) for (let s = 0; s < K; s++) {
+      for (let flip = 0; flip < (REF.kitana ? 1 : 2); flip++) for (let s = 0; s < K; s++) { // Kitana symétrique : la correspondance miroir n’apporte rien et fausse le roulis
         const O = []; for (let i = 0; i < K; i++) O.push(flip ? H[(s - i + 2 * K) % K] : H[(s + i) % K]);
         const f = affFit(O); let cost = f.e / rad;
         if (prev) { let dd = 0; for (let i = 0; i < K; i++) dd += Math.hypot(O[i][0] - prev[i][0], O[i][1] - prev[i][1]); cost += .6 * dd / K / rad }
@@ -849,8 +920,9 @@
       const VW = cv.width;
       const cr = corners(c); let s, tilt, roll;
       if (cr) {
-        const A = cr.f.A, S = svd2(...A); tr.A = A; tr.ver = cr.O; tr.verC = [c.cx, c.cy]; tr.mode = "coins";
-        s = S.s1; tilt = Math.acos(Math.min(1, Math.abs(S.s2) / Math.max(1e-6, S.s1))); roll = S.ph + S.th; tr.back = S.s2 < 0;
+        const A = cr.f.A, mir = A[0] * A[3] - A[1] * A[2] < 0, Ar = mir ? [-A[0], A[1], -A[2], A[3]] : A, S = svd2(...Ar); tr.A = A; tr.ver = cr.O; tr.verC = [c.cx, c.cy]; tr.mode = "coins";
+        // correspondance en miroir (cerf-volant vu de dos, ou sommets gauche/droite permutés) : on retire d’abord la symétrie gauche-droite, sinon le roulis n’a pas de sens
+        s = S.s1; tilt = Math.acos(Math.min(1, Math.abs(S.s2) / Math.max(1e-6, S.s1))); roll = S.ph + S.th; tr.back = mir;
         const cd = [Math.sin(S.th), Math.cos(S.th)]; // 2e colonne de V : direction de la plaque raccourcie (repère du calibrage)
         tr.pitch = tilt * Math.abs(cd[1]); tr.yaw = tilt * Math.abs(cd[0]);
         tr.ax = [A[0], A[2], A[1], A[3]]; tr.axC = [cr.f.ox, cr.f.oy];
@@ -867,6 +939,7 @@
         } else { roll = tr.roll; tilt = tr.tilt }
       }
       // lissage : roulis par vecteur unitaire, inclinaison par moyenne glissante
+      if (tr.rawRoll !== undefined) { let j = roll - tr.rawRoll; j = Math.atan2(Math.sin(j), Math.cos(j)); if (Math.abs(j) > Math.PI / 2 && (tr.rj = (tr.rj || 0) + 1) < 3) { roll = tr.rawRoll } else { tr.rj = 0; tr.rawRoll = roll } } else tr.rawRoll = roll; // saut de plus de 90° en une image : sommet mal identifié, pas une vraie rotation
       const a = .35; tr.ac += (Math.cos(roll) - tr.ac) * a; tr.as += (Math.sin(roll) - tr.as) * a; tr.roll = Math.atan2(tr.as, tr.ac);
       tr.tilt += (tilt - tr.tilt) * .3;
       let dA = tr.roll - (tr.angPrev ?? tr.roll); dA = Math.atan2(Math.sin(dA), Math.cos(dA)); tr.angPrev = tr.roll; tr.angU += dA; tr.ang = ((tr.roll % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
@@ -944,7 +1017,7 @@
         case "autoInit": {
           anSize(m.w, m.h); anGrab(data);
           const N = AN.w * AN.h; // référence provisoire, neutre : ni couleur ni forme connues
-          REF = { prov: true, W: new Float32Array(CB), wm: 0, SIG: new Uint8Array(CB), sigF: 0, n: Math.max(20, .002 * N), rad: Math.sqrt(Math.max(20, .002 * N) / Math.PI) }; ref = null;
+          REF = { prov: true, kit: S.tshape === "kitana", W: new Float32Array(CB), wm: 0, SIG: new Uint8Array(CB), sigF: 0, n: Math.max(20, .002 * N), rad: Math.sqrt(Math.max(20, .002 * N) / Math.PI) }; ref = null;
           Object.assign(tr, { found: false, lastSeen: 0, kid: null, tracks: [], free: true, exit: null, nExp: REF.n, nPrev: REF.n, vRef: 0, why: "", sel: null, cand: null, candBlob: null, autoS: { t0: 0, rec: new Map(), copies: 0 } });
           trail.length = 0; reply({ ref: refInfo() }); return;
         }
@@ -1284,7 +1357,7 @@
     function anDims() { const R0 = +$("tres").value || 480, k = Math.min(1, Math.sqrt(R0 * R0 * 9 / 16 / (CROP.w * CROP.h))); return { w: Math.max(16, Math.round(CROP.w * k)), h: Math.max(16, Math.round(CROP.h * k)) } } // budget de pixels : celui d’une image 16/9 de la largeur choisie, appliqué à l’image utile
     const GR = document.createElement("canvas"), GX = GR.getContext("2d", { willReadFrequently: true });
     function grab(src) { const { w, h } = AV.dim; if (GR.width !== w || GR.height !== h) { GR.width = w; GR.height = h } GX.drawImage(src, CROP.x, CROP.y, CROP.w, CROP.h, 0, 0, w, h); return GX.getImageData(0, 0, w, h).data.buffer }
-    const SET_IDS = ["tres", "tfgt", "tcw", "tstab", "lis", "fov", "kw", "kh"];
+    const SET_IDS = ["tres", "tfgt", "tcw", "tstab", "lis", "fov", "kw", "kh", "tshape"];
     const ctxMsg = () => ({ set: Object.fromEntries(SET_IDS.map(id => [id, $(id).value])), now: performance.now(), cvW: cv.width, cvH: cv.height, crop: { ...CROP }, w: AV.dim.w, h: AV.dim.h });
     const TW = (() => { // fil de calcul ; si la page n’a pas le droit d’en créer (aperçu intégré, certains navigateurs), le même code tourne dans la page
       const src = $("trackWorker").textContent;
@@ -1340,9 +1413,11 @@
       trail.length = 0; startAudio();
       $("calAuto").disabled = true;
       const full = await bgFromVideo(); if (!full) { const d2 = grab(calSrc()); await wreq({ type: "bgSnap", data: d2 }, [d2]) }
+      vid.play().catch(() => { });
+      for (let k = 3; k >= 1; k--) { say("Calibrage auto dans " + k + "… mettez le cerf-volant en mouvement devant la caméra."); await new Promise(r => setTimeout(r, 1000)) } // compte à rebours : le temps de se mettre en place
       $("calAuto").disabled = false;
-      wcall({ type: "autoGo" }); vid.play().catch(() => { });
-      say("Calibrage auto : laissez voler le cerf-volant ~3 s…");
+      wcall({ type: "autoGo" });
+      say("Calibrage auto : faites voler le cerf-volant ~3 s…");
     }
     $("calAuto").addEventListener("click", autoStart);
     $("tbgsnap").addEventListener("click", () => { // fond réappris (toute la vidéo, ou l’image courante en direct), sauf autour du cerf-volant suivi
@@ -1417,7 +1492,7 @@ $("meas").innerHTML = SRC.slice(1).map(([k, l]) => `<div class="bar">${l}<i id="
 
 /* ---------- Correspondances mesure → paramètre ---------- */
 const MAP = {};
-function N(d) { const m = MAP[d]; let v = m.src === "none" ? .5 : srcVal(m.src); if (m.inv) v = 1 - v; return cl(m.base + (v - .5) * m.amt) }
+function N(d) { const m = MAP[d]; if (!m) return d.endsWith("sil") ? 0 : .5; let v = m.src === "none" ? .5 : srcVal(m.src); if (m.inv) v = 1 - v; return cl(m.base + (v - .5) * m.amt) }
 function mapRows(list, box) {
   box.insertAdjacentHTML("beforeend", list.map(([id, l, s, inv, b, a]) => {
     MAP[id] = { src: s, inv: !!inv, base: b, amt: a };
@@ -1452,15 +1527,15 @@ const pick = (L, freq) => { const m = 12 * Math.log2(freq / 440) + 69; return L.
 /* ---------- Réglages par défaut des 3 instruments ---------- */
 // [mesure, inversé, base, amplitude]
 const IDEF = {
-  1: { snd: "flute", mode: "melody", rlo: 57, rhi: 81, vol: 70, prog: 73, map: { pitch: ["x", 0, .5, 1], rate: ["spd", 0, .4, 1], len: ["none", 0, .5, 1], vol: ["y", 1, .6, .5], pan: ["none", 0, .5, 1], bright: ["y", 1, .5, 1], var: ["none", 0, .3, 1], vel: ["none", 0, .5, 1], att: ["none", 0, .5, 1], rel: ["none", 0, .5, 1], vib: ["none", 0, 0, 1] } },
-  2: { snd: "vibes", mode: "arp", rlo: 48, rhi: 72, vol: 70, prog: 11, map: { pitch: ["x", 0, .5, 1], rate: ["spd", 0, .5, 1], len: ["none", 0, .5, 1], vol: ["none", 0, .7, 1], pan: ["x", 0, .5, 1], bright: ["none", 0, .85, 1], var: ["none", 0, .5, 1], vel: ["none", 0, .5, 1], att: ["none", 0, .5, 1], rel: ["none", 0, .5, 1], vib: ["none", 0, 0, 1] } },
-  3: { snd: "cordes", mode: "pad", rlo: 33, rhi: 48, vol: 60, prog: 48, map: { pitch: ["y", 1, .5, 1], rate: ["spin", 0, .5, 1], len: ["none", 0, .5, 1], vol: ["none", 0, .6, 1], pan: ["none", 0, .5, 1], bright: ["none", 0, .6, 1], var: ["none", 0, .2, 1], vel: ["none", 0, .5, 1], att: ["none", 0, .5, 1], rel: ["none", 0, .5, 1], vib: ["none", 0, 0, 1] } }
+  1: { snd: "flute", mode: "melody", rlo: 57, rhi: 81, vol: 70, prog: 73, map: { pitch: ["x", 0, .5, 1], rate: ["spd", 0, .4, 1], len: ["none", 0, .5, 1], vol: ["y", 1, .6, .5], pan: ["none", 0, .5, 1], bright: ["y", 1, .5, 1], var: ["none", 0, .3, 1], vel: ["none", 0, .5, 1], att: ["none", 0, .5, 1], rel: ["none", 0, .5, 1], vib: ["none", 0, 0, 1], sil: ["none", 0, 0, 1] } },
+  2: { snd: "vibes", mode: "arp", rlo: 48, rhi: 72, vol: 70, prog: 11, map: { pitch: ["x", 0, .5, 1], rate: ["spd", 0, .5, 1], len: ["none", 0, .5, 1], vol: ["none", 0, .7, 1], pan: ["x", 0, .5, 1], bright: ["none", 0, .85, 1], var: ["none", 0, .5, 1], vel: ["none", 0, .5, 1], att: ["none", 0, .5, 1], rel: ["none", 0, .5, 1], vib: ["none", 0, 0, 1], sil: ["none", 0, 0, 1] } },
+  3: { snd: "cordes", mode: "pad", free: true, rlo: 33, rhi: 48, vol: 60, prog: 48, map: { pitch: ["y", 1, .5, 1], rate: ["spin", 0, .5, 1], len: ["none", 0, .5, 1], vol: ["none", 0, .6, 1], pan: ["none", 0, .5, 1], bright: ["none", 0, .6, 1], var: ["none", 0, .2, 1], vel: ["none", 0, .5, 1], att: ["none", 0, .5, 1], rel: ["none", 0, .5, 1], vib: ["none", 0, 0, 1], sil: ["none", 0, 0, 1] } }
 };
 const cloneMap = (n, ch) => { const m = JSON.parse(JSON.stringify(IDEF[n].map)); Object.assign(m, ch || {}); return m };
 IDEF[4] = { snd: "marimba", mode: "note", rlo: 60, rhi: 84, vol: 60, prog: 12, map: cloneMap(2, { pan: ["x", 1, .5, 1] }) };
 IDEF[5] = { snd: "harpe", mode: "arp", rlo: 45, rhi: 69, vol: 60, prog: 46, map: cloneMap(2, { pitch: ["y", 1, .5, 1] }) };
 IDEF[6] = { snd: "musicbox", mode: "note", rlo: 72, rhi: 96, vol: 50, prog: 10, map: cloneMap(1) };
-const MAPLBL = [["pitch", "Hauteur (centre du jeu)"], ["rate", "Cadence des notes"], ["len", "Durée des notes"], ["vol", "Volume (dynamique)"], ["pan", "Panoramique (modulation)"], ["bright", "Brillance (filtre)"], ["var", "Variation (aléa)"], ["vel", "Vélocité (couches, SoundFont)"], ["att", "Attaque (rapide ↔ lente, SoundFont)"], ["rel", "Relâchement (sec ↔ long, SoundFont)"], ["vib", "Vibrato (profondeur, SoundFont)"]];
+const MAPLBL = [["pitch", "Hauteur (centre du jeu)"], ["rate", "Cadence des notes"], ["len", "Durée des notes"], ["vol", "Volume (dynamique)"], ["pan", "Panoramique (modulation)"], ["bright", "Brillance (filtre)"], ["var", "Variation (aléa)"], ["vel", "Vélocité (couches, SoundFont)"], ["att", "Attaque (rapide ↔ lente, SoundFont)"], ["rel", "Relâchement (sec ↔ long, SoundFont)"], ["vib", "Vibrato (profondeur, SoundFont)"], ["sil", "Silences (fréquence)"]];
 const I3M = [["note", "Note seule"], ["chord", "Accord"], ["arp", "Arpège"], ["melody", "Mélodie"], ["pad", "Nappe"]], I3MN = Object.fromEntries(I3M);
 const I3PATS = [[0, 2, 4, 7], [0, 2, 4, 2], [7, 4, 2, 0], [0, 4, 2, 7, 4, 2], [0, 2, 4, 7, 9, 7, 4, 2]];
 const SND = [["flute", "Flûte"], ["vibes", "Vibraphone"], ["marimba", "Marimba"], ["kalimba", "Kalimba"], ["musicbox", "Boîte à musique"], ["cloche", "Cloches"], ["harpe", "Harpe (corde pincée)"], ["guitare", "Guitare nylon (corde pincée)"], ["orgue", "Orgue"], ["cordes", "Cordes (ensemble)"], ["cuivres", "Cuivres"], ["basse", "Basse"], ["synth", "Synthé"], ["shaku", "Shakuhachi (échantillons intégrés)"], ["smp", "Mes échantillons"], ["sf2", "SoundFont (banque externe)"], ["midi", "MIDI externe (Web MIDI)"]];
@@ -1483,7 +1558,7 @@ const GM = [["Pianos", "Acoustic Grand Piano|Bright Acoustic Piano|Electric Gran
     ["Bruitages", "Guitar Fret Noise|Breath Noise|Seashore|Bird Tweet|Telephone Ring|Helicopter|Applause|Gunshot"]];
 const INS = [1, 2, 3, 4, 5, 6].map(n => ({ n, on: false, p: "i" + n + "_", acc: 0, cur: "note", next: 0, hi: false, since: 0, prev0: "", txt: "", shown: "", arp: -1, pat: 0, deg: 0, vol: null, filt: null, wasMidi: false }));
 const EL = (I, k) => $(I.p + k);
-const INS_PREF = INS.flatMap(I => ["snd", "mode", "auto", "modes", "dur", "src", "th", "mlo", "mhi", "rlo", "rhi", "vol", "pan", "rea", "midiCh", "midiProg", "root", "sfkey"].map(k => I.p + k));
+const INS_PREF = INS.flatMap(I => ["snd", "mode", "auto", "modes", "dur", "src", "th", "mlo", "mhi", "rlo", "rhi", "vol", "pan", "rea", "q", "sila", "midiCh", "midiProg", "root", "sfkey"].map(k => I.p + k));
 
 /* ---------- Interface : un onglet par instrument ---------- */
 const noteOpts = Array.from({ length: 97 }, (_, i) => `<option value="${12 + i}">${nn(12 + i)}</option>`).join("");
@@ -1511,6 +1586,8 @@ function panelHTML(n) {
     <div class="sl"><span>Volume</span><input type="range" id="${p}vol" min="0" max="100" value="70"><output id="${p}volo">70</output></div>
     <div class="sl"><span>Panoramique</span><input type="range" id="${p}pan" min="-100" max="100" value="0"><output id="${p}pano">0</output></div>
     <div class="sl" title="Vitesse à laquelle la mélodie rejoint la hauteur demandée par la mesure : 0 = un degré de gamme par note (lent), 50 % = la moitié de l’écart à chaque note, 100 % = saut direct. Ne concerne que le mode mélodie."><span>Réactivité mélodie</span><input type="range" id="${p}rea" min="0" max="100" value="50"><output id="${p}reao">50</output></div>
+    <div class="mh" style="margin-top:6px"><b style="flex:1 1 90px;font-weight:400;color:var(--mute);font-size:.85rem">Rythme</b><label title="Calé : les notes se placent sur la grille commune (section « Commun aux instruments »). Libre : l’instrument garde son jeu libre (nappes, vent, souffle, bruits d’eau…)."><select id="${p}q" aria-label="Rythme de l’instrument"><option value="grid">calé sur la mesure</option><option value="free">libre</option></select></label></div>
+    <div class="sl" title="Variation au hasard de la fréquence des silences, qui change lentement (toutes les quelques secondes) : des passages plus aérés, d’autres plus denses. La fréquence de base se règle dans « Silences » des interactions avec les mesures."><span>Aléa des silences</span><input type="range" id="${p}sila" min="0" max="100" value="30"><output id="${p}silao">30</output></div>
     <div class="mh" style="margin-top:6px"><b style="flex:1 1 90px;font-weight:400;color:var(--mute);font-size:.85rem">Registre</b><label>de <select id="${p}rlo" aria-label="Note la plus grave">${noteOpts}</select></label><label>à <select id="${p}rhi" aria-label="Note la plus aiguë">${noteOpts}</select></label></div>
   </div>
   <div class="mrow">
@@ -1548,7 +1625,7 @@ function midiPanic(I) { const o = midiOutOf(I); if (o) o.send([0xB0 | midiChan(I
 function midiNote(I, m, v, pan, dur) {
   const o = midiOutOf(I); if (!o) return; m = Math.max(0, Math.min(127, Math.round(m)));
   const c = midiChan(I), vel = Math.max(1, Math.min(127, Math.round(30 + 80 * Math.min(1, v / 1.25))));
-  o.send([0xB0 | c, 10, Math.round((pan + 1) * 63.5)]); o.send([0x90 | c, m, vel]); o.send([0x80 | c, m, 0], performance.now() + dur * 1000);
+  const t0 = performance.now() + Math.max(0, ((ac && QT) || 0) - (ac ? ac.currentTime : 0)) * 1000; o.send([0xB0 | c, 10, Math.round((pan + 1) * 63.5)], t0); o.send([0x90 | c, m, vel], t0); o.send([0x80 | c, m, 0], t0 + dur * 1000);
 }
 async function initMidi() {
   const msg = t => INS.forEach(I => EL(I, "midiSt").textContent = t);
@@ -1569,7 +1646,7 @@ async function initMidi() {
 let NBUF;
 function burst(f, dur, amp, dest) {
   if (!NBUF) { NBUF = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = NBUF.getChannelData(0); for (let i = 0; i < d.length; i++)d[i] = Math.random() * 2 - 1 }
-  const s = ac.createBufferSource(), b = ac.createBiquadFilter(), g = ac.createGain(), t = ac.currentTime;
+  const s = ac.createBufferSource(), b = ac.createBiquadFilter(), g = ac.createGain(), t = nowT();
   s.buffer = NBUF; b.type = "bandpass"; b.frequency.value = f; b.Q.value = 1.5;
   g.gain.setValueAtTime(amp, t); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
   s.connect(b); b.connect(g); g.connect(dest); s.start(t); s.stop(t + dur + .05);
@@ -1625,13 +1702,24 @@ function playSample(bank, f, t, dur, vol, p, loop) {
   g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(.6 * vol, t + at); g.gain.setValueAtTime(.6 * vol, e); g.gain.setTargetAtTime(0, e, loop ? .15 : .25);
   s.connect(g); g.connect(p); s.start(t); s.stop(e + 1.5);
 }
+/* ---------- Mesure commune : grille de calage ---------- */
+let QT = 0, QT0 = -1; // QT : instant (horloge audio) où la note doit partir ; QT0 : origine de la grille
+const nowT = () => Math.max(ac.currentTime, QT || 0);
+function gridTime(t) { // instant de départ d’une note demandée à t, selon le calage (force) et le swing
+  const amt = +$("qamt").value / 100; if (amt <= 0) return t;
+  const sub = +$("qsub").value, g = 60 / (+$("qbpm").value || 90) / sub, sw = +$("qswg").value / 100;
+  if (QT0 < 0) QT0 = t;
+  let k = Math.ceil((t - QT0) / g - 1e-6), tq = QT0 + k * g; if ((sub === 2 || sub === 4) && k % 2 === 1) tq += sw * g; // contretemps retardés (swing)
+  if (tq < t) tq += g;
+  return t + amt * (tq - t);
+}
 function play(I, m, vol, pan, dur) {
   const d0 = DIAG.dropped; playInner(I, m, vol, pan, dur);
   if (DIAG.dropped === d0) { DIAG.lastOk = performance.now(); DIAG.dropped0 = DIAG.dropped }
 }
 function playInner(I, m, vol, pan, dur) {
   const sel = EL(I, "snd").value; if (sel === "midi") { midiNote(I, m, vol, pan, dur); return }
-  const f = mf(m), t = ac.currentTime, p = ac.createStereoPanner(); p.pan.value = pan; p.connect(I.filt);
+  const f = mf(m), t = nowT(), p = ac.createStereoPanner(); p.pan.value = pan; p.connect(I.filt);
   if (sel === "sf2" && I.sfZ && I.sfZ.length) { playSF(I, m, vol, pan, dur, p); return }
   const bank = sel === "shaku" ? SMP.shaku : sel === "smp" ? SMP["i" + I.n] : null;
   if (bank && bank.length) { playSample(bank, f, t, dur, vol, p, sel === "shaku"); return }
@@ -1664,6 +1752,15 @@ function insTick(I, now, dt) {
   if (mode !== I.prev0) { I.prev0 = mode; I.acc = ms; I.arp = -1 }
   if (!(tr.found || IMU.live) || muted || (vid.paused && !IMU.live)) { I.acc = ms; return }
   I.acc += dt; if (I.acc < ms) return; I.acc = 0;
+  // silences : fréquence de base (interaction « Silences ») + aléa qui dérive lentement
+  if (!I.silT || now > I.silT) { I.silD = Math.random() * 2 - 1; I.silT = now + 2000 + Math.random() * 4000 }
+  I.silE = (I.silE ?? 0) + ((I.silD || 0) - (I.silE ?? 0)) * .15;
+  const pSil = Math.max(0, Math.min(.95, k("sil") + .5 * (+EL(I, "sila").value / 100) * I.silE * Math.max(.3, k("sil") * 2)));
+  if (Math.random() < pSil) return; // cette note devient un silence
+  QT = EL(I, "q").value === "grid" ? gridTime(ac.currentTime) : 0; // calage sur la grille commune (ou jeu libre)
+  try { insPlay(I, mode, ms, k) } finally { QT = 0 }
+}
+function insPlay(I, mode, ms, k) {
   const rlo = +EL(I, "rlo").value, rhi = +EL(I, "rhi").value, chordish = HA.on && HA.mode !== "scale" && (mode === "chord" || mode === "pad" || mode === "arp" || mode === "note");
   let list = noteList(rlo, rhi), isLad = false;
   if (chordish) { const lad = ladder(rlo, rhi); if (lad.length >= 3) { list = lad; isLad = true } } // sur l’échelle des notes de l’accord : 1 pas = 1 note de l’accord
@@ -1740,7 +1837,7 @@ let ac, master, bus, wet, dry, muted = false;
 function startAudio() {
   keepAwake();
   if (ac) { ac.resume(); return }
-  ac = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: WEAK ? "balanced" : "interactive" });
+  ac = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: "balanced" }); // latence « équilibrée » pour tous : tranches audio plus longues, pas de craquements quand le processeur a un à-coup (quelques dizaines de ms de retard, imperceptible ici)
   ac.onstatechange = () => { dlog("audio " + ac.state); if (ac.state !== "running") ac.resume().catch(() => { }) };
   master = ac.createGain(); master.gain.value = .49;
   const comp = ac.createDynamicsCompressor(); master.connect(comp); comp.connect(ac.destination); recDest = ac.createMediaStreamDestination(); comp.connect(recDest);
@@ -1763,7 +1860,7 @@ function updateSound() {
   SRC.slice(1).forEach(([k]) => { $("m_" + k).style.width = srcVal(k) * 100 + "%" });
   $("dinfo").textContent = tr.found ? "Distance estimée : " + tr.dm.toFixed(1) + " m (inclinaison prise en compte) · roulis " + Math.round(tr.ang * 180 / Math.PI) + "° · traitement " + (tr.ms || 0).toFixed(0) + " ms · audio " + (((ac.baseLatency || 0) + (ac.outputLatency || 0)) * 1000).toFixed(0) + " ms" : "Distance estimée : –";
   ;$("dinfo").textContent += MVINFO();
-  ;$("dinfo").textContent += " · contexte audio : " + ac.state + " · voix : " + SFE.length + (WEAK ? " · mode économe" : "");
+  ;$("dinfo").textContent += " · contexte audio : " + ac.state + " · latence " + Math.round(((ac.baseLatency || 0) + (ac.outputLatency || 0)) * 1000) + " ms · voix : " + SFE.length + (WEAK ? " · mode économe" : "") + (TW.inline ? " · suivi dans la page (pas de worker)" : " · suivi dans un worker");
 }
 
 /* ---------- Échantillons ---------- */
@@ -1903,7 +2000,7 @@ function playSF(I, m, vol, pan, dur, out) {
   const zs = I.sfZ, kk = n => N(I.p + n), vm = MAP[I.p + "vel"], aM = Math.pow(8, (kk("att") - .5) * 2), rM = Math.pow(8, (kk("rel") - .5) * 2), vb = kk("vib") * 50, vel = vm && vm.src !== "none" ? Math.max(1, Math.min(127, Math.round(1 + 126 * kk("vel")))) : Math.max(1, Math.min(127, Math.round(30 + 80 * Math.min(1, vol / 1.25))));
   // zones qui couvrent la note et la vélocité ; sinon la zone la plus proche (la note est alors transposée)
   let best = 1e9; const sc = zs.map(z => { const d = (m < z.k0 ? z.k0 - m : m > z.k1 ? m - z.k1 : 0) + (vel >= z.v0 && vel <= z.v1 ? 0 : 200); if (d < best) best = d; return d });
-  const hit = zs.filter((z, i) => sc[i] === best).slice(0, 4), t = ac.currentTime, e = t + Math.max(dur, .08);
+  const hit = zs.filter((z, i) => sc[i] === best).slice(0, 4), t = nowT(), e = t + Math.max(dur, .08);
   for (const z of hit) {
     const S = z.s; if (!S) continue;
     const s = ac.createBufferSource(), env = ac.createGain(), rel = ac.createGain(), zp = ac.createStereoPanner();
@@ -2063,6 +2160,8 @@ INS.forEach(I => {
   EL(I, "dur").addEventListener("input", () => EL(I, "duro").textContent = EL(I, "dur").value + " s");
   EL(I, "th").addEventListener("input", () => EL(I, "tho").textContent = EL(I, "th").value + " %");
   EL(I, "vol").addEventListener("input", () => { EL(I, "volo").textContent = EL(I, "vol").value; setVol(); midiVol(I) });
+  EL(I, "sila").addEventListener("input", () => { EL(I, "silao").textContent = EL(I, "sila").value });
+  if (D.free) EL(I, "q").value = "free";
   EL(I, "pan").addEventListener("input", () => EL(I, "pano").textContent = EL(I, "pan").value);
   EL(I, "rea").addEventListener("input", () => EL(I, "reao").textContent = EL(I, "rea").value);
   EL(I, "snd").addEventListener("change", () => {
@@ -2079,7 +2178,7 @@ INS.forEach(I => {
     if (EL(I, "snd").value === "smp") { EL(I, "snd").value = D.snd; EL(I, "snd").dispatchEvent(new Event("change")) }
     $("smsg").textContent = "Échantillons de l’instrument " + I.n + " retirés."; 
   });
-  mapRows(MAPLBL.map(([k, l]) => { const d = D.map[k]; return [p + k, l, d[0], d[1], d[2], d[3]] }), EL(I, "map"));
+  mapRows(MAPLBL.map(([k, l]) => { const d = D.map[k] || ["none", 0, k === "sil" ? 0 : .5, 1]; return [p + k, l, d[0], d[1], d[2], d[3]] }), EL(I, "map"));
   tabLabel(I);
 });
 mapRows([["reverb", "Réverbération (commune)", "s", 1, .5, 1]], $("mx"));
@@ -2088,6 +2187,8 @@ mapRows([["reverb", "Réverbération (commune)", "s", 1, .5, 1]], $("mx"));
 ["pointerdown", "touchend", "click", "keydown"].forEach(ev => document.addEventListener(ev, () => { if (ac && ac.state !== "running") ac.resume() }, { passive: true }));
 $("snd").addEventListener("click", () => { startAudio(); muted = !muted; $("snd").textContent = "Son : " + (muted ? "coupé" : "activé"); setVol(); if (muted) INS.forEach(midiPanic) });
 $("lis").addEventListener("input", e => $("liso").textContent = e.target.value);
+["qbpm", "qamt", "qswg"].forEach(id => $(id).addEventListener("input", () => { $(id + "o").textContent = $(id).value; QT0 = -1 }));
+$("qsub").addEventListener("change", () => { QT0 = -1 });
 
     /* ---------- Défilement vidéo ---------- */
     let seeking = false, presetNote = "", curVideoName = "";
@@ -2153,7 +2254,7 @@ $("lis").addEventListener("input", e => $("liso").textContent = e.target.value);
     });
 
     /* ---------- Préférences mémorisées ---------- */
-    const PREF_KEY = "cerf-volant-prefs-v3", PREF_IDS = ["ninst", "lis", "seed", "kw", "kh", "fov", "tonic", "scale", "hon", "hprog", "hsrc", "hmod", "hdur", "hcoh", "tfgt", "tcw", "tmvv", "tstab", "tres", "tdz", "tdm", "tdn", "tdp", "tdl", "tdb", "tdk", ...INS_PREF];
+    const PREF_KEY = "cerf-volant-prefs-v3", PREF_IDS = ["ninst", "qsub", "qbpm", "qamt", "qswg", "lis", "seed", "kw", "kh", "fov", "tonic", "scale", "hon", "hprog", "hsrc", "hmod", "hdur", "hcoh", "tfgt", "tcw", "tshape", "tmvv", "tstab", "tres", "tdz", "tdm", "tdn", "tdp", "tdl", "tdb", "tdk", ...INS_PREF];
     let prefT = null;
     function savePrefs() {
       try { localStorage.setItem(PREF_KEY, JSON.stringify({ ui: Object.fromEntries(PREF_IDS.map(i => [i, $(i).value])), map: MAP })) } catch (e) { }
@@ -2207,6 +2308,7 @@ $("lis").addEventListener("input", e => $("liso").textContent = e.target.value);
 const TIPS = {
   tfgt: "Rayon de ressemblance au fond (somme des écarts R+V+B). Un pixel est « fond » s’il ressemble, à ce rayon près, à au moins 2 des 20 échantillons gardés pour lui (méthode ViBe). Plus haut : moins de parasites (reflets, tremblement), mais un cerf-volant proche de la couleur du fond se morcelle. Activez « Afficher le premier plan » pour régler.",
   tcw: "Part de la couleur dans le choix du cerf-volant parmi les objets en mouvement. La couleur est un bonus, jamais un filtre : un pixel qui n’a pas la couleur du cerf-volant reste candidat. 0 % : seuls le mouvement, la position et la forme comptent (cerf-volant gris, contre-jour).",
+  tshape: "Kitana : la forme exacte du cerf-volant (envergure 100, hauteur 70, toutes échelles) est connue d’avance. Le calibrage auto cherche l’objet en mouvement qui lui ressemble ; avec des sommets cliqués, cliquez ses 4 coins dans n’importe quel ordre. Le roulis et l’inclinaison sont alors mesurés par rapport au Kitana vu de face, et non par rapport à sa position au calibrage. « Quelconque » : la forme est apprise au calibrage, pour tout autre cerf-volant.",
   tmvv: "Superpose en cyan le premier plan (ce qui diffère du fond appris). C’est là que le cerf-volant est cherché.",
   tstab: "Compense un petit tremblement global de l’image (± 3 pixels d’analyse), par exemple une vidéo de téléphone tenue sur un support souple. À désactiver si la caméra est parfaitement fixe.",
   tres: "Largeur de l’image analysée. Plus haut : cerf-volant lointain mieux résolu (coins et inclinaison plus fiables), mais calcul plus lent. Changer cette valeur demande de recalibrer.",
