@@ -4,7 +4,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Cerf-volant sonore v5.6</title>
+  <title>Cerf-volant sonore v5.7</title>
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap"
     rel="stylesheet">
   <style>
@@ -291,7 +291,7 @@
 
 <body>
   <main>
-    <h1>Cerf-volant sonore <small style="font-size:.5em;font-weight:400;opacity:.6">v5.6</small></h1>
+    <h1>Cerf-volant sonore <small style="font-size:.5em;font-weight:400;opacity:.6">v5.7</small></h1>
     <p class="sub">Choisissez une source, cliquez les sommets du cerf-volant pour l’identifier, puis écoutez-le jouer.</p>
 
     <div class="layout">
@@ -428,6 +428,18 @@
 </div>
   </main>
 
+  <script>
+    /* rapport d’erreur visible : toute erreur au chargement ou à l’usage s’affiche en haut de la page (utile sur téléphone, sans console) */
+    (function () {
+      function show(t) {
+        var b = document.getElementById("errbanner");
+        if (!b) { b = document.createElement("div"); b.id = "errbanner"; b.style.cssText = "position:fixed;left:0;right:0;top:0;z-index:99999;background:#b91c1c;color:#fff;font:13px/1.35 sans-serif;padding:8px 10px;white-space:pre-wrap;max-height:40vh;overflow:auto"; b.onclick = function () { b.remove() }; (document.body || document.documentElement).appendChild(b) }
+        b.textContent += (b.textContent ? "\n" : "Erreur (touchez pour fermer, faites une capture pour Claude) :\n") + t;
+      }
+      window.addEventListener("error", function (e) { show((e.message || e.error || "erreur") + (e.filename ? " — " + e.filename.split("/").pop() + ":" + e.lineno + ":" + e.colno : "")) });
+      window.addEventListener("unhandledrejection", function (e) { show("promesse : " + (e.reason && e.reason.message ? e.reason.message : e.reason)) });
+    })();
+  </script>
   <script type="text/js-worker" id="trackWorker">
     /* ===== Fil de calcul (worker) : tout le suivi tourne ici ; la page ne fait que capturer les images et afficher ===== */
     let NOW = 0; const S = {}; const $ = id => ({ value: S[id] });
@@ -2211,14 +2223,6 @@ $("qsub").addEventListener("change", () => { QT0 = -1 });
       const s = $("presets"); s.replaceChildren(new Option("— choisir —", ""), ...Object.keys(readP()).sort().map(n => new Option(n, n)));
       if (sel) s.value = sel;
     }
-    function applySnap(p) {
-      PREF_IDS.forEach(i => { if (p.ui && p.ui[i] !== undefined) { const el = $(i); el.value = p.ui[i]; el.dispatchEvent(new Event("input")); el.dispatchEvent(new Event("change")) } });
-      for (const k in (p.map || {})) if (MAP[k]) Object.assign(MAP[k], p.map[k]);
-      document.querySelectorAll("[data-k]").forEach(el => {
-        const m = MAP[el.dataset.k], f = el.dataset.f; if (!m) return;
-        if (f === "src") el.value = m.src; else if (f === "inv") el.checked = !!m.inv; else el.value = m[f] * 100;
-      });
-    }
     $("pSave").addEventListener("click", () => {
       const name = $("pname").value.trim() || curVideoName;
       if (!name) { say("Donnez un nom aux préférences."); return }
@@ -2227,7 +2231,7 @@ $("qsub").addEventListener("change", () => { QT0 = -1 });
     });
     $("pLoad").addEventListener("click", () => {
       const n = $("presets").value, p = n && readP()[n]; if (!p) return;
-      applySnap(p); $("pname").value = n; say("Préférences « " + n + " » chargées.");
+      const bad = applySnap(p); $("pname").value = n; say("Préférences « " + n + " » chargées" + (bad ? " (" + bad + " valeur(s) périmée(s) ignorée(s))." : "."));
     });
     $("presets").addEventListener("change", e => { if (e.target.value) $("pname").value = e.target.value });
     $("pDel").addEventListener("click", () => {
@@ -2247,28 +2251,52 @@ $("qsub").addEventListener("change", () => { QT0 = -1 });
       const f = e.target.files[0]; e.target.value = ""; if (!f) return;
       try {
         const d = JSON.parse(await f.text()); if (!d || d.app !== "cerf-volant-sonore") throw new Error("ce fichier n’est pas une exportation de préférences");
-        if (d.prefs) localStorage.setItem(PREF_KEY, JSON.stringify(d.prefs));
-        if (d.presets) writeP({ ...readP(), ...d.presets });
-        clearTimeout(prefT); say("Préférences importées. Rechargement…"); setTimeout(() => location.reload(), 600);
+        const bad = d.prefs ? applySnap(d.prefs) : 0; if (d.prefs) savePrefs();
+        if (d.presets) writeP({ ...readP(), ...d.presets }); refreshPresets();
+        say("Préférences importées" + (bad ? " (" + bad + " valeur(s) périmée(s) ignorée(s))." : "."));
       } catch (err) { say("Import impossible : " + (err && err.message || err)) }
     });
 
     /* ---------- Préférences mémorisées ---------- */
-    const PREF_KEY = "cerf-volant-prefs-v3", PREF_IDS = ["ninst", "qsub", "qbpm", "qamt", "qswg", "lis", "seed", "kw", "kh", "fov", "tonic", "scale", "hon", "hprog", "hsrc", "hmod", "hdur", "hcoh", "tfgt", "tcw", "tshape", "tmvv", "tstab", "tres", "tdz", "tdm", "tdn", "tdp", "tdl", "tdb", "tdk", ...INS_PREF];
-    let prefT = null;
-    function savePrefs() {
-      try { localStorage.setItem(PREF_KEY, JSON.stringify({ ui: Object.fromEntries(PREF_IDS.map(i => [i, $(i).value])), map: MAP })) } catch (e) { }
+    const PREF_KEY = "cerf-volant-prefs-v4", PREF_OLD = "cerf-volant-prefs-v3", PREF_IDS = ["ninst", "qsub", "qbpm", "qamt", "qswg", "lis", "seed", "kw", "kh", "fov", "tonic", "scale", "hon", "hprog", "hsrc", "hmod", "hdur", "hcoh", "tfgt", "tcw", "tshape", "tmvv", "tstab", "tres", "tdz", "tdm", "tdn", "tdp", "tdl", "tdb", "tdk", ...INS_PREF];
+    let prefT = null, DEF = null; // DEF : valeurs d’usine de cette version, relevées avant de recharger quoi que ce soit
+    const MAPF = { src: v => SRC.some(([k]) => k === v) ? v : null, inv: v => typeof v === "boolean" ? v : null, base: v => typeof v === "number" && v >= 0 && v <= 1 ? v : null, amt: v => typeof v === "number" && v >= 0 && v <= 2 ? v : null };
+    function okVal(el, v) { // valeur rechargée acceptable pour ce réglage, sinon null
+      if (v === null || v === undefined || typeof v === "object") return null; v = String(v);
+      if (el.tagName === "SELECT") return [...el.options].some(o => o.value === v) ? v : null;
+      if (el.type === "range" || el.type === "number") { const x = +v; if (v === "" || !isFinite(x)) return null; if ((el.min !== "" && x < +el.min) || (el.max !== "" && x > +el.max)) return null }
+      return v;
+    }
+    function setPref(el, v) { el.value = v; el.dispatchEvent(new Event("input")); el.dispatchEvent(new Event("change")) }
+    function applySnap(p) { // seule porte d’entrée des réglages rechargés : une valeur absente, hors bornes ou d’un ancien format est ignorée et la valeur d’usine reste ; renvoie le nombre de valeurs ignorées
+      if (!p || typeof p !== "object") return 0; let bad = 0;
+      const ui = p.ui && typeof p.ui === "object" ? p.ui : {}, mp = p.map && typeof p.map === "object" ? p.map : {};
+      PREF_IDS.forEach(i => {
+        const el = $(i); if (!el || !(i in ui)) return; const v = okVal(el, ui[i]);
+        if (v === null) { bad++; return }
+        if (el.value === v) return;
+        try { setPref(el, v) } catch (e) { bad++; try { setPref(el, DEF ? DEF.ui[i] : el.defaultValue) } catch (e2) { } }
+      });
+      for (const k in mp) { const m = MAP[k], o = mp[k]; if (!m || !o || typeof o !== "object") continue; for (const f in MAPF) if (f in o) { const v = MAPF[f](o[f]); if (v === null) bad++; else m[f] = v } }
+      document.querySelectorAll("[data-k]").forEach(el => {
+        const m = MAP[el.dataset.k], f = el.dataset.f; if (!m) return;
+        if (f === "src") el.value = m.src; else if (f === "inv") el.checked = !!m.inv; else el.value = m[f] * 100;
+      });
+      return bad;
+    }
+    function savePrefs() { // n’enregistre que ce qui diffère des valeurs d’usine : les nouveaux défauts d’une version s’appliquent à tout ce que l’utilisateur n’a pas touché
+      if (!DEF) return; const ui = {}, map = {};
+      PREF_IDS.forEach(i => { const v = $(i).value; if (v !== DEF.ui[i]) ui[i] = v });
+      for (const k in MAP) { const d = DEF.map[k] || {}, o = {}; for (const f in MAPF) if (MAP[k][f] !== d[f]) o[f] = MAP[k][f]; if (Object.keys(o).length) map[k] = o }
+      try { localStorage.setItem(PREF_KEY, JSON.stringify({ ui, map })) } catch (e) { }
     }
     function loadPrefs() {
-      try {
-        const p = JSON.parse(localStorage.getItem(PREF_KEY) || "null"); if (!p) return;
-        PREF_IDS.forEach(i => { if (p.ui && p.ui[i] !== undefined) { const el = $(i); el.value = p.ui[i]; el.dispatchEvent(new Event("input")); el.dispatchEvent(new Event("change")) } });
-        for (const k in (p.map || {})) if (MAP[k]) Object.assign(MAP[k], p.map[k]);
-        document.querySelectorAll("[data-k]").forEach(el => {
-          const m = MAP[el.dataset.k], f = el.dataset.f; if (!m) return;
-          if (f === "src") el.value = m.src; else if (f === "inv") el.checked = !!m.inv; else el.value = m[f] * 100;
-        });
-      } catch (e) { }
+      DEF = { ui: Object.fromEntries(PREF_IDS.map(i => [i, $(i).value])), map: JSON.parse(JSON.stringify(MAP)) };
+      let p = null, old = false;
+      try { p = JSON.parse(localStorage.getItem(PREF_KEY) || "null"); if (!p) { p = JSON.parse(localStorage.getItem(PREF_OLD) || "null"); old = !!p } } catch (e) { p = null }
+      const bad = applySnap(p);
+      if (old) { savePrefs(); try { localStorage.removeItem(PREF_OLD) } catch (e) { } } // ancien format (tout enregistré) : converti une fois en écarts aux valeurs d’usine
+      if (bad) { savePrefs(); say(bad + " réglage(s) enregistré(s) d’une version précédente ignoré(s) : valeurs d’usine conservées.") }
     }
     /* ---------- Nombre d’instruments : 1 au démarrage, 6 au plus ---------- */
     const insList = () => { const l = [...new Set($("ninst").value.split(",").map(Number).filter(n => n >= 1 && n <= INS.length))].sort((a, b) => a - b); return l.length ? l : [1] };
@@ -2291,7 +2319,7 @@ $("qsub").addEventListener("change", () => { QT0 = -1 });
     applyIns();
     loadPrefs();
     ["input", "change"].forEach(ev => document.addEventListener(ev, () => { clearTimeout(prefT); prefT = setTimeout(savePrefs, 300) }));
-    $("resetp").addEventListener("click", () => { try { localStorage.removeItem(PREF_KEY) } catch (e) { } location.reload() });
+    $("resetp").addEventListener("click", () => { clearTimeout(prefT); try { localStorage.removeItem(PREF_KEY); localStorage.removeItem(PREF_OLD) } catch (e) { } location.reload() });
 
     /* ---------- Latence estimée (geste → son) ---------- */
     let lp = 16.7, lt = performance.now();
