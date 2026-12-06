@@ -4,7 +4,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Cerf-volant sonore v5.17</title>
+  <title>Cerf-volant sonore v5.7</title>
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap"
     rel="stylesheet">
   <style>
@@ -126,9 +126,6 @@
       cursor: pointer
     }
 
-    button.calon { background: #d6f1dc !important; border-color: #86c99a !important; color: #14532d !important }
-    @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) button.calon { background: #1f4a2c !important; border-color: #3f8a55 !important; color: #d8f5df !important } }
-    :root[data-theme="dark"] button.calon { background: #1f4a2c !important; border-color: #3f8a55 !important; color: #d8f5df !important }
     button.main,
     label.btn.main {
       background: var(--acc);
@@ -294,7 +291,7 @@
 
 <body>
   <main>
-    <h1>Cerf-volant sonore <small style="font-size:.5em;font-weight:400;opacity:.6">v5.17</small></h1>
+    <h1>Cerf-volant sonore <small style="font-size:.5em;font-weight:400;opacity:.6">v5.7</small></h1>
     <p class="sub">Choisissez une source, cliquez les sommets du cerf-volant pour l’identifier, puis écoutez-le jouer.</p>
 
     <div class="layout">
@@ -315,11 +312,14 @@
       <button id="reseed">Nouvelle graine</button>
       <select id="recmode" aria-label="Contenu de l’enregistrement" title="Image brute = flux de la caméra ou de la vidéo, sans marquages. Image marquée = ce que vous voyez (cercle, trace, masque). Le son est celui généré par la page.">
         <option value="raw">image brute + son</option><option value="ann">image marquée + son</option><option value="silent">image brute, sans son</option></select>
+      <label id="recmp4l" style="display:flex;align-items:center;gap:6px;color:var(--mute);font-size:.9rem" title="Enregistrer en MP4 (H.264) au lieu de WebM. Dépend du navigateur."><input id="recmp4" type="checkbox"> MP4</label>
       <button id="imu">Capteur IMU</button>
       <button id="imusim">Test IMU</button>
       <button id="snd">Son : activé</button>
     </div>
 
+    <div class="sl"><span>Lissage</span><input type="range" id="lis" min="3" max="40" value="14"><output
+        id="liso">14</output></div>
     <details style="margin:6px 0;font-size:.85rem"><summary style="cursor:pointer;color:var(--mute)">Difficultés de la vidéo de test</summary>
       <div class="mh" style="margin-top:6px"><label>Décor coloré <select id="tdz"><option value="0" selected>aucun</option><option value="1">quelques zones</option><option value="2">nombreuses zones</option></select></label>
         <label>Leurre mobile <select id="tdm"><option value="0" selected>non</option><option value="1">oui</option></select></label>
@@ -329,13 +329,11 @@
         <label>Fond <select id="tdb"><option value="0" selected>salle sombre</option><option value="1">verrière claire (contre-jour)</option></select></label>
         <label>Cerf-volant <select id="tdk"><option value="0" selected>rouge</option><option value="1">gris clair</option></select></label></div>
       <p class="sub" style="margin:6px 0 0;font-size:.8rem">Zones fixes de couleur proche du cerf-volant (rectangles, disques, triangles), second objet rouge mobile, bruit coloré et petits parasites rouges par image. Même graine = même trajectoire du cerf-volant. La vidéo de test se régénère au changement.</p><p class="sub tiptxt" style="margin:6px 0 0;font-size:.8rem;color:var(--ink)">Touchez ou survolez une option pour lire son rôle.</p></details>
-    <div class="mh" style="margin:6px 0"><label>Forme du cerf-volant <select id="tshape"><option value="kitana" selected>Kitana (100 × 70)</option><option value="libre">quelconque (apprise au calibrage)</option></select></label></div>
-    <details style="margin:6px 0;font-size:.85rem"><summary style="cursor:pointer;color:var(--mute)">Réglages du suivi (avancés — en auto par défaut)</summary>
-      <div class="sl" style="margin-top:6px"><span>Lissage</span><input type="range" id="lis" min="0" max="100" step="5" value="30"><output
-        id="liso">30 ms</output></div>
-      <div class="mr" style="margin-top:6px"><span>Seuil de changement : <select id="tfgta" aria-label="Réglage du seuil de changement"><option value="1" selected>auto</option><option value="0">fixe</option></select> <output id="tfgo">50</output><input type="range" id="tfgt" min="20" max="150" value="50" disabled></span></div>
-      <div class="mr"><span>Poids de la couleur : <select id="tcwa" aria-label="Réglage du poids de la couleur"><option value="1" selected>auto</option><option value="0">fixe</option></select> <output id="tcwo">50</output> %<input type="range" id="tcw" min="0" max="100" value="50" disabled></span></div>
-      <div class="mh"><label>Afficher le premier plan <select id="tmvv"><option value="0" selected>non</option><option value="1">oui (cyan)</option></select></label><label>Compenser le tremblement <select id="tstab"><option value="1" selected>oui</option><option value="0">non</option></select></label><label>Résolution d’analyse <select id="tres"><option value="320">320 px</option><option value="480" selected>480 px</option><option value="640">640 px</option></select></label></div>
+    <details style="margin:6px 0;font-size:.85rem"><summary style="cursor:pointer;color:var(--mute)">Réglages du suivi</summary>
+      <div class="mr" style="margin-top:6px"><span>Seuil de changement : <output id="tfgo">50</output><input type="range" id="tfgt" min="20" max="150" value="50"></span></div>
+      <div class="mr"><span>Poids de la couleur : <output id="tcwo">50</output> %<input type="range" id="tcw" min="0" max="100" value="50"></span></div>
+      <div class="mh"><label>Forme du cerf-volant <select id="tshape"><option value="kitana" selected>Kitana (100 × 70)</option><option value="libre">quelconque (apprise au calibrage)</option></select></label></div>
+      <div class="mh"><label>Afficher le premier plan <select id="tmvv"><option value="0" selected>non</option><option value="1">oui (cyan)</option></select></label><label>Compenser le tremblement <select id="tstab"><option value="1" selected>oui</option><option value="0">non</option></select></label><label>Résolution d’analyse <select id="tres"><option value="320">320 px</option><option value="480" selected>480 px</option><option value="640">640 px</option></select></label><button id="tbgsnap">Réapprendre le fond</button></div>
     </details>
     <div id="diag" hidden style="border:1px solid #f0a05a;border-radius:10px;padding:10px 12px;margin:8px 0;font-size:.85rem;background:rgba(240,160,90,.08);color:var(--ink)">
       <b>⚠ Son interrompu ?</b>
@@ -343,26 +341,23 @@
       <pre id="diagd" style="white-space:pre-wrap;font-size:.75rem;color:var(--mute);margin:4px 0;font-family:inherit"></pre>
       <button id="diagcp">Copier le diagnostic</button> <button id="diagx">Masquer 1 min</button>
     </div>
-    <div id="calzone" style="margin:8px 0 6px">
-      <div class="row" id="calidle" style="gap:6px"><button id="recal" disabled style="flex:1 1 120px;padding:12px 10px" title="Fige l’image affichée : vous pointez les sommets du cerf-volant (pose précise : roulis et inclinaison avec leur sens). Calez d’abord la vidéo sur une image où il est bien visible.">Calibrage manuel</button><button id="calAuto" disabled style="flex:1 1 120px;padding:12px 10px" title="Laissez voler le cerf-volant : l’objet le plus rapide, de façon soutenue, est retenu après ~3 s et appris tout seul (taille, forme, couleur)">Calibrage auto</button></div>
-      <div id="calbar" style="display:none;margin-top:6px">
-        <p class="sub" id="calmsg" style="margin:0 0 6px;font-size:.85rem;line-height:1.4;min-height:4.2em"></p>
-        <div class="row" style="gap:6px;flex-wrap:wrap"><button id="calUndo" style="flex:1 1 120px;padding:10px">↶ Retirer le dernier sommet</button><button id="calClr" style="padding:10px">Effacer</button><button id="calZoom" hidden style="padding:10px" title="Molette ou pincement : zoom ; glisser : déplacer la vue">↺ Vue entière</button></div>
-        <button id="calGo" class="main" style="width:100%;padding:12px;margin-top:6px;visibility:hidden">▶ Valider le polygone et lancer la lecture</button>
+    <div class="vbar" role="toolbar" aria-label="Contrôles vidéo" style="margin:8px 0 6px">
+        <div class="row" style="gap:6px"><button id="recal" disabled style="flex:1 1 120px;padding:12px 10px" title="Image figée : cliquez les sommets du cerf-volant (pose précise : roulis et inclinaison avec leur sens)">Recalibrer</button><button id="calAuto" disabled style="flex:1 1 120px;padding:12px 10px" title="Laissez voler le cerf-volant : l’objet le plus rapide, de façon soutenue, est retenu après ~3 s et appris tout seul (taille, forme, couleur)">Calibrage auto</button><button id="pp" disabled style="padding:12px 14px">Pause</button><button id="rec" style="padding:12px 14px" title="Enregistre la vidéo et le son généré dans un fichier (téléchargé à l’arrêt)">● Enregistrer</button></div>
+        <div class="sl" style="grid-template-columns:44px 1fr 44px;margin-top:6px"><output id="tcur"
+        style="text-align:left">–</output><input type="range" id="seek" min="0" max="1000" value="0" disabled
+        aria-label="Position de lecture de la vidéo"><output id="tdur">–</output></div>
+        <span id="recmsg" style="display:block;color:var(--mute);font-size:.85rem;min-height:1em"></span>
       </div>
-    </div>
-    <div class="stage">
+      <div class="stage">
       <canvas id="c" width="640" height="400"></canvas>
       <div id="bgring" style="display:none;position:absolute;inset:0;border:4px solid transparent;border-radius:14px;pointer-events:none;z-index:2"></div>
       <div id="bgbadge" style="display:none;position:absolute;left:10px;top:10px;padding:3px 9px;border-radius:999px;font-size:.78rem;font-weight:600;color:#06231c;pointer-events:none;z-index:3"></div>
       <div id="msg">Choisissez une vidéo ou la caméra pour commencer.</div>
     </div>
-    <div class="vbar" role="toolbar" aria-label="Contrôles vidéo" style="margin:6px 0">
-      <div class="row" style="gap:6px"><button id="pp" disabled style="padding:12px 14px">Pause</button><button id="rec" style="padding:12px 14px" title="Enregistre la vidéo et le son généré dans un fichier (téléchargé à l’arrêt)">● Enregistrer</button></div>
-      <div class="sl" style="grid-template-columns:44px 1fr 44px;margin-top:6px"><output id="tcur"
-        style="text-align:left">–</output><input type="range" id="seek" min="0" max="1000" value="0" disabled
-        aria-label="Position de lecture de la vidéo"><output id="tdur">–</output></div>
-      <span id="recmsg" style="display:block;color:var(--mute);font-size:.85rem;min-height:1em"></span>
+    <div id="calbar" style="display:none;margin:8px 0">
+      <div class="row" style="gap:6px;flex-wrap:wrap"><button id="calUndo" style="flex:1 1 120px;padding:10px">↶ Retirer le dernier sommet</button><button id="calClr" style="padding:10px">Effacer</button><button id="calZoom" style="padding:10px" title="Molette ou pincement : zoom ; glisser : déplacer la vue">↺ Vue entière</button></div>
+      <p class="sub" id="calmsg" style="margin:4px 0;font-size:.85rem"></p>
+      <button id="calGo" class="main" style="width:100%;padding:12px" disabled>▶ Valider le polygone et lancer la lecture</button>
     </div>
 </details>
     <details class="sec" data-sec="mesures" open><summary><h2>Mesures</h2></summary>
@@ -427,8 +422,8 @@
     <div class="row"><button id="resetp">Réinitialiser les préférences</button><span
         style="align-self:center;color:var(--mute);font-size:.85rem">Les réglages sont mémorisés automatiquement sur cet
         appareil.</span></div>
-    <div class="row"><button id="pExp" title="Enregistre les réglages en cours dans un fichier, au nom indiqué ci-dessus : un fichier = un jeu.">Exporter dans un fichier</button><label class="btn" title="Applique le jeu du fichier et l’ajoute à la liste sous son nom (un jeu du même nom est remplacé).">Importer un fichier<input type="file" id="pImp" accept=".json,application/json"></label><span
-        style="align-self:center;color:var(--mute);font-size:.85rem">Un fichier contient un seul jeu : pour en partager un, chargez-le puis exportez-le.</span></div>
+    <div class="row"><button id="pExp">Exporter dans un fichier</button><label class="btn">Importer un fichier<input type="file" id="pImp" accept=".json,application/json"></label><span
+        style="align-self:center;color:var(--mute);font-size:.85rem">Pour conserver ou transférer vos réglages (la mémoire du navigateur est propre à chaque adresse de site).</span></div>
 </details>
 </section>
 </div>
@@ -529,7 +524,7 @@
     }
     // premier plan : pixel qui ne ressemble pas à au moins 2 des 20 échantillons du fond (au décalage de la caméra près, lumière globale corrigée)
     function fgCompute() {
-      const w = AN.w, h = AN.h, d = AN.d, g = AN.g, B = AN.B, V = AN.VS, fg = AN.fg, mv = AN.mv, R = thrEff(), sx = AN.sx, sy = AN.sy, ddx = sx - AN.psx, ddy = sy - AN.psy, ig = 1 / AN.gain;
+      const w = AN.w, h = AN.h, d = AN.d, g = AN.g, B = AN.B, V = AN.VS, fg = AN.fg, mv = AN.mv, R = +$("tfgt").value, sx = AN.sx, sy = AN.sy, ddx = sx - AN.psx, ddy = sy - AN.psy, ig = 1 / AN.gain;
       let sb = 0, sc = 0;
       for (let y = 0, i = 0; y < h; y++)for (let x = 0; x < w; x++, i++) {
         const px = x - ddx, py = y - ddy; mv[i] = px >= 0 && py >= 0 && px < w && py < h && (g[i] + 12 < AN.pl[py * w + px] || g[i] > AN.ph[py * w + px] + 12) ? 1 : 0; // changement d’une image à l’autre
@@ -568,22 +563,6 @@
     /* ---------- Modèle de couleur : intérieur du polygone contre reste de l’image ---------- */
     const CB = 300; // 10 × 10 chromaticités × 3 niveaux de luminosité
     const colBin = (r, g, b) => { const s = r + g + b + 1, M = Math.max(r, g, b); return (Math.min(9, (10 * r / s) | 0) * 10 + Math.min(9, (10 * g / s) | 0)) * 3 + (M < 70 ? 0 : M < 150 ? 1 : 2) };
-    function chromaW(W) { const C = new Float32Array(CB / 3); for (let k = 0; k < C.length; k++) C[k] = Math.max(W[3 * k], W[3 * k + 1], W[3 * k + 2]); return C } // teinte seule : la luminosité ne compte plus (ombre, reflet)
-    function colAdapt(c, now) { // pendant un suivi sûr : la couleur apprise suit lentement l’éclairage (pixels dans l’enveloppe du cerf-volant contre une couronne autour)
-      if (!REF.hk || now - (REF.adT || 0) < 300) return; REF.adT = now;
-      const P = blobPts(c); if (P.length < 15) return; const H = hullPts(P.map(p => [p[0], p[1]])); if (H.length < 3) return;
-      const w = AN.w, h = AN.h, d = AN.d, mx = .4 * (c.x1 - c.x0 + 1) + 3, my = .4 * (c.y1 - c.y0 + 1) + 3, hk = new Float32Array(CB), hb = new Float32Array(CB); let nk = 0, nb = 0, sw = 0;
-      const inH = (x, y) => { for (let i = 0, j = H.length - 1; i < H.length; j = i++) if ((H[i][0] - H[j][0]) * (y - H[j][1]) - (H[i][1] - H[j][1]) * (x - H[j][0]) < 0) return false; return true };
-      const sgn = polyArea(H) < 0; // sens du contour
-      for (let y = Math.max(0, Math.floor(c.y0 - my)); y <= Math.min(h - 1, Math.ceil(c.y1 + my)); y++) for (let x = Math.max(0, Math.floor(c.x0 - mx)); x <= Math.min(w - 1, Math.ceil(c.x1 + mx)); x++) {
-        const q = (y * w + x) * 4, b = colBin(d[q], d[q + 1], d[q + 2]), ins = sgn ? !inH2(x, y) : inH(x, y);
-        if (ins) { hk[b]++; nk++; sw += REF.W[b] } else { hb[b]++; nb++ }
-      }
-      function inH2(x, y) { for (let i = 0, j = H.length - 1; i < H.length; j = i++) if ((H[i][0] - H[j][0]) * (y - H[j][1]) - (H[i][1] - H[j][1]) * (x - H[j][0]) > 0) return false; return true }
-      if (nk < 15 || nb < 15 || sw / nk < REF.wm - .6) return; // ce qu’on voit ne ressemble plus assez au cerf-volant : on n’apprend rien (pas de dérive vers le décor)
-      const a = .06; for (let b = 0; b < CB; b++) { REF.hk[b] = (1 - a) * REF.hk[b] + a * hk[b] / nk; REF.hb[b] = (1 - a) * REF.hb[b] + a * hb[b] / nb; REF.W[b] = Math.max(-3, Math.min(3, Math.log((REF.hk[b] + 1e-3) / (REF.hb[b] + 1e-3)))) }
-      REF.WC = chromaW(REF.W); let m = 0; for (let b = 0; b < CB; b++) m += REF.hk[b] * REF.W[b]; REF.wm = m; // moyenne attendue du score de couleur sur le cerf-volant
-    }
     function colModel(inside) {
       const d = AN.d, N = AN.w * AN.h, hk = new Float32Array(CB), hb = new Float32Array(CB); let nk = 0, nb = 0;
       const add = (H, b, v) => { H[b] += v; const l = b % 3; if (l > 0) H[b - 1] += .4 * v; if (l < 2) H[b + 1] += .4 * v }; // tolérance aux changements de luminosité
@@ -593,7 +572,7 @@
       // couleur signature : teintes du cerf-volant rares dans le reste de l’image (ex. la tache verte), présentes sur au moins 1 % de sa surface
       const SIG = new Uint8Array(CB); let ns = 0; for (let b = 0; b < CB; b++) if (W[b] > 1.2 && hk[b] >= .01 * nk) SIG[b] = 1;
       for (let i = 0, q = 0; i < N; i++, q += 4) if (inside[i] && SIG[colBin(d[q], d[q + 1], d[q + 2])]) ns++;
-      return { W, mean: nk ? m / nk : 0, SIG, sigF: nk ? ns / nk : 0, hk: hk.map(v => v / Math.max(1, nk)), hb: hb.map(v => v / Math.max(1, nb)) };
+      return { W, mean: nk ? m / nk : 0, SIG, sigF: nk ? ns / nk : 0 };
     }
 
     /* ---------- Formes ---------- */
@@ -647,13 +626,9 @@
       for (const r of SR.R) { let a = 0, b = 0; for (const [u, v] of W.pts) a += inSG(r.g, u, v); for (const [u, v] of r.pts) b += inSG(g, u, v); const s = Math.min(a / W.pts.length, b / r.pts.length); if (s > best) best = s }
       return { m: best, r: W.asp / SR.asp };
     }
-    function hullFill(P) { const H = hullPts(P.map(p => [p[0], p[1]])); if (H.length < 3) return P; const sg = polyArea(H) < 0 ? -1 : 1, xs = H.map(p => p[0]), ys = H.map(p => p[1]), out = [];
-      for (let y = Math.floor(Math.min(...ys)); y <= Math.ceil(Math.max(...ys)); y++) for (let x = Math.floor(Math.min(...xs)); x <= Math.ceil(Math.max(...xs)); x++) { let ok = true; for (let i = 0, j = H.length - 1; i < H.length && ok; j = i++) if (sg * ((H[i][0] - H[j][0]) * (y - H[j][1]) - (H[i][1] - H[j][1]) * (x - H[j][0])) < -1e-9) ok = false; if (ok) out.push([x, y]) }
-      return out.length >= P.length ? out : P }
     function shapeTest(c) { // { m : recouvrement 0..1 (1 = même forme), r : allongement relatif à la référence } ; null si trop petit pour juger
       if (c.sh !== undefined) return c.sh;
       if (c.n < 15) return c.sh = null;
-      if (AN.cam) return c.sh = matchPts(hullFill(blobPts(c)), REF.shape); // mode couleur : forme jugée sur l’enveloppe (trous d’ombre et morceaux ignorés)
       return c.sh = matchPts(c.op || (c.op = openPts(blobPts(c))), REF.shape); // bâton et ficelles rabotés avant la comparaison
     }
     /* ---------- Kitana : forme connue d’avance (envergure 100, hauteur 70 ; sommet du haut à 40 au-dessus de la ligne des pointes d’ailes, pointe du bas à 30 en dessous) ---------- */
@@ -734,7 +709,7 @@
       const V = P.map(p => [p[0] - vc[0], p[1] - vc[1]]); // sommets autour de leur centre (« repère de la plaque »)
       let rxx = 0, rxy = 0, ryy = 0; V.forEach(v => { rxx += v[0] * v[0]; rxy += v[0] * v[1]; ryy += v[1] * v[1] });
       const det = rxx * ryy - rxy * rxy, col = colModel(inside);
-      REF = { K: P.length, n, sol: n / Math.max(1, polyArea(P)), i1: affI1(c), l1: (cxx + cyy) / 2 + q, l2: Math.max(1e-6, (cxx + cyy) / 2 - q), th: .5 * Math.atan2(2 * cxy, cxx - cyy), V, RR: [ryy / det, -rxy / det, -rxy / det, rxx / det], rad: Math.sqrt(n / Math.PI), W: col.W, wm: col.mean, hk: col.hk, hb: col.hb, WC: chromaW(col.W), SIG: col.SIG, sigF: col.sigF >= .02 ? col.sigF : 0, areaV: n * (CROP.w / w) ** 2 };
+      REF = { K: P.length, n, sol: n / Math.max(1, polyArea(P)), i1: affI1(c), l1: (cxx + cyy) / 2 + q, l2: Math.max(1e-6, (cxx + cyy) / 2 - q), th: .5 * Math.atan2(2 * cxy, cxx - cyy), V, RR: [ryy / det, -rxy / det, -rxy / det, rxx / det], rad: Math.sqrt(n / Math.PI), W: col.W, wm: col.mean, SIG: col.SIG, sigF: col.sigF >= .02 ? col.sigF : 0, areaV: n * (CROP.w / w) ** 2 };
       REF.sol = Math.min(1, REF.sol);
       { const P = []; for (let i = 0; i < N; i++) if (inside[i]) P.push([i % w, (i / w) | 0]); REF.shape = shapeRef(P) }
       return { cx, cy, vc };
@@ -749,8 +724,7 @@
     function blobs() {
       const w = AN.w, h = AN.h, N = w * h, fg = AN.fg, f2 = AN.f2, lab = AN.lab, stk = AN.stk, d = AN.d, W = REF.W, mv = AN.mv;
       // nettoyage : ouverture (érosion + dilatation en croix) seulement si le cerf-volant est assez gros pour y survivre
-      { let ni = 0; for (let y = 1; y < h - 1; y++) for (let x = 1, i = y * w + 1; x < w - 1; x++, i++) if (fg[i] && !fg[i - 1] && !fg[i + 1] && !fg[i - w] && !fg[i + w] && !fg[i - w - 1] && !fg[i - w + 1] && !fg[i + w - 1] && !fg[i + w + 1]) ni++; AN.iso = ni } // points isolés (bruit), comptés avant tout nettoyage
-      if (!AN.cam && (tr.nExp || 0) >= 70) { // (pas en mode couleur : elle rongerait un objet lointain)
+      if ((tr.nExp || 0) >= 70) {
         const t = AN.t1;
         for (let y = 0, i = 0; y < h; y++)for (let x = 0; x < w; x++, i++) t[i] = fg[i] && (x === 0 || fg[i - 1]) && (x === w - 1 || fg[i + 1]) && (y === 0 || fg[i - w]) && (y === h - 1 || fg[i + w]) ? 1 : 0;
         for (let y = 0, i = 0; y < h; y++)for (let x = 0; x < w; x++, i++) fg[i] = fg[i] && (t[i] || x > 0 && t[i - 1] || x < w - 1 && t[i + 1] || y > 0 && t[i - w] || y < h - 1 && t[i + w]) ? 1 : 0;
@@ -758,7 +732,7 @@
       // regroupement : morceaux séparés de moins de 2 px reliés (dilatation 3×3), puis étiquetage 8-connexe ; statistiques sur les pixels réels
       for (let y = 0, i = 0; y < h; y++)for (let x = 0; x < w; x++, i++) {
         let v = fg[i];
-        const gr = AN.cam ? 2 : 1; if (!v) for (let dy = -gr; dy <= gr && !v; dy++) { const yy = y + dy; if (yy < 0 || yy >= h) continue; for (let dx = -gr; dx <= gr; dx++) { const xx = x + dx; if (xx >= 0 && xx < w && fg[yy * w + xx]) { v = 1; break } } }
+        if (!v) for (let dy = -1; dy <= 1 && !v; dy++) { const yy = y + dy; if (yy < 0 || yy >= h) continue; for (let dx = -1; dx <= 1; dx++) { const xx = x + dx; if (xx >= 0 && xx < w && fg[yy * w + xx]) { v = 1; break } } }
         f2[i] = v;
       }
       lab.fill(0); const C = [];
@@ -777,7 +751,7 @@
       return C;
     }
     function clipBlob(c, X, Y, R) { // partie d’une grosse tache (fusion avec le pilote ou un autre objet) proche de la position prédite
-      const w = AN.w, lab = AN.lab, fg = AN.fg, d = AN.d, W = REF.W, R2 = R * R, useC = cwEff() > 0, o = { id: c.id, n: 0, sx: 0, sy: 0, mxx: 0, myy: 0, mxy: 0, x0: 1e9, x1: -1, y0: 1e9, y1: -1, cw: 0, mv: 0, sg: 0, clip: { X, Y, R2 } };
+      const w = AN.w, lab = AN.lab, fg = AN.fg, d = AN.d, W = REF.W, R2 = R * R, useC = +$("tcw").value > 0, o = { id: c.id, n: 0, sx: 0, sy: 0, mxx: 0, myy: 0, mxy: 0, x0: 1e9, x1: -1, y0: 1e9, y1: -1, cw: 0, mv: 0, sg: 0, clip: { X, Y, R2 } };
       for (let y = Math.max(c.y0, Math.floor(Y - R)); y <= Math.min(c.y1, Math.ceil(Y + R)); y++)for (let x = Math.max(c.x0, Math.floor(X - R)); x <= Math.min(c.x1, Math.ceil(X + R)); x++) {
         const i = y * w + x; if (lab[i] !== c.id || !fg[i] || (x - X) ** 2 + (y - Y) ** 2 > R2) continue;
         const wq = W[colBin(d[i * 4], d[i * 4 + 1], d[i * 4 + 2])]; if (useC && wq < -1) continue; // dans une fusion, les pixels nettement d’une autre couleur (bras, vêtement) sont écartés
@@ -785,26 +759,7 @@
       }
       if (!o.n) return null; o.cx = o.sx / o.n; o.cy = o.sy / o.n; o.edge = true; return o; // forme non fiable : traitée comme coupée
     }
-    let THA = 50, thT = 0, thN = 0; // seuil de changement automatique
-    const thrEff = () => S.tfgta === "0" ? +S.tfgt || 50 : THA;
-    function thrAuto(C, r, now) { // monte si une neige de petits points apparaît (bruit, compression, reflets) ; descend si le cerf-volant sûr se troue
-      const dt = thT ? Math.min(.5, (now - thT) / 1000) : 0; thT = now; if (!dt || AN.cam) return;
-      thN += (((AN.iso || 0) > 60 ? 1 : 0) - thN) * Math.min(1, dt / 3); // part des images bruitées (> 60 points isolés) sur ~3 s : le bruit du capteur est permanent, les bouffées (secousse, exposition) intermittentes
-      let fill = -1; if (r && !r.re && !r.c.clip && !tr.blur && r.c.n > 30) { const c = r.c, lab = AN.lab, fg = AN.fg, w = AN.w, P = []; for (let y = c.y0; y <= c.y1; y++) for (let x = c.x0; x <= c.x1; x++) { const i = y * w + x; if (lab[i] === c.id && fg[i]) P.push([x, y]) } fill = c.n / Math.max(1, Math.abs(polyArea(hullPts(P)))) }
-      let v = 0; if (thN > .8) v = (thN - .8) / .2; else if (fill >= 0 && fill < .75 && thN < .3) v = -Math.min(1, (.75 - fill) / .2);
-      else if (thN < .3 && THA > 50) v = -.4; // le bruit est retombé : retour vers la valeur de départ
-      THA = Math.min(100, Math.max(20, THA + v * 10 * dt));
-    }
-    let CWA = 25, cwT = 0; // poids de la couleur automatique (%)
-    const cwEff = () => S.tcwa === "0" ? +S.tcw || 0 : CWA;
-    function cwAuto(C, r, now) { // caméra fixe : 0–50 % selon ce que la couleur distingue vraiment (cerf-volant sûr vs autres objets) ; caméra en mouvement : ~85 %
-      const dt = cwT ? Math.min(.5, (now - cwT) / 1000) : 0; cwT = now; if (!dt) return; let tgt = null;
-      if (AN.cam) tgt = 85;
-      else if (r && !r.re && !r.c.clip && !tr.blur) { const c = r.c, mk = Math.min(c.cw / c.n, REF.wm); let mo = -1e9; for (const o of C) if (o !== c && o.n >= .3 * c.n) mo = Math.max(mo, Math.min(o.cw / o.n, REF.wm)); if (mo > -1e9) tgt = 50 * Math.min(1, Math.max(0, (mk - mo - .1) / .6)) } // écart de couleur moyen (unités du score) entre le cerf-volant et l’objet qui lui ressemble le plus
-      if (tgt !== null) CWA += (tgt - CWA) * Math.min(1, dt / (AN.cam ? .5 : 3));
-      else if (CWA > 50) CWA += (50 - CWA) * Math.min(1, dt / 2); // retour à la caméra fixe
-    }
-    const colFac = c => { const k = 1.6 * cwEff() / 100, m = c.cw / c.n; return Math.exp(k * (Math.min(m, REF.wm) - REF.wm) / 2) };
+    const colFac = c => { const k = 1.6 * (+$("tcw").value || 0) / 100, m = c.cw / c.n; return Math.exp(k * (Math.min(m, REF.wm) - REF.wm) / 2) };
 
     function candScore(c, ex) { // ressemblance (forme et tache signature exigées) ; 0 si refusé
       if (REF.prov) return 0; // calibrage auto en cours : rien à comparer
@@ -813,7 +768,6 @@
         if (!(REF.sigF > 0 && c.n >= .3 * nE && c.sg >= Math.max(3, .4 * REF.sigF * c.n))) return 0;
         return .5 * zoneFac(c);
       }
-      if (AN.camL && c.n < 15 && c.cw / c.n >= REF.wm - .3) return .5 * zoneFac(c); // caméra en main, objet lointain : trop petit pour la forme, la couleur et la continuité décident
       if (!shapeOK(c) || !sigOK(c)) return 0;
       const t = shapeTest(c), fS = Math.pow(Math.min(c.n, nE) / Math.max(c.n, nE), .5);
       const fE = ex ? .5 + .5 * Math.exp(-((Math.hypot(c.cx - ex.x, c.cy - ex.y) / (.3 * Math.hypot(AN.w, AN.h))) ** 2) / 2) : 1;
@@ -872,13 +826,13 @@
       // admissible à la naissance : entré par un bord, apparu près du point de disparition, ou n’importe où après un saut dans la vidéo
       // perdu en plein champ : le cerf-volant a continué sur sa lancée ; zone admissible = autour de sa position extrapolée, élargie à sa vitesse habituelle × temps écoulé
       const e0 = tr.exit || { x: tr.px, y: tr.py }, ts = Math.min(since, 4), ex = { x: e0.x + (e0.vx || 0) * Math.min(ts, .5), y: e0.y + (e0.vy || 0) * Math.min(ts, .5) }, R0 = 3 * rad + 8 + ts * Math.max(.05 * diagA(), tr.vRef || 0);
-      sortStep(C, now, c => tr.free || (lost && AN.camL) || (lost && ((c.edge && Math.hypot(c.cx - e0.x, c.cy - e0.y) < .45 * diagA()) || Math.hypot(c.cx - ex.x, c.cy - ex.y) < R0)), lost && !tr.free ? ex : null); // pendant le suivi, aucun nouvel objet n’est admissible // entrée par un bord : seulement du côté où il est sorti
+      sortStep(C, now, c => tr.free || (lost && ((c.edge && Math.hypot(c.cx - e0.x, c.cy - e0.y) < .45 * diagA()) || Math.hypot(c.cx - ex.x, c.cy - ex.y) < R0)), lost && !tr.free ? ex : null); // pendant le suivi, aucun nouvel objet n’est admissible // entrée par un bord : seulement du côté où il est sorti
       const T = tr.tracks, vmin = vMinA(), K = T.find(t => t.id === tr.kid);
       if (tr.kid && !K) { tr.kid = null; return null } // trace du cerf-volant supprimée (non revue depuis 0,6 s) : perdu
-      const best = () => { let b = null, bs = 0; for (const t of T) { if (t === K || !t.ok || !t.c || t.c.edge || t.good < 3 || (!AN.camL && (t.pk || 0) < vmin) || now - t.born < 250) continue; const s = t.s * (AN.camL ? 1 : Math.min(1, t.pk / Math.max(1, tr.vRef || vmin))) * (t.c ? colFac(t.c) : 1); if (s > bs) { bs = s; b = t } } return b ? { t: b, s: bs } : null };
+      const best = () => { let b = null, bs = 0; for (const t of T) { if (t === K || !t.ok || !t.c || t.c.edge || t.good < 3 || (t.pk || 0) < vmin || now - t.born < 250) continue; const s = t.s * Math.min(1, t.pk / Math.max(1, tr.vRef || vmin)) * (t.c ? colFac(t.c) : 1); if (s > bs) { bs = s; b = t } } return b ? { t: b, s: bs } : null };
       if (K) {
         // le cerf-volant n’avance plus depuis 1 s (accroché au décor) : relâché, ou remplacé par une trace rapide de forme conforme
-        K.slow = !AN.camL && K.spd < .5 * vmin ? (K.slow || now) : 0; // caméra en main : la vitesse dans l’image ne dit rien (la caméra suit le cerf-volant)
+        K.slow = K.spd < .5 * vmin ? (K.slow || now) : 0;
         if (K.slow && now - K.slow > 1000) {
           const b = best(); tr.kid = null;
           if (b) { tr.kid = b.t.id; tr.ver = null; tr.pvx = tr.pvy = 0; dlog("suivi repris par une trace rapide de forme conforme"); return { c: b.t.c, s: b.s, re: true } }
@@ -1018,38 +972,27 @@
       fgCompute();
       { // caméra qui bouge (téléphone en main) ou image très différente du fond : le premier plan vient alors de la couleur du cerf-volant
         let nf = 0; const fg = AN.fg; for (let i = 0; i < fg.length; i++) nf += fg[i];
-        AN.cam = nf > .25 * fg.length; if (AN.cam) AN.camT = now; AN.camL = now - (AN.camT || -1e9) < 2000; // camL : caméra en main (encore dans les 2 dernières secondes)
+        AN.cam = nf > .25 * fg.length;
         if (AN.cam) {
-          const d = AN.d, WC = REF.WC || chromaW(REF.W), S = REF.SIG, sigOn = REF.sigF > 0, w = AN.w, h = AN.h, t = AN.t1 || (AN.t1 = new Uint8Array(fg.length));
-          for (let i = 0, q = 0; i < fg.length; i++, q += 4) { const r0 = d[q], g0 = d[q + 1], b0 = d[q + 2], b = colBin(r0, g0, b0), M = Math.max(r0, g0, b0); t[i] = M < 25 ? 0 : WC[(b / 3) | 0] > 1 || (sigOn && S[b]) ? 2 : WC[(b / 3) | 0] > .2 ? 1 : 0; fg[i] = t[i] === 2 ? 1 : 0 }
-          for (let pass = 0; pass < 2; pass++) for (let y = 1; y < h - 1; y++) for (let x = 1, i = y * w + 1; x < w - 1; x++, i++) if (!fg[i] && t[i] === 1 && (fg[i - 1] || fg[i + 1] || fg[i - w] || fg[i + w])) fg[i] = 1; // teintes voisines (ombre, reflet) gardées si elles touchent la couleur reconnue
+          const d = AN.d, W = REF.W, S = REF.SIG, sigOn = REF.sigF > 0; for (let i = 0, q = 0; i < fg.length; i++, q += 4) { const b = colBin(d[q], d[q + 1], d[q + 2]); fg[i] = W[b] > 1.2 || (sigOn && S[b]) ? 1 : 0 }
           AN.bad = (AN.bad || 0) + 1; if (AN.bad > 45) { const ex = new Uint8Array(fg.length); if (tr.found) { const R = 1.8 * Math.sqrt(tr.nExp / Math.PI) + 4; for (let i = 0; i < ex.length; i++) { const x = i % AN.w, y = (i / AN.w) | 0; if ((x - tr.px) ** 2 + (y - tr.py) ** 2 <= R * R) ex[i] = 1 } } bgSnapshot(ex); AN.bad = 0; dlog("caméra déplacée : fond réappris") }
         } else AN.bad = 0;
       }
-      const C = blobs(), r = REF.prov ? autoStep(C, now) : pickKite(C, now); tr.blobs = C; if (!REF.prov) { cwAuto(C, r, now); thrAuto(C, r, now) }
+      const C = blobs(), r = REF.prov ? autoStep(C, now) : pickKite(C, now); tr.blobs = C;
       const w = AN.w, h = AN.h;
       AN.inK.fill(0);
       if (r) {
         const c = r.c, dS = Math.max(.004, (now - tr.lastSeen) / 1000);
         if (!r.re && tr.lastSeen && dS < .4) { tr.pvx += ((c.cx - tr.px) / dS - tr.pvx) * .5; tr.pvy += ((c.cy - tr.py) / dS - tr.pvy) * .5; const m = Math.hypot(tr.pvx, tr.pvy), mm = 15 * Math.sqrt(tr.nExp); if (m > mm) { tr.pvx *= mm / m; tr.pvy *= mm / m } } // au plus 15 tailles par seconde
-        tr.px = c.cx; tr.py = c.cy; if (!c.clip) tr.nPrev = c.n; if (!c.edge && !c.clip) tr.nExp += (c.n - tr.nExp) * (c.n > tr.nExp || !r.re ? .05 : .02); // suivi continu : la taille attendue suit aussi vite un éloignement qu’un rapprochement
+        tr.px = c.cx; tr.py = c.cy; if (!c.clip) tr.nPrev = c.n; if (!c.edge && !c.clip) tr.nExp += (c.n - tr.nExp) * (c.n > tr.nExp ? .05 : .02);
         tr.sel = c; tr.sc = r.s; tr.lastSeen = now; tr.found = true; tr.exit = null; tr.why = "";
-        tr.blur = blurry(c, tr.pvx, tr.pvy); if (!tr.blur) pose(c, now);
-        if (AN.camL && !r.re && !c.clip && !c.edge && !tr.blur && r.s >= 1) colAdapt(c, now); // caméra en main seulement (en caméra fixe, le mouvement suffit et l’adaptation brouillerait un cerf-volant peu coloré) // image floue : on garde la pose précédente
+        tr.blur = blurry(c, tr.pvx, tr.pvy); if (!tr.blur) pose(c, now); // image floue : on garde la pose précédente
         // protection du fond : un disque autour du cerf-volant n’est jamais appris
         const R = 1.6 * Math.sqrt(Math.max(c.n, tr.nExp) / Math.PI) + 4; for (let y = Math.max(0, Math.floor(c.cy - R)); y <= Math.min(h - 1, Math.ceil(c.cy + R)); y++)for (let x = Math.max(0, Math.floor(c.cx - R)); x <= Math.min(w - 1, Math.ceil(c.cx + R)); x++) if ((x - c.cx) ** 2 + (y - c.cy) ** 2 <= R * R) AN.inK[y * w + x] = 1;
         // sorties
-        // sorties : filtre « 1 € » — lisse fort à l'arrêt (tremblement d'un pixel), presque plus en mouvement ; compté en temps, pas en images
-        const nx = c.cx / w, ny = c.cy / h, L = +$("lis").value / 1000, dt = tr.ft ? (now - tr.ft) / 1000 : 0; tr.ft = now;
-        const al = fc => 1 / (1 + 1 / (2 * Math.PI * fc * dt));
-        if (r.re || !(dt > 0) || dt > .25 || Math.hypot(nx - tr.x, ny - tr.y) > .3) { tr.x = nx; tr.y = ny; tr.lag = 0 } // retour ou saut : on repart de la mesure
-        else {
-          const fv = 2 + 10 * Math.hypot(tr.vx, tr.vy), av = al(fv); // vitesse : coupure 2 Hz à l'arrêt, plus haute quand ça va vite
-          tr.vx += ((nx - tr.rx) / dt - tr.vx) * av; tr.vy += ((ny - tr.ry) / dt - tr.vy) * av; tr.lagv = 1000 / (2 * Math.PI * fv);
-          if (L <= 0) { tr.x = nx; tr.y = ny; tr.lag = 0 }
-          else { const fp = 1 / (2 * Math.PI * L) + 50 * Math.hypot(tr.vx, tr.vy), ap = al(fp); tr.x += (nx - tr.x) * ap; tr.y += (ny - tr.y) * ap; tr.lag = 1000 / (2 * Math.PI * fp) }
-        }
-        tr.spd = Math.hypot(tr.vx, tr.vy);
+        const nx = c.cx / w, ny = c.cy / h, dx = nx - tr.x, dy = ny - tr.y, a0 = 1 / (+$("lis").value / 3 + 1), a = Math.min(.9, a0 * (1 + 3 * Math.min(1, tr.spd / .8)));
+        if (r.re || Math.hypot(dx, dy) > .3) { tr.x = nx; tr.y = ny } else { tr.x += dx * a; tr.y += dy * a }
+        tr.spd += (Math.hypot(dx, dy) * 60 - tr.spd) * .08; tr.vx += (dx * 60 - tr.vx) * .08; tr.vy += (dy * 60 - tr.vy) * .08;
         tr.rx = nx; tr.ry = ny; trail.push([tr.x, tr.y]); if (trail.length > 40) trail.shift();
       } else {
         const since = (now - tr.lastSeen) / 1000;
@@ -1059,7 +1002,7 @@
           trail.length = 0; dlog(tr.exit.edge ? "sortie du champ" : "cerf-volant perdu en plein champ");
         }
         if (since < .6) { const R = 1.6 * Math.sqrt(tr.nExp / Math.PI) + 6, X = tr.px, Y = tr.py; for (let y = Math.max(0, Math.floor(Y - R)); y <= Math.min(h - 1, Math.ceil(Y + R)); y++)for (let x = Math.max(0, Math.floor(X - R)); x <= Math.min(w - 1, Math.ceil(X + R)); x++) if ((x - X) ** 2 + (y - Y) ** 2 <= R * R) AN.inK[y * w + x] = 1 }
-        tr.sel = null; tr.spd *= .95; tr.vx *= .95; tr.vy *= .95; tr.rot *= .9; tr.ft = 0;
+        tr.sel = null; tr.spd *= .95; tr.vx *= .95; tr.vy *= .95; tr.rot *= .9;
       }
       if (!AN.cam) bgLearn();
       grayRange();
@@ -1077,7 +1020,7 @@
           if (!REF) { postMessage({ type: "result", tr: { found: false }, trail: [], ref: null }); return }
           const t0 = NOW; trackStep(NOW, data);
           const c = tr.sel, cb = tr.candBlob, out = { type: "result",
-            tr: { found: tr.found, x: tr.x, y: tr.y, rx: tr.rx, ry: tr.ry, auto: !!tr.autoS, cw: Math.round(cwEff()), th: Math.round(thrEff()), spd: tr.spd, vx: tr.vx, vy: tr.vy, lag: tr.lag || 0, lagv: tr.lagv || 0, s: tr.s, size: tr.size, dm: tr.dm, ang: tr.ang, rot: tr.rot, tilt: tr.tilt, pitch: tr.pitch, yaw: tr.yaw, roll: tr.roll, blur: tr.blur, mode: tr.mode, back: tr.back, sc: tr.sc, why: tr.why, px: tr.px, py: tr.py,
+            tr: { found: tr.found, x: tr.x, y: tr.y, rx: tr.rx, ry: tr.ry, spd: tr.spd, vx: tr.vx, vy: tr.vy, s: tr.s, size: tr.size, dm: tr.dm, ang: tr.ang, rot: tr.rot, tilt: tr.tilt, pitch: tr.pitch, yaw: tr.yaw, roll: tr.roll, blur: tr.blur, mode: tr.mode, back: tr.back, sc: tr.sc, why: tr.why, px: tr.px, py: tr.py,
               sel: c ? { x0: c.x0, x1: c.x1, y0: c.y0, y1: c.y1, cx: c.cx, cy: c.cy, n: c.n } : null, ver: tr.ver, ax: tr.ax, cand: tr.cand, candBlob: cb ? { x0: cb.x0, x1: cb.x1, y0: cb.y0, y1: cb.y1 } : null, exit: tr.exit ? { x: tr.exit.x, y: tr.exit.y } : null, nb: (tr.blobs || []).length },
             trail: trail.slice(), ref: refInfo(), an: { w: AN.w, h: AN.h, gain: AN.gain, sx: AN.sx, sy: AN.sy, ready: AN.ready, cam: !!AN.cam } };
           const tf = []; if (m.fgOn) { out.fg = AN.fg.slice(); tf.push(out.fg.buffer) }
@@ -1151,8 +1094,8 @@
       fz.width = cv.width; fz.height = cv.height;
       if (vid.srcObject) { fzc.drawImage(vid, 0, 0, cv.width, cv.height); fzOk = true }
       vid.pause(); $("pp").textContent = "Lecture"; try { vid.currentTime = .01 } catch (e) { } if (!vid.srcObject && !isFinite(vid.duration)) fixDuration();
-      startAudio(); ref = null; REF = null; wcall({ type: "unref" }); tr.found = false; waitingTap = false; autoPh = 0; calExit(); $("recal").disabled = false; $("calAuto").disabled = false; $("pp").disabled = false;
-      say((vid.srcObject ? "Cadrez de façon que le cerf-volant soit bien visible" : "Calez la vidéo (lecture ou curseur) de façon que le cerf-volant soit bien visible") + ", puis choisissez « Calibrage manuel » ou « Calibrage auto »." + presetNote); presetNote = "";
+      startAudio(); ref = null; REF = null; wcall({ type: "unref" }); tr.found = false; waitingTap = true; calEnter(); $("recal").disabled = false; $("calAuto").disabled = false; $("pp").disabled = false;
+      say("Image figée : cliquez les sommets du cerf-volant, fermez le polygone, puis validez pour lancer le suivi." + " Vous pouvez d’abord lire ou faire défiler la vidéo (sans suivi) pour choisir la bonne image." + presetNote); presetNote = "";
     }
     vid.addEventListener("loadeddata", onReady);
     function fixDuration() { // durée Infinity (webm enregistré en direct) : aller à la fin force le navigateur à la calculer, ce qui active le curseur ; on revient ensuite au début
@@ -1307,7 +1250,7 @@
       if (vid.srcObject) vid.srcObject.getTracks().forEach(t => t.stop());
       vid.removeAttribute("src"); vid.srcObject = makeTestStream(); vid.play().catch(() => { });
     });
-    $("recal").addEventListener("click", () => { autoPh = 0; vid.pause(); ref = null; REF = null; wcall({ type: "unref" }); tr.found = false; waitingTap = true; calEnter(); trail.length = 0; updateSound(); say("Image figée : cliquez les sommets du cerf-volant (de préférence vu de face), fermez le polygone, puis validez. Lecture et curseur restent utilisables, sans suivi, jusqu’à la validation.") });
+    $("recal").addEventListener("click", () => { vid.pause(); ref = null; REF = null; wcall({ type: "unref" }); tr.found = false; waitingTap = true; calEnter(); trail.length = 0; updateSound(); say("Image figée : cliquez les sommets du cerf-volant (de préférence vu de face), fermez le polygone, puis validez. Lecture et curseur restent utilisables, sans suivi, jusqu’à la validation.") });
 
     /* ================= Suivi v2 : le mouvement d’abord, la forme et la couleur en arbitres =================
        1) fond appris automatiquement (caméra fixe ou presque : petit tremblement compensé, variations de lumière compensées)
@@ -1319,16 +1262,13 @@
     const CAL = { on: false, pts: [], closed: false, t: -1, drag: -1, moved: false, hover: -1 };
     const calMsg = t => { $("calmsg").innerHTML = t };
     function calEnter() {
-      zReset(); CAL.on = true; CAL.pts = []; CAL.closed = false; CAL.t = -1; CAL.drag = -1; $("calbar").style.display = "block"; calMark("recal"); calInfo(); // bouton du calibrage en cours en vert léger ; « Calibrage auto » reste proposé
+      zReset(); CAL.on = true; CAL.pts = []; CAL.closed = false; CAL.t = -1; CAL.drag = -1; $("calbar").style.display = "block"; calInfo();
     }
-    function calExit() { CAL.on = false; CAL.drag = -1; zReset(); $("calbar").style.display = "none"; if (!autoPh) calMark(null) }
-    let autoPh = 0; // calibrage auto : 1 lancé, 2 observation en cours (signalée par le fil de calcul)
-    function calMark(id) { ["recal", "calAuto"].forEach(k => $(k).classList.toggle("calon", k === id)) }
+    function calExit() { CAL.on = false; CAL.drag = -1; zReset(); $("calbar").style.display = "none" }
     function calInfo() {
       const n = CAL.pts.length;
-      const go = $("calGo"), show = CAL.closed; // « Valider » n’apparaît qu’une fois le polygone fermé (sa place est réservée : l’image ne bouge pas sous le doigt), et la page défile pour le montrer
-      if (show !== (go.style.visibility !== "hidden")) { go.style.visibility = show ? "" : "hidden"; if (show) requestAnimationFrame(() => go.scrollIntoView({ block: "nearest", behavior: "smooth" })) }
-      calMsg(!n ? "Touchez les sommets du cerf-volant dans l’ordre du contour, puis le premier pour fermer. Zoom : pincement ou molette."
+      $("calGo").disabled = !CAL.closed;
+      calMsg(!n ? "Cliquez les sommets du cerf-volant un par un, dans l’ordre du contour, puis le premier point pour fermer. Molette ou pincement : zoom ; glisser : déplacer la vue."
         : !CAL.closed ? n + " sommet" + (n > 1 ? "s" : "") + (n >= 3 ? " · cliquez sur le premier point (cerclé) pour fermer" : "")
           : "Polygone fermé (" + n + " sommets). Faites glisser un sommet pour l’ajuster, puis validez.");
     }
@@ -1336,8 +1276,7 @@
     /* zoom du calibrage : molette (ou pincement) centré sur le pointeur, glisser pour déplacer, « Vue entière » pour revenir */
     const Z = { s: 1, tx: 0, ty: 0 }, PTR = new Map();
     function zClamp() { Z.s = Math.min(16, Math.max(1, Z.s)); Z.tx = Math.min(0, Math.max(cv.width * (1 - Z.s), Z.tx)); Z.ty = Math.min(0, Math.max(cv.height * (1 - Z.s), Z.ty)) }
-    function zReset() { Z.s = 1; Z.tx = Z.ty = 0; zUI() }
-    function zUI() { const b = $("calZoom"); if (b) b.hidden = Z.s <= 1.001 } // « Vue entière » seulement quand l’image est zoomée
+    function zReset() { Z.s = 1; Z.tx = Z.ty = 0 }
     function cvPix(e) { // position du pointeur en pixels du canevas (avant zoom) et nombre de pixels du canevas par pixel écran
       const r = cv.getBoundingClientRect(), sc = Math.min(r.width / cv.width, r.height / cv.height), ox = (r.width - cv.width * sc) / 2, oy = (r.height - cv.height * sc) / 2;
       return { X: (e.clientX - r.left - ox) / sc, Y: (e.clientY - r.top - oy) / sc, k: 1 / sc };
@@ -1350,7 +1289,7 @@
       for (let i = 0; i < CAL.pts.length; i++) { const q = CAL.pts[i]; if (Math.hypot((q[0] - p.x) / p.kx, (q[1] - p.y) / p.ky) <= R) return i }
       return -1;
     }
-    function zoomAt(X, Y, f) { const s0 = Z.s; Z.s *= f; zClamp(); const g = Z.s / s0; Z.tx = X - (X - Z.tx) * g; Z.ty = Y - (Y - Z.ty) * g; zClamp(); zUI() }
+    function zoomAt(X, Y, f) { const s0 = Z.s; Z.s *= f; zClamp(); const g = Z.s / s0; Z.tx = X - (X - Z.tx) * g; Z.ty = Y - (Y - Z.ty) * g; zClamp() }
     cv.addEventListener("wheel", e => { if (!CAL.on) return; e.preventDefault(); const c = cvPix(e); zoomAt(c.X, c.Y, Math.exp(-Math.max(-200, Math.min(200, e.deltaY)) * .002)) }, { passive: false });
     cv.addEventListener("pointerdown", e => {
       if (!mask || !waitingTap) return;
@@ -1397,9 +1336,9 @@
       if (!vid.srcObject && CAL.t >= 0 && Math.abs(vid.currentTime - CAL.t) > 1e-3) { try { vid.currentTime = CAL.t } catch (e) { } }
       const src = calSrc(); detectCrop(src); AV.dim = anDims(); const d = grab(src);
       const r = await wreq({ type: "calib", Pn: CAL.pts.map(q => q.slice()), data: d }, [d]); const ok = r.ok; if (ok) { REF = r.ref; ref = true }
-      if (!ok) { calMsg("Polygone trop petit pour l’analyse : augmentez la résolution d’analyse, ou calibrez sur une image où le cerf-volant est plus grand."); return }
+      if (!ok) { calMsg("Polygone trop petit pour l’analyse : agrandissez-le (zoom de la vidéo) ou augmentez la résolution d’analyse."); return }
       waitingTap = false; calExit(); startAudio();
-      const full = await bgFromVideo(); wcall({ type: "resume", free: !!vid.srcObject }); // flux en direct : la scène a continué pendant le calibrage, le cerf-volant peut être n’importe où à la reprise
+      $("calGo").disabled = true; const full = await bgFromVideo(); wcall({ type: "resume", free: !!vid.srcObject }); // flux en direct : la scène a continué pendant le calibrage, le cerf-volant peut être n’importe où à la reprise
       vid.play().catch(() => { });
       say("Cerf-volant mémorisé (" + REF.K + " sommets)" + (full ? ", fond appris sur toute la vidéo" : "") + ". Le suivi est actif.");
     });
@@ -1431,7 +1370,7 @@
     function anDims() { const R0 = +$("tres").value || 480, k = Math.min(1, Math.sqrt(R0 * R0 * 9 / 16 / (CROP.w * CROP.h))); return { w: Math.max(16, Math.round(CROP.w * k)), h: Math.max(16, Math.round(CROP.h * k)) } } // budget de pixels : celui d’une image 16/9 de la largeur choisie, appliqué à l’image utile
     const GR = document.createElement("canvas"), GX = GR.getContext("2d", { willReadFrequently: true });
     function grab(src) { const { w, h } = AV.dim; if (GR.width !== w || GR.height !== h) { GR.width = w; GR.height = h } GX.drawImage(src, CROP.x, CROP.y, CROP.w, CROP.h, 0, 0, w, h); return GX.getImageData(0, 0, w, h).data.buffer }
-    const SET_IDS = ["tres", "tfgt", "tfgta", "tcw", "tcwa", "tstab", "lis", "fov", "kw", "kh", "tshape"];
+    const SET_IDS = ["tres", "tfgt", "tcw", "tstab", "lis", "fov", "kw", "kh", "tshape"];
     const ctxMsg = () => ({ set: Object.fromEntries(SET_IDS.map(id => [id, $(id).value])), now: performance.now(), cvW: cv.width, cvH: cv.height, crop: { ...CROP }, w: AV.dim.w, h: AV.dim.h });
     const TW = (() => { // fil de calcul ; si la page n’a pas le droit d’en créer (aperçu intégré, certains navigateurs), le même code tourne dans la page
       const src = $("trackWorker").textContent;
@@ -1449,16 +1388,16 @@
       if (m.type === "say") say(m.t); else if (m.type === "log") dlog(m.t);
       else if (m.type === "reply") { const f = pend.get(m.rid); pend.delete(m.rid); if (f) f(m) }
       else if (m.type === "result") onResult(m);
-      else if (m.type === "needRecal") { REF = null; ref = null; tr.found = false; say("Résolution d’analyse modifiée : recalibrez (manuel ou auto).") }
+      else if (m.type === "needRecal") { REF = null; ref = null; tr.found = false; say("Résolution d’analyse modifiée : touchez « Recalibrer ».") }
     };
     TW.onerror = e => { AV.busy = false; say("Erreur du fil de calcul : " + (e.message || e)); try { dlog("erreur worker : " + e.message) } catch (x) { } };
     function onResult(m) {
       AV.busy = false; AV.res = m; if (m.fg) AV.fg = m.fg;
-      Object.assign(tr, m.tr); if ($("tcwa").value !== "0" && tr.cw !== undefined) $("tcwo").textContent = tr.cw; if ($("tfgta").value !== "0" && tr.th !== undefined) $("tfgo").textContent = tr.th; if (autoPh === 1 && tr.auto) autoPh = 2; else if (autoPh === 2 && !tr.auto) { autoPh = 0; calMark(null) } trail.length = 0; for (const q of m.trail || []) trail.push(q);
+      Object.assign(tr, m.tr); trail.length = 0; for (const q of m.trail || []) trail.push(q);
       if (m.ref !== undefined) REF = m.ref;
       if (!REF) return;
       if (REF.prov) { if (tr.why) say(tr.why.charAt(0).toUpperCase() + tr.why.slice(1) + "…") }
-      else if (!tr.found) say("Cerf-volant perdu de vue" + (tr.why ? " — " + tr.why : "") + ". Recalibrez si besoin.");
+      else if (!tr.found) say("Cerf-volant perdu de vue" + (tr.why ? " — " + tr.why : "") + ". Touchez « Recalibrer » si besoin.");
       else if (msg.textContent.startsWith("Cerf-volant perdu")) say("Suivi actif.");
       tr.ms = (tr.ms || 0) + (performance.now() - AV.t0 - (tr.ms || 0)) * .1;
       updateSound();
@@ -1481,20 +1420,24 @@
     }
     async function autoStart() {
       if (!mask) return;
-      calExit(); waitingTap = false; autoPh = 1; calMark("calAuto");
+      calExit(); waitingTap = false;
       const src = calSrc(); detectCrop(src); AV.dim = anDims(); const d = grab(src);
       const r = await wreq({ type: "autoInit", data: d }, [d]); REF = r.ref; ref = null;
       trail.length = 0; startAudio();
       $("calAuto").disabled = true;
       const full = await bgFromVideo(); if (!full) { const d2 = grab(calSrc()); await wreq({ type: "bgSnap", data: d2 }, [d2]) }
       vid.play().catch(() => { });
-      if (vid.srcObject) for (let k = 3; k >= 1; k--) { say("Calibrage auto dans " + k + "… mettez le cerf-volant en mouvement devant la caméra."); await new Promise(r => setTimeout(r, 1000)) } // compte à rebours : le temps de se mettre en place
+      for (let k = 3; k >= 1; k--) { say("Calibrage auto dans " + k + "… mettez le cerf-volant en mouvement devant la caméra."); await new Promise(r => setTimeout(r, 1000)) } // compte à rebours : le temps de se mettre en place
       $("calAuto").disabled = false;
       wcall({ type: "autoGo" });
-      say(vid.srcObject ? "Calibrage auto : faites voler le cerf-volant ~3 s…" : "Calibrage auto : observation de la vidéo (~3 s)…");
+      say("Calibrage auto : faites voler le cerf-volant ~3 s…");
     }
     $("calAuto").addEventListener("click", autoStart);
-
+    $("tbgsnap").addEventListener("click", () => { // fond réappris (toute la vidéo, ou l’image courante en direct), sauf autour du cerf-volant suivi
+      if (!REF) { say("Calibrez d’abord le cerf-volant."); return }
+      if (!vid.srcObject) { const was = !vid.paused; vid.pause(); bgFromVideo().then(ok => { say(ok ? "Fond réappris sur toute la vidéo." : "Vidéo trop courte ou durée inconnue : fond non réappris."); wcall({ type: "lost" }); if (was) vid.play().catch(() => { }) }); return }
+      const d = grab(calSrc()); wcall({ type: "bgSnapK", data: d }, [d]); say("Fond réappris sur l’image courante.");
+    });
 
     /* ---------- Dessin ---------- */
     let ovc2 = null, ovx2 = null, ovi2 = null;
@@ -1557,7 +1500,7 @@ document.addEventListener("visibilitychange", () => { if (document.visibilitySta
 /* ---------- Mesures ---------- */
 const SRC = [["none", "Aucune"], ["x", "Position X"], ["y", "Position Y"], ["s", "Proximité (distance)"], ["spd", "Vitesse"], ["vx", "Direction horizontale"], ["vy", "Direction verticale"], ["ang", "Angle (rotation)"], ["rot", "Vitesse de rotation"], ["dm", "Distance en mètres"], ["spin", "Intensité de rotation"], ["tilt", "Inclinaison"], ["pitch", "Tangage (ampleur)"], ["yaw", "Lacet (ampleur)"]];
 const cl = v => Math.min(1, Math.max(0, v));
-function srcVal(k) { return k === "x" ? tr.x : k === "y" ? tr.y : k === "s" ? tr.s : k === "spd" ? cl(tr.spd / .5) : k === "vx" ? cl(.5 + tr.vx) : k === "vy" ? cl(.5 + tr.vy) : k === "ang" ? ((tr.ang / (2 * Math.PI)) % 1 + 1) % 1 : k === "rot" ? cl(.5 + tr.rot / 8) : k === "dm" ? cl((tr.dm - 1) / 11) : k === "spin" ? cl(Math.abs(tr.rot) / 10) : k === "tilt" ? cl((tr.tilt || 0) / 1.5708) : k === "pitch" ? cl((tr.pitch || 0) / 1.5708) : k === "yaw" ? cl((tr.yaw || 0) / 1.5708) : .5 }
+function srcVal(k) { return k === "x" ? tr.x : k === "y" ? tr.y : k === "s" ? tr.s : k === "spd" ? cl(tr.spd / .8) : k === "vx" ? cl(.5 + tr.vx / 1.6) : k === "vy" ? cl(.5 + tr.vy / 1.6) : k === "ang" ? ((tr.ang / (2 * Math.PI)) % 1 + 1) % 1 : k === "rot" ? cl(.5 + tr.rot / 8) : k === "dm" ? cl((tr.dm - 1) / 11) : k === "spin" ? cl(Math.abs(tr.rot) / 10) : k === "tilt" ? cl((tr.tilt || 0) / 1.5708) : k === "pitch" ? cl((tr.pitch || 0) / 1.5708) : k === "yaw" ? cl((tr.yaw || 0) / 1.5708) : .5 }
 $("meas").innerHTML = SRC.slice(1).map(([k, l]) => `<div class="bar">${l}<i id="m_${k}"></i></div>`).join("");
 
 /* ---------- Correspondances mesure → paramètre ---------- */
@@ -2256,7 +2199,7 @@ mapRows([["reverb", "Réverbération (commune)", "s", 1, .5, 1]], $("mx"));
 /* ---------- Commandes générales ---------- */
 ["pointerdown", "touchend", "click", "keydown"].forEach(ev => document.addEventListener(ev, () => { if (ac && ac.state !== "running") ac.resume() }, { passive: true }));
 $("snd").addEventListener("click", () => { startAudio(); muted = !muted; $("snd").textContent = "Son : " + (muted ? "coupé" : "activé"); setVol(); if (muted) INS.forEach(midiPanic) });
-$("lis").addEventListener("input", e => $("liso").textContent = e.target.value + " ms");
+$("lis").addEventListener("input", e => $("liso").textContent = e.target.value);
 ["qbpm", "qamt", "qswg"].forEach(id => $(id).addEventListener("input", () => { $(id + "o").textContent = $(id).value; QT0 = -1 }));
 $("qsub").addEventListener("change", () => { QT0 = -1 });
 
@@ -2297,30 +2240,26 @@ $("qsub").addEventListener("change", () => { QT0 = -1 });
       const o = readP(); delete o[n]; writeP(o); refreshPresets(); say("Préférences « " + n + " » supprimées.");
     });
     refreshPresets();
-    const snapNow = () => ({ ui: Object.fromEntries(PREF_IDS.map(i => [i, $(i).value])), map: JSON.parse(JSON.stringify(MAP)) });
-    $("pExp").addEventListener("click", () => { // un fichier = un jeu : les réglages en cours, sous le nom donné
+    $("pExp").addEventListener("click", () => {
       try {
-        const name = $("pname").value.trim() || $("presets").value || "reglages";
-        const data = { app: "cerf-volant-sonore", version: 2, name, ...snapNow() };
+        const data = { app: "cerf-volant-sonore", version: 1, prefs: JSON.parse(localStorage.getItem(PREF_KEY) || "null"), presets: readP() };
         const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 1)], { type: "application/json" }));
-        a.download = name.replace(/[\\/:*?"<>|]+/g, "_") + ".json"; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-        say("Jeu « " + name + " » exporté (" + a.download + ").");
+        a.download = "cerf-volant-preferences.json"; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+        say("Préférences exportées (cerf-volant-preferences.json).");
       } catch (e) { say("Exportation impossible : " + (e && e.message || e)) }
     });
-    $("pImp").addEventListener("change", async e => { // applique le jeu et l’ajoute à la liste sous son nom (remplace un jeu du même nom)
+    $("pImp").addEventListener("change", async e => {
       const f = e.target.files[0]; e.target.value = ""; if (!f) return;
       try {
-        const d = JSON.parse(await f.text()); if (!d || d.app !== "cerf-volant-sonore") throw new Error("ce fichier n’est pas un jeu de réglages du cerf-volant sonore");
-        const o = readP(); let bad = 0, name;
-        if (d.version >= 2) { name = (d.name || f.name.replace(/\.json$/i, "")).trim() || "importé"; bad = applySnap(d); o[name] = snapNow() }
-        else { if (d.prefs) bad = applySnap(d.prefs); if (d.presets) Object.assign(o, d.presets); name = "" } // ancien fichier à plusieurs jeux
-        savePrefs(); writeP(o); refreshPresets(name); if (name) $("pname").value = name;
-        say((name ? "Jeu « " + name + " » importé et appliqué" : "Ancien fichier importé : réglages appliqués, " + Object.keys(d.presets || {}).length + " jeu(x) ajouté(s) à la liste") + (bad ? " (" + bad + " valeur(s) périmée(s) ignorée(s))." : "."));
+        const d = JSON.parse(await f.text()); if (!d || d.app !== "cerf-volant-sonore") throw new Error("ce fichier n’est pas une exportation de préférences");
+        const bad = d.prefs ? applySnap(d.prefs) : 0; if (d.prefs) savePrefs();
+        if (d.presets) writeP({ ...readP(), ...d.presets }); refreshPresets();
+        say("Préférences importées" + (bad ? " (" + bad + " valeur(s) périmée(s) ignorée(s))." : "."));
       } catch (err) { say("Import impossible : " + (err && err.message || err)) }
     });
 
     /* ---------- Préférences mémorisées ---------- */
-    const PREF_KEY = "cerf-volant-prefs-v4", PREF_OLD = "cerf-volant-prefs-v3", PREF_IDS = ["ninst", "qsub", "qbpm", "qamt", "qswg", "lis", "seed", "kw", "kh", "fov", "tonic", "scale", "hon", "hprog", "hsrc", "hmod", "hdur", "hcoh", "tfgt", "tfgta", "tcw", "tcwa", "tshape", "tmvv", "tstab", "tres", "tdz", "tdm", "tdn", "tdp", "tdl", "tdb", "tdk", ...INS_PREF];
+    const PREF_KEY = "cerf-volant-prefs-v4", PREF_OLD = "cerf-volant-prefs-v3", PREF_IDS = ["ninst", "qsub", "qbpm", "qamt", "qswg", "lis", "seed", "kw", "kh", "fov", "tonic", "scale", "hon", "hprog", "hsrc", "hmod", "hdur", "hcoh", "tfgt", "tcw", "tshape", "tmvv", "tstab", "tres", "tdz", "tdm", "tdn", "tdp", "tdl", "tdb", "tdk", ...INS_PREF];
     let prefT = null, DEF = null; // DEF : valeurs d’usine de cette version, relevées avant de recharger quoi que ce soit
     const MAPF = { src: v => SRC.some(([k]) => k === v) ? v : null, inv: v => typeof v === "boolean" ? v : null, base: v => typeof v === "number" && v >= 0 && v <= 1 ? v : null, amt: v => typeof v === "number" && v >= 0 && v <= 2 ? v : null };
     function okVal(el, v) { // valeur rechargée acceptable pour ce réglage, sinon null
@@ -2352,10 +2291,7 @@ $("qsub").addEventListener("change", () => { QT0 = -1 });
       for (const k in MAP) { const d = DEF.map[k] || {}, o = {}; for (const f in MAPF) if (MAP[k][f] !== d[f]) o[f] = MAP[k][f]; if (Object.keys(o).length) map[k] = o }
       try { localStorage.setItem(PREF_KEY, JSON.stringify({ ui, map })) } catch (e) { }
     }
-    // réglages de son d’usine (choisis par Pierre le 2 décembre 2026) : instruments, rythme, harmonie, correspondances ; le suivi garde ses propres valeurs
-    const SOUND_DEF = {"ui":{"ninst":"1,2,3","qsub":"4","qbpm":"110","qamt":"100","qswg":"36","seed":"1","tonic":"2","scale":"min","hon":"1","hprog":"6","hsrc":"time","hmod":"2","hdur":"8","hcoh":"safe","i1_snd":"sf2","i1_mode":"melody","i1_auto":"rand","i1_modes":"chord,arp,melody,pad","i1_dur":"20","i1_src":"spd","i1_th":"35","i1_mlo":"pad","i1_mhi":"arp","i1_rlo":"57","i1_rhi":"93","i1_vol":"70","i1_pan":"0","i1_rea":"66","i1_q":"grid","i1_sila":"73","i1_midiCh":"1","i1_midiProg":"73","i1_root":"C4","i1_sfkey":"0:73","i2_snd":"sf2","i2_mode":"arp","i2_auto":"rand","i2_modes":"chord,arp,melody,pad","i2_dur":"20","i2_src":"spd","i2_th":"35","i2_mlo":"pad","i2_mhi":"arp","i2_rlo":"48","i2_rhi":"72","i2_vol":"70","i2_pan":"0","i2_rea":"79","i2_q":"grid","i2_sila":"88","i2_midiCh":"2","i2_midiProg":"11","i2_root":"C4","i2_sfkey":"0:11","i3_snd":"sf2","i3_mode":"chord","i3_auto":"rand","i3_modes":"chord,arp,melody,pad","i3_dur":"20","i3_src":"spd","i3_th":"35","i3_mlo":"pad","i3_mhi":"arp","i3_rlo":"33","i3_rhi":"48","i3_vol":"60","i3_pan":"0","i3_rea":"50","i3_q":"grid","i3_sila":"83","i3_midiCh":"3","i3_midiProg":"48","i3_root":"C4","i3_sfkey":"0:99","i4_snd":"marimba","i4_mode":"note","i4_auto":"rand","i4_modes":"chord,arp,melody,pad","i4_dur":"20","i4_src":"spd","i4_th":"35","i4_mlo":"pad","i4_mhi":"arp","i4_rlo":"60","i4_rhi":"84","i4_vol":"60","i4_pan":"0","i4_rea":"50","i4_q":"grid","i4_sila":"30","i4_midiCh":"4","i4_midiProg":"12","i4_root":"C4","i4_sfkey":"0:12","i5_snd":"harpe","i5_mode":"arp","i5_auto":"rand","i5_modes":"chord,arp,melody,pad","i5_dur":"20","i5_src":"spd","i5_th":"35","i5_mlo":"pad","i5_mhi":"arp","i5_rlo":"45","i5_rhi":"69","i5_vol":"60","i5_pan":"0","i5_rea":"50","i5_q":"grid","i5_sila":"30","i5_midiCh":"5","i5_midiProg":"46","i5_root":"C4","i5_sfkey":"0:46","i6_snd":"musicbox","i6_mode":"note","i6_auto":"rand","i6_modes":"chord,arp,melody,pad","i6_dur":"20","i6_src":"spd","i6_th":"35","i6_mlo":"pad","i6_mhi":"arp","i6_rlo":"72","i6_rhi":"96","i6_vol":"50","i6_pan":"0","i6_rea":"50","i6_q":"grid","i6_sila":"30","i6_midiCh":"6","i6_midiProg":"10","i6_root":"C4","i6_sfkey":"0:10"},"map":{"i1_pitch":{"src":"y","inv":true,"base":0.5,"amt":1},"i1_rate":{"src":"spd","inv":false,"base":0.22,"amt":1},"i1_len":{"src":"s","inv":false,"base":0.86,"amt":1},"i1_vol":{"src":"spd","inv":true,"base":0.6,"amt":1.78},"i1_pan":{"src":"none","inv":false,"base":0.5,"amt":1.9},"i1_bright":{"src":"ang","inv":true,"base":0.5,"amt":1},"i1_var":{"src":"none","inv":false,"base":0.3,"amt":1},"i1_vel":{"src":"none","inv":false,"base":0.5,"amt":1},"i1_att":{"src":"none","inv":false,"base":0.5,"amt":1},"i1_rel":{"src":"none","inv":false,"base":0.5,"amt":1.66},"i1_vib":{"src":"none","inv":false,"base":0,"amt":1},"i1_sil":{"src":"none","inv":false,"base":0,"amt":1},"i2_pitch":{"src":"y","inv":false,"base":0.5,"amt":1},"i2_rate":{"src":"spd","inv":false,"base":0.23,"amt":1},"i2_len":{"src":"none","inv":false,"base":0.5,"amt":1},"i2_vol":{"src":"none","inv":false,"base":0.7,"amt":1},"i2_pan":{"src":"x","inv":false,"base":0.5,"amt":1},"i2_bright":{"src":"none","inv":false,"base":0.85,"amt":1},"i2_var":{"src":"none","inv":false,"base":0.5,"amt":1},"i2_vel":{"src":"none","inv":false,"base":0.5,"amt":1},"i2_att":{"src":"none","inv":false,"base":0.5,"amt":1},"i2_rel":{"src":"none","inv":false,"base":0.5,"amt":1},"i2_vib":{"src":"none","inv":false,"base":0,"amt":1},"i2_sil":{"src":"none","inv":false,"base":0,"amt":1},"i3_pitch":{"src":"y","inv":true,"base":0.5,"amt":1},"i3_rate":{"src":"spin","inv":false,"base":0.5,"amt":1},"i3_len":{"src":"none","inv":false,"base":0.5,"amt":1},"i3_vol":{"src":"none","inv":false,"base":0.6,"amt":1},"i3_pan":{"src":"none","inv":false,"base":0.5,"amt":1},"i3_bright":{"src":"none","inv":false,"base":0.6,"amt":1},"i3_var":{"src":"none","inv":false,"base":0.2,"amt":1},"i3_vel":{"src":"none","inv":false,"base":0.5,"amt":1},"i3_att":{"src":"none","inv":false,"base":0.5,"amt":1},"i3_rel":{"src":"none","inv":false,"base":0.5,"amt":1},"i3_vib":{"src":"none","inv":false,"base":0,"amt":1},"i3_sil":{"src":"none","inv":false,"base":0,"amt":1},"i4_pitch":{"src":"x","inv":false,"base":0.5,"amt":1},"i4_rate":{"src":"spd","inv":false,"base":0.5,"amt":1},"i4_len":{"src":"none","inv":false,"base":0.5,"amt":1},"i4_vol":{"src":"none","inv":false,"base":0.7,"amt":1},"i4_pan":{"src":"x","inv":true,"base":0.5,"amt":1},"i4_bright":{"src":"none","inv":false,"base":0.85,"amt":1},"i4_var":{"src":"none","inv":false,"base":0.5,"amt":1},"i4_vel":{"src":"none","inv":false,"base":0.5,"amt":1},"i4_att":{"src":"none","inv":false,"base":0.5,"amt":1},"i4_rel":{"src":"none","inv":false,"base":0.5,"amt":1},"i4_vib":{"src":"none","inv":false,"base":0,"amt":1},"i4_sil":{"src":"none","inv":false,"base":0,"amt":1},"i5_pitch":{"src":"y","inv":true,"base":0.5,"amt":1},"i5_rate":{"src":"spd","inv":false,"base":0.5,"amt":1},"i5_len":{"src":"none","inv":false,"base":0.5,"amt":1},"i5_vol":{"src":"none","inv":false,"base":0.7,"amt":1},"i5_pan":{"src":"x","inv":false,"base":0.5,"amt":1},"i5_bright":{"src":"none","inv":false,"base":0.85,"amt":1},"i5_var":{"src":"none","inv":false,"base":0.5,"amt":1},"i5_vel":{"src":"none","inv":false,"base":0.5,"amt":1},"i5_att":{"src":"none","inv":false,"base":0.5,"amt":1},"i5_rel":{"src":"none","inv":false,"base":0.5,"amt":1},"i5_vib":{"src":"none","inv":false,"base":0,"amt":1},"i5_sil":{"src":"none","inv":false,"base":0,"amt":1},"i6_pitch":{"src":"x","inv":false,"base":0.5,"amt":1},"i6_rate":{"src":"spd","inv":false,"base":0.4,"amt":1},"i6_len":{"src":"none","inv":false,"base":0.5,"amt":1},"i6_vol":{"src":"y","inv":true,"base":0.6,"amt":0.5},"i6_pan":{"src":"none","inv":false,"base":0.5,"amt":1},"i6_bright":{"src":"y","inv":true,"base":0.5,"amt":1},"i6_var":{"src":"none","inv":false,"base":0.3,"amt":1},"i6_vel":{"src":"none","inv":false,"base":0.5,"amt":1},"i6_att":{"src":"none","inv":false,"base":0.5,"amt":1},"i6_rel":{"src":"none","inv":false,"base":0.5,"amt":1},"i6_vib":{"src":"none","inv":false,"base":0,"amt":1},"i6_sil":{"src":"none","inv":false,"base":0,"amt":1},"reverb":{"src":"s","inv":true,"base":0.5,"amt":1}}};
     function loadPrefs() {
-      const badDef = applySnap(SOUND_DEF); if (badDef) console.warn("réglages de son d’usine : " + badDef + " valeur(s) refusée(s)");
       DEF = { ui: Object.fromEntries(PREF_IDS.map(i => [i, $(i).value])), map: JSON.parse(JSON.stringify(MAP)) };
       let p = null, old = false;
       try { p = JSON.parse(localStorage.getItem(PREF_KEY) || "null"); if (!p) { p = JSON.parse(localStorage.getItem(PREF_OLD) || "null"); old = !!p } } catch (e) { p = null }
@@ -2393,21 +2329,19 @@ $("qsub").addEventListener("change", () => { QT0 = -1 });
       const el = $("lat"); if (!ac || !tr.found) { el.textContent = "Latence estimée : – (démarre quand le cerf-volant est suivi et le son actif)"; return }
       let img = lp;
       if (vid.srcObject && !vid.srcObject._test) { const t = vid.srcObject.getVideoTracks()[0], fps = (t && t.getSettings().frameRate) || 30; img = 1.5 * 1000 / fps }
-      const proc = tr.ms || 0, lis = tr.lag || 0, trig = 20, out = ((ac.baseLatency || 0) + (ac.outputLatency || 0)) * 1000, tot = img + proc + lis + trig + out, r = Math.round;
-      el.textContent = "Latence estimée ≈ " + r(tot) + " ms (image " + r(img) + " · traitement " + r(proc) + " · lissage " + r(lis) + " (vitesse " + r(tr.lagv || 0) + ")" + " · déclenchement " + trig + " · audio " + (out ? r(out) : "?") + "). Hors cadence des notes" + (out ? "" : " et latence de sortie non mesurable ici") + " ; un casque Bluetooth ajoute souvent 100 à 200 ms.";
+      const proc = tr.ms || 0, lis = +$("lis").value / 3 * lp, trig = 20, out = ((ac.baseLatency || 0) + (ac.outputLatency || 0)) * 1000, tot = img + proc + lis + trig + out, r = Math.round;
+      el.textContent = "Latence estimée ≈ " + r(tot) + " ms (image " + r(img) + " · traitement " + r(proc) + " · lissage " + r(lis) + " · déclenchement " + trig + " · audio " + (out ? r(out) : "?") + "). Hors cadence des notes" + (out ? "" : " et latence de sortie non mesurable ici") + " ; un casque Bluetooth ajoute souvent 100 à 200 ms.";
     }, 500);
   
 /* ---------- Info-bulles des options de reconnaissance (survol sur ordinateur, toucher sur téléphone) ---------- */
 const TIPS = {
   tfgt: "Rayon de ressemblance au fond (somme des écarts R+V+B). Un pixel est « fond » s’il ressemble, à ce rayon près, à au moins 2 des 20 échantillons gardés pour lui (méthode ViBe). Plus haut : moins de parasites (reflets, tremblement), mais un cerf-volant proche de la couleur du fond se morcelle. Activez « Afficher le premier plan » pour régler.",
-  tfgta: "Auto : le seuil s’ajuste tout seul (20 à 100) — il monte quand une neige de petits points parasites apparaît (bruit de la caméra, compression, reflets), il descend quand le cerf-volant suivi se troue (peu de contraste avec le fond). Fixe : la valeur du curseur.",
-  tcwa: "Auto : le poids s’ajuste tout seul — en caméra fixe, de 0 à 50 % selon que la couleur distingue vraiment le cerf-volant des autres objets en mouvement ; caméra au poing (fond qui bouge), vers 85 %, la couleur prenant le relais du mouvement. Fixe : la valeur du curseur.",
   tcw: "Part de la couleur dans le choix du cerf-volant parmi les objets en mouvement. La couleur est un bonus, jamais un filtre : un pixel qui n’a pas la couleur du cerf-volant reste candidat. 0 % : seuls le mouvement, la position et la forme comptent (cerf-volant gris, contre-jour).",
   tshape: "Kitana : la forme exacte du cerf-volant (envergure 100, hauteur 70, toutes échelles) est connue d’avance. Le calibrage auto cherche l’objet en mouvement qui lui ressemble ; avec des sommets cliqués, cliquez ses 4 coins dans n’importe quel ordre. Le roulis et l’inclinaison sont alors mesurés par rapport au Kitana vu de face, et non par rapport à sa position au calibrage. « Quelconque » : la forme est apprise au calibrage, pour tout autre cerf-volant.",
   tmvv: "Superpose en cyan le premier plan (ce qui diffère du fond appris). C’est là que le cerf-volant est cherché.",
   tstab: "Compense un petit tremblement global de l’image (± 3 pixels d’analyse), par exemple une vidéo de téléphone tenue sur un support souple. À désactiver si la caméra est parfaitement fixe.",
-  lis: "Retard maximal du lissage, quand le cerf-volant est presque immobile : il gomme le tremblement d’un pixel. En mouvement, le lissage s’efface de lui-même et le retard tombe à quelques millisecondes. 0 = aucun lissage.",
   tres: "Largeur de l’image analysée. Plus haut : cerf-volant lointain mieux résolu (coins et inclinaison plus fiables), mais calcul plus lent. Changer cette valeur demande de recalibrer.",
+  tbgsnap: "Réapprend le fond sur l’image affichée, sauf autour du cerf-volant suivi. Utile si la caméra a bougé. Le fond s’entretient sinon tout seul : ce qui reste immobile ~1,5 s y entre.",
   tdz: "Vidéo de test : zones fixes de couleur proche du cerf-volant dans le décor (rectangles, disques, triangles).",
   tdm: "Vidéo de test : second triangle rouge mobile qui croise parfois le cerf-volant.",
   tdn: "Vidéo de test : bruit de couleur ajouté à chaque image.",
@@ -2461,7 +2395,7 @@ function imuApply() {
   if (!IMU.live) { tr.found = false; $("imu").textContent = "Capteur : signal perdu"; updateSound(); return }
   tr.found = true; tr.lastSeen = now;
   tr.x = cl(.5 + IMU.r / Math.PI); tr.y = cl(.5 - IMU.p / Math.PI);      // inclinaison gauche-droite / avant-arrière
-  tr.spd = IMU.dyn; tr.vx = IMU.gy / 192; tr.vy = IMU.gx / 192;      // énergie du mouvement, vitesses angulaires
+  tr.spd = IMU.dyn * 1.6; tr.vx = IMU.gy / 120; tr.vy = IMU.gx / 120;      // énergie du mouvement, vitesses angulaires
   tr.rot = IMU.rot; tr.ang = ((IMU.y % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI); tr.s = .5; tr.dm = 5;
   $("imu").textContent = "Capteur : " + (IMU.sim ? "test" : IMU.hz + " Hz");
   updateSound();
@@ -2508,6 +2442,15 @@ document.querySelectorAll("details.sec").forEach(d => {
 });
 /* ---------- Enregistrement : vidéo + son généré (MediaRecorder) ---------- */
 let recDest = null, recM = null, recChunks = [], recTimer = 0;
+const REC_WEBM = ["video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm"],
+  REC_MP4 = ["video/mp4;codecs=avc1.42E01E,mp4a.40.2", "video/mp4;codecs=avc1,mp4a.40.2", "video/mp4;codecs=avc1,opus", "video/mp4"];
+function recMime(mp4) { const l = mp4 ? [...REC_MP4, ...REC_WEBM] : [...REC_WEBM, ...REC_MP4]; return l.find(t => MediaRecorder.isTypeSupported(t)) || "" }
+(function () { // case MP4 : désactivée si le navigateur ne sait pas enregistrer en MP4 (ex. Firefox) ; choix mémorisé
+  const cb = $("recmp4"), ok = typeof MediaRecorder !== "undefined" && REC_MP4.some(t => MediaRecorder.isTypeSupported(t));
+  if (!ok) { cb.disabled = true; $("recmp4l").title = "MP4 non disponible dans ce navigateur : l’enregistrement reste en WebM."; return }
+  try { cb.checked = localStorage.getItem("kite_recmp4") === "1" } catch (e) { }
+  cb.addEventListener("change", () => { try { localStorage.setItem("kite_recmp4", cb.checked ? "1" : "0") } catch (e) { } });
+})();
 function recFinish(type) {
   const blob = new Blob(recChunks, { type: type || "video/webm" }), ext = /mp4/.test(blob.type) ? "mp4" : "webm", a = document.createElement("a");
   a.href = URL.createObjectURL(blob); a.download = "cerf-volant_" + new Date().toISOString().replace(/[:T]/g, "-").slice(0, 19) + "." + ext;
@@ -2523,7 +2466,7 @@ $("rec").addEventListener("click", () => {
   const vt = vs ? vs.getVideoTracks() : [];
   if (!vt.length) { msg.textContent = "Aucune vidéo à enregistrer : choisissez d’abord une source."; return }
   const tracks = [...vt]; if (mode !== "silent" && recDest) tracks.push(...recDest.stream.getAudioTracks());
-  const mt = ["video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm", "video/mp4"].find(t => MediaRecorder.isTypeSupported(t)) || "";
+  const mt = recMime($("recmp4").checked);
   try { recM = new MediaRecorder(new MediaStream(tracks), mt ? { mimeType: mt, videoBitsPerSecond: 3e6 } : undefined) } catch (e) { msg.textContent = "Enregistrement impossible : " + e.message; recM = null; return }
   recChunks = []; recM.ondataavailable = e => { if (e.data && e.data.size) recChunks.push(e.data) };
   const t0 = Date.now(), m = recM;
@@ -2534,10 +2477,8 @@ $("rec").addEventListener("click", () => {
   $("rec").textContent = "■ Arrêter 0:00";
 });
 $("tfgt").addEventListener("input", () => $("tfgo").textContent = $("tfgt").value);
-$("tfgta").addEventListener("change", () => { const a = $("tfgta").value !== "0"; $("tfgt").disabled = a; if (!a) $("tfgo").textContent = $("tfgt").value });
 $("tcw").addEventListener("input", () => $("tcwo").textContent = $("tcw").value);
-$("tcwa").addEventListener("change", () => { const a = $("tcwa").value !== "0"; $("tcw").disabled = a; if (!a) $("tcwo").textContent = $("tcw").value });
-$("tres").addEventListener("change", () => { if (REF) { REF = null; ref = null; wcall({ type: "unref" }); tr.found = false; if (mask) { vid.pause(); waitingTap = false; calExit(); say("Résolution d’analyse modifiée : recalibrez (manuel ou auto).") } } });
+$("tres").addEventListener("change", () => { if (REF) { REF = null; ref = null; wcall({ type: "unref" }); tr.found = false; if (mask) { vid.pause(); waitingTap = true; calEnter(); say("Résolution d’analyse modifiée : recliquez les sommets du cerf-volant.") } } });
 function musicReady() { return true }
 try { startAudio() } catch (e) { diagErr(e, "init audio") }
 </script>
