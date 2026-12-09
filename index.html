@@ -4,7 +4,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Cerf-volant sonore v5.10</title>
+  <title>Cerf-volant sonore v5.11</title>
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap"
     rel="stylesheet">
   <style>
@@ -294,7 +294,7 @@
 
 <body>
   <main>
-    <h1>Cerf-volant sonore <small style="font-size:.5em;font-weight:400;opacity:.6">v5.10</small></h1>
+    <h1>Cerf-volant sonore <small style="font-size:.5em;font-weight:400;opacity:.6">v5.11</small></h1>
     <p class="sub">Choisissez une source, cliquez les sommets du cerf-volant pour l’identifier, puis écoutez-le jouer.</p>
 
     <div class="layout">
@@ -1655,7 +1655,7 @@ const GM = [["Pianos", "Acoustic Grand Piano|Bright Acoustic Piano|Electric Gran
     ["Bruitages", "Guitar Fret Noise|Breath Noise|Seashore|Bird Tweet|Telephone Ring|Helicopter|Applause|Gunshot"]];
 const INS = [1, 2, 3, 4, 5, 6].map(n => ({ n, on: false, p: "i" + n + "_", acc: 0, cur: "note", next: 0, hi: false, since: 0, prev0: "", txt: "", shown: "", arp: -1, pat: 0, deg: 0, vol: null, filt: null, wasMidi: false }));
 const EL = (I, k) => $(I.p + k);
-const INS_PREF = INS.flatMap(I => ["snd", "mode", "auto", "modes", "dur", "src", "th", "mlo", "mhi", "rlo", "rhi", "vol", "pan", "rea", "q", "sila", "midiCh", "midiProg", "root", "sfkey"].map(k => I.p + k));
+const INS_PREF = INS.flatMap(I => ["snd", "mode", "auto", "modes", "dur", "src", "th", "mlo", "mhi", "rlo", "rhi", "vol", "pan", "rea", "q", "sila", "midiCh", "midiProg", "root", "sfkey", "perc"].map(k => I.p + k));
 
 /* ---------- Interface : un onglet par instrument ---------- */
 const noteOpts = Array.from({ length: 97 }, (_, i) => `<option value="${12 + i}">${nn(12 + i)}</option>`).join("");
@@ -1676,6 +1676,11 @@ function panelHTML(n) {
       <div class="mh"><label style="flex:1 1 100%">Preset <select id="${p}sfp" style="flex:1" aria-label="Preset SoundFont"></select></label></div>
       <input type="hidden" id="${p}sfkey" value="">
       <p class="sub" id="${p}sfst" style="margin:6px 0 0;font-size:.8rem"></p>
+    </div>
+    <div id="${p}percbox" style="display:none;margin-top:8px">
+      <div class="mh"><b style="flex:1 1 100%;font-weight:400;font-size:.85rem" title="Kit de batterie (banque 128 ou canal MIDI 10) : l’instrument frappe les pièces cochées. La hauteur (interaction « Hauteur ») choisit la pièce, de la plus grave à la plus aiguë ; débit, silences, volume et calage sur la grille fonctionnent comme d’habitude. Gamme, accords et modes de jeu sont ignorés.">Percussions — pièces jouées</b></div>
+      <div class="mh" id="${p}perck" style="gap:4px 12px;font-size:.85rem"></div>
+      <input type="hidden" id="${p}perc" value="64,63,61,60,54,82,81">
     </div>
     <div class="mh" style="margin-top:8px"><b style="flex:1 1 120px;font-weight:400;color:var(--mute);font-size:.85rem">Échantillons</b><label class="btn">Charger<input type="file" id="${p}file" accept="audio/*" multiple></label><label>note <input id="${p}root" value="C4" style="width:3.4em;${inl}"></label><button id="${p}x">Retirer</button></div>
   </div>
@@ -1841,9 +1846,14 @@ function insMode(I, now) {
   return I.cur;
 }
 const MUL = { note: 1, chord: 1, arp: .3, melody: .55, pad: 1.4 };
+/* ---------- Percussions : kit de batterie (banque 128 d’une SoundFont, ou canal MIDI 10) — chaque note est une pièce ---------- */
+const DRUMS = [[36, "Grosse caisse"], [41, "Tom basse"], [45, "Tom médium"], [48, "Tom aigu"], [64, "Conga grave"], [63, "Conga ouverte"], [62, "Conga étouffée"], [61, "Bongo grave"], [60, "Bongo aigu"], [66, "Timbale grave"], [65, "Timbale aiguë"], [38, "Caisse claire"], [37, "Rimshot"], [39, "Clap"], [56, "Cloche"], [77, "Wood-block grave"], [76, "Wood-block aigu"], [75, "Claves"], [54, "Tambourin"], [42, "Charley fermé"], [44, "Charley pédale"], [46, "Charley ouvert"], [82, "Shaker"], [70, "Maracas"], [69, "Cabasa"], [53, "Cloche de ride"], [51, "Ride"], [49, "Crash"], [52, "Cymbale chinoise"], [80, "Triangle étouffé"], [81, "Triangle"]]; // rangées de la plus grave à la plus aiguë
+const isPerc = I => (EL(I, "snd").value === "sf2" && /^128:/.test(EL(I, "sfkey").value)) || (EL(I, "snd").value === "midi" && +EL(I, "midiCh").value === 10);
+const percList = I => { const S = new Set(EL(I, "perc").value.split(",").map(Number)); return DRUMS.filter(([m]) => S.has(m)).map(([m]) => m) };
+function percUI(I) { const on = isPerc(I); EL(I, "percbox").style.display = on ? "" : "none"; const S = new Set(EL(I, "perc").value.split(",").map(Number)); EL(I, "perck").querySelectorAll("input").forEach(c => c.checked = S.has(+c.value)) }
 function insTick(I, now, dt) {
   if (!I.filt || !I.on || !musicReady()) return;
-  const k = s => N(I.p + s), mode = insMode(I, now), txt = EL(I, "mode").value === "auto" ? "Mode actuel : " + I3MN[mode] + I.txt : "";
+  const perc = isPerc(I), k = s => N(I.p + s), mode = perc ? "note" : insMode(I, now), txt = perc ? "Percussions : " + percList(I).length + " pièce(s)" : EL(I, "mode").value === "auto" ? "Mode actuel : " + I3MN[mode] + I.txt : "";
   if (txt !== I.shown) { I.shown = txt; EL(I, "st").textContent = txt }
   const lpf = LOOP.src ? +$("lpplace").value / 100 : 0, ms = Math.max(90, (3200 - 2900 * k("rate")) * MUL[mode]) * (1 + 2 * lpf); I.msCur = ms; // boucle de fond : notes plus espacées
   if (mode !== I.prev0) { I.prev0 = mode; I.acc = ms; I.arp = -1 }
@@ -1858,6 +1868,11 @@ function insTick(I, now, dt) {
   try { insPlay(I, mode, ms, k) } finally { QT = 0 }
 }
 function insPlay(I, mode, ms, k) {
+  if (isPerc(I)) { // une frappe : la hauteur choisit la pièce, la variation la fait parfois glisser vers une voisine
+    const P = percList(I); if (!P.length) return; let i = Math.min(P.length - 1, Math.floor(k("pitch") * P.length)); const vr = k("var"), r = Math.random();
+    if (r < vr * .6) i = Math.max(0, Math.min(P.length - 1, i + (r < vr * .3 ? -1 : 1)));
+    play(I, P[i], .15 + 1.1 * k("vol"), Math.max(-1, Math.min(1, +EL(I, "pan").value / 100 + (k("pan") - .5) * 2)), .5); return;
+  }
   const rlo = +EL(I, "rlo").value, rhi = +EL(I, "rhi").value, chordish = HA.on && HA.mode !== "scale" && (mode === "chord" || mode === "pad" || mode === "arp" || mode === "note");
   let list = noteList(rlo, rhi), isLad = false;
   if (chordish) { const lad = ladder(rlo, rhi); if (lad.length >= 3) { list = lad; isLad = true } } // sur l’échelle des notes de l’accord : 1 pas = 1 note de l’accord
@@ -2357,13 +2372,16 @@ INS.forEach(I => {
   EL(I, "rea").addEventListener("input", () => EL(I, "reao").textContent = EL(I, "rea").value);
   EL(I, "snd").addEventListener("change", () => {
     const m = EL(I, "snd").value === "midi"; EL(I, "midibox").style.display = m ? "" : "none"; EL(I, "sfbox").style.display = EL(I, "snd").value === "sf2" ? "" : "none"; tabLabel(I); if (EL(I, "snd").value === "sf2" && SF && !I.sfZ) sfSelect(I);
-    if (m) initMidi(); else if (I.wasMidi) midiPanic(I); I.wasMidi = m;
+    if (m) initMidi(); else if (I.wasMidi) midiPanic(I); I.wasMidi = m; percUI(I);
   });
-  ["midiProg", "midiOut"].forEach(id => EL(I, id).addEventListener("change", () => midiProgram(I))); EL(I, "midiCh").addEventListener("change", () => { midiPanic(I); midiProgram(I) });
+  EL(I, "perck").innerHTML = DRUMS.map(([m, n]) => `<label style="gap:4px"><input type="checkbox" value="${m}">${n}</label>`).join("");
+  EL(I, "perck").addEventListener("change", () => { EL(I, "perc").value = [...EL(I, "perck").querySelectorAll("input:checked")].map(c => c.value).join(","); EL(I, "perc").dispatchEvent(new Event("input", { bubbles: true })) });
+  EL(I, "perc").addEventListener("change", () => percUI(I)); percUI(I);
+  ["midiProg", "midiOut"].forEach(id => EL(I, id).addEventListener("change", () => midiProgram(I))); EL(I, "midiCh").addEventListener("change", () => { midiPanic(I); midiProgram(I); percUI(I) });
   EL(I, "midiTest").addEventListener("click", () => midiNote(I, 62, .8, 0, .8));
   EL(I, "file").addEventListener("change", e => { loadFiles([...e.target.files], "i" + I.n); e.target.value = "" });
-  EL(I, "sfp").addEventListener("change", () => { EL(I, "sfkey").value = EL(I, "sfp").value; sfSelect(I) });
-  EL(I, "sfkey").addEventListener("change", () => { if (SF) EL(I, "sfp").value = EL(I, "sfkey").value; sfSelect(I) });
+  EL(I, "sfp").addEventListener("change", () => { EL(I, "sfkey").value = EL(I, "sfp").value; sfSelect(I); percUI(I) });
+  EL(I, "sfkey").addEventListener("change", () => { if (SF) EL(I, "sfp").value = EL(I, "sfkey").value; sfSelect(I); percUI(I) });
   EL(I, "x").addEventListener("click", () => {
     SMP["i" + I.n] = []; clearStored("i" + I.n);
     if (EL(I, "snd").value === "smp") { EL(I, "snd").value = D.snd; EL(I, "snd").dispatchEvent(new Event("change")) }
