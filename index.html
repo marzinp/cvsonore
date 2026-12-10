@@ -4,7 +4,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Cerf-volant sonore v5.18</title>
+  <title>Cerf-volant sonore v5.19</title>
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap"
     rel="stylesheet">
   <style>
@@ -294,7 +294,7 @@
 
 <body>
   <main>
-    <h1>Cerf-volant sonore <small style="font-size:.5em;font-weight:400;opacity:.6">v5.18</small></h1>
+    <h1>Cerf-volant sonore <small style="font-size:.5em;font-weight:400;opacity:.6">v5.19</small></h1>
     <p class="sub">Choisissez une source, cliquez les sommets du cerf-volant pour l’identifier, puis écoutez-le jouer.</p>
 
     <div class="layout">
@@ -877,11 +877,14 @@
       tr.dbg = [];
       // admissible à la naissance : entré par un bord, apparu près du point de disparition, ou n’importe où après un saut dans la vidéo
       // perdu en plein champ : le cerf-volant a continué sur sa lancée ; zone admissible = autour de sa position extrapolée, élargie à sa vitesse habituelle × temps écoulé
-      const e0 = tr.exit || { x: tr.px, y: tr.py }, ts = Math.min(since, 4), ex = { x: e0.x + (e0.vx || 0) * Math.min(ts, .5), y: e0.y + (e0.vy || 0) * Math.min(ts, .5) }, R0 = 3 * rad + 8 + ts * Math.max(.05 * diagA(), tr.vRef || 0);
-      sortStep(C, now, c => tr.free || (lost && AN.camL) || (lost && ((c.edge && (exitedByEdge() || Math.hypot(c.cx - e0.x, c.cy - e0.y) < .45 * diagA())) || Math.hypot(c.cx - ex.x, c.cy - ex.y) < R0)), lost && !tr.free ? ex : null); // pendant le suivi, aucun nouvel objet n’est admissible // entrée par un bord : seulement du côté où il est sorti
+      const e0 = tr.exit || { x: tr.px, y: tr.py }, ts = Math.min(since, 4), ex = { x: e0.x + (e0.vx || 0) * Math.min(ts, .5), y: e0.y + (e0.vy || 0) * Math.min(ts, .5) }, R0 = 3 * rad + 8 + ts * Math.max(.15 * diagA(), tr.vRef || 0);
+      const admitK = c => tr.free || (lost && AN.camL) || (lost && ((c.edge && (exitedByEdge() || Math.hypot(c.cx - e0.x, c.cy - e0.y) < .45 * diagA())) || Math.hypot(c.cx - ex.x, c.cy - ex.y) < R0));
+      sortStep(C, now, admitK, lost && !tr.free ? ex : null); // pendant le suivi, aucun nouvel objet n’est admissible // entrée par un bord : seulement du côté où il est sorti
+      if (lost && REF.W) for (const t of tr.tracks) if (!t.ok && t.c && now - t.t < 50 && admitK(t.c)) t.ok = true; // perdu : admissibilité revue à chaque image (la zone de recherche s’élargit avec le temps)
       const T = tr.tracks, vmin = vMinA(), K = T.find(t => t.id === tr.kid);
       if (tr.kid && !K) { tr.kid = null; return null } // trace du cerf-volant supprimée (non revue depuis 0,6 s) : perdu
-      const best = () => { let b = null, bs = 0; for (const t of T) { if (t === K || !t.ok || !t.c || t.c.edge || t.good < 3 || (!AN.camL && (t.pk || 0) < vmin) || now - t.born < 250) continue; const s = t.s * (AN.camL ? 1 : Math.min(1, t.pk / Math.max(1, tr.vRef || vmin))) * (t.c ? colFac(t.c) : 1); if (s > bs) { bs = s; b = t } } return b ? { t: b, s: bs } : null };
+      const best = () => { let b = null, bs = 0; for (const t of T) { const shp = (t.c && t.c.sh && t.c.sh.m) || 0, vneed = vmin * (shp >= .9 ? .25 : shp >= .82 ? .6 : 1); // forme très sûre : un cerf-volant lent (plané, quasi immobile) est repris quand même
+        if (t === K || !t.ok || !t.c || t.c.edge || t.good < 3 || (!AN.camL && (t.pk || 0) < vneed) || now - t.born < 250) continue; const s = t.s * (AN.camL ? 1 : Math.min(1, t.pk / Math.max(1, tr.vRef || vmin))) * (t.c ? colFac(t.c) : 1); if (s > bs) { bs = s; b = t } } return b ? { t: b, s: bs } : null };
       if (K) {
         // le cerf-volant n’avance plus depuis 1 s (accroché au décor) : relâché, ou remplacé par une trace rapide de forme conforme
         K.slow = !AN.camL && K.spd < .5 * vmin ? (K.slow || now) : 0; // caméra en main : la vitesse dans l’image ne dit rien (la caméra suit le cerf-volant)
