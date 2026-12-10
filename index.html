@@ -4,7 +4,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Cerf-volant sonore v5.17</title>
+  <title>Cerf-volant sonore v5.18</title>
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap"
     rel="stylesheet">
   <style>
@@ -294,7 +294,7 @@
 
 <body>
   <main>
-    <h1>Cerf-volant sonore <small style="font-size:.5em;font-weight:400;opacity:.6">v5.17</small></h1>
+    <h1>Cerf-volant sonore <small style="font-size:.5em;font-weight:400;opacity:.6">v5.18</small></h1>
     <p class="sub">Choisissez une source, cliquez les sommets du cerf-volant pour l’identifier, puis écoutez-le jouer.</p>
 
     <div class="layout">
@@ -1644,7 +1644,7 @@ const cloneMap = (n, ch) => { const m = JSON.parse(JSON.stringify(IDEF[n].map));
 IDEF[4] = { snd: "marimba", mode: "note", rlo: 60, rhi: 84, vol: 60, prog: 12, map: cloneMap(2, { pan: ["x", 1, .5, 1] }) };
 IDEF[5] = { snd: "harpe", mode: "arp", rlo: 45, rhi: 69, vol: 60, prog: 46, map: cloneMap(2, { pitch: ["y", 1, .5, 1] }) };
 IDEF[6] = { snd: "musicbox", mode: "note", rlo: 72, rhi: 96, vol: 50, prog: 10, map: cloneMap(1) };
-const MAPLBL = [["pitch", "Hauteur (centre du jeu)"], ["rate", "Cadence des notes"], ["len", "Durée des notes"], ["vol", "Volume (dynamique)"], ["pan", "Panoramique (modulation)"], ["bright", "Brillance (filtre)"], ["var", "Variation (aléa)"], ["vel", "Vélocité (couches, SoundFont)"], ["att", "Attaque (rapide ↔ lente, SoundFont)"], ["rel", "Relâchement (sec ↔ long, SoundFont)"], ["vib", "Vibrato (profondeur, SoundFont)"], ["sil", "Silences (fréquence)"]];
+const MAPLBL = [["pitch", "Hauteur (centre du jeu)"], ["rate", "Cadence des notes"], ["phr", "Longueur des phrases (mélodie)"], ["len", "Durée des notes"], ["vol", "Volume (dynamique)"], ["pan", "Panoramique (modulation)"], ["bright", "Brillance (filtre)"], ["var", "Variation (aléa)"], ["att", "Attaque (rapide ↔ lente, SoundFont)"], ["vib", "Vibrato (profondeur, SoundFont)"], ["sil", "Silences (fréquence)"]];
 const I3M = [["note", "Note seule"], ["chord", "Accord"], ["arp", "Arpège"], ["melody", "Mélodie"], ["pad", "Nappe"]], I3MN = Object.fromEntries(I3M);
 const I3PATS = [[0, 2, 4, 7], [0, 2, 4, 2], [7, 4, 2, 0], [0, 4, 2, 7, 4, 2], [0, 2, 4, 7, 9, 7, 4, 2]];
 const SND = [["flute", "Flûte"], ["vibes", "Vibraphone"], ["marimba", "Marimba"], ["kalimba", "Kalimba"], ["musicbox", "Boîte à musique"], ["cloche", "Cloches"], ["harpe", "Harpe (corde pincée)"], ["guitare", "Guitare nylon (corde pincée)"], ["orgue", "Orgue"], ["cordes", "Cordes (ensemble)"], ["cuivres", "Cuivres"], ["basse", "Basse"], ["synth", "Synthé"], ["shaku", "Shakuhachi (échantillons intégrés)"], ["smp", "Mes échantillons"], ["sf2", "SoundFont (banque externe)"], ["midi", "MIDI externe (Web MIDI)"]];
@@ -1908,36 +1908,42 @@ function percBar(I, k, G, tb, pSil, lpf, vol, pan) {
 const CELLS = [[[4], [2, 2], [3, 1], [-2, 2], [2, -2]], [[2, 1, 1], [1, 1, 2], [3, 1], [2, 2], [1, 2, 1], [-1, 1, 2]], [[1, 1, 1, 1], [1, 1, 2], [2, 1, 1], [1, 2, 1], [1, 1, -1, 1]]]; // cellules rythmiques en croches (calmes → vives)
 function melodyBar(I, k, G, tb, pSil, lpf, vol, pan) {
   if (I.rest > 0) { I.rest--; EL(I, "st").textContent = "Mélodie : respiration"; return }
+  const vr0 = k("var");
+  if (!(I.phLeft > 0)) { I.phLen = Math.max(1, Math.min(4, 1 + Math.round(k("phr") * 3) + (Math.random() < vr0 * .4 ? (Math.random() < .5 ? -1 : 1) : 0))); I.phLeft = I.phLen } // longueur décidée au début de la phrase, puis tenue
+  const phIdx = I.phLen - I.phLeft, last = I.phLeft === 1;
   const rate = k("rate") * (1 - .5 * lpf), lvl = rate < .33 ? 0 : rate < .66 ? 1 : 2, unit = G.beat / 2; // 8 croches par mesure
   const list = noteList(+EL(I, "rlo").value, +EL(I, "rhi").value), L = list.length; if (!L) return;
   const tgt = Math.round(k("pitch") * (L - 1)), vr = k("var");
   if (I.deg == null || I.deg >= L) I.deg = tgt;
   let rhythm, steps; const r = Math.random();
-  if (I.motif && r < .6 - .3 * vr) { // reprise du motif précédent : à l’identique, ou transposé (marche) vers la hauteur demandée
+  const keep = phIdx > 0 ? (I.motif && I.motif.lvl === lvl && r < .7 - .3 * vr) : (I.motif && r < .6 - .3 * vr); // dans la phrase : la mesure répond à la précédente (si la densité n’a pas changé)
+  if (keep) { // reprise du motif précédent : à l’identique, ou transposé (marche) vers la hauteur demandée
     rhythm = I.motif.rhythm; steps = I.motif.steps.slice(); I.deg = Math.max(0, Math.min(L - 1, r < .2 ? I.motif.start : I.deg + Math.sign(tgt - I.deg) * Math.min(2, Math.abs(tgt - I.deg))));
   } else { // nouvelle phrase : cellules rythmiques jusqu’à remplir la mesure, contour vers la hauteur demandée
     rhythm = []; let u = 0; while (u < 8) { const C = CELLS[lvl][Math.floor(Math.random() * CELLS[lvl].length)]; for (const d of C) { if (u >= 8) break; const len = Math.min(Math.abs(d), 8 - u); rhythm.push(d < 0 ? -len : len); u += len } }
     steps = []; let d = I.deg; for (const x of rhythm) { if (x < 0) { steps.push(0); continue } const want = tgt - d, st = Math.abs(want) >= 1 && Math.random() < .7 ? Math.sign(want) * (Math.random() < .75 ? 1 : 2) : [-1, 1, -2, 2, 0][Math.floor(Math.random() * 5)]; steps.push(st); d = Math.max(0, Math.min(L - 1, d + st)) }
   }
-  I.motif = { rhythm, steps, start: I.deg };
+  I.motif = { rhythm, steps, start: I.deg, lvl };
   const ton = (+$("tonic").value + (HA.on ? HA.shift : 0)) % 12, rest = i => { const pc = list[i] % 12; return HA.on && HA.tones ? HA.tones.has(pc) : [0, 7, 3, 4].includes((pc - ton + 12) % 12) }; // notes de repos (accord, ou tonique / quinte / tierce)
   let u = 0, d = I.deg, nOn = rhythm.filter(x => x > 0).length, seen = 0; const len = .6 + .5 * k("len");
   rhythm.forEach((x, i) => {
     if (x > 0) {
       d = Math.max(0, Math.min(L - 1, d + steps[i])); seen++;
-      if (seen === nOn && !rest(d)) { for (const o of [1, -1, 2, -2]) if (d + o >= 0 && d + o < L && rest(d + o)) { d += o; break } } // la phrase se pose sur une note de repos
+      if (last && seen === nOn && !rest(d)) { for (const o of [1, -1, 2, -2]) if (d + o >= 0 && d + o < L && rest(d + o)) { d += o; break } } // la phrase se pose sur une note de repos
       if (Math.random() >= pSil * .25) playAt(I, swingT(tb + u * unit, unit, u), list[d], vol * (seen === 1 ? 1 : .8 - .15 * seen / nOn), pan, x * unit * len);
     }
     u += Math.abs(x);
   });
-  I.deg = d; I.rest = Math.random() < .25 + .5 * pSil + .3 * lpf ? 1 + (Math.random() < .3 ? 1 : 0) : 0; // respiration d’une ou deux mesures après la phrase
-  EL(I, "st").textContent = "Mélodie : phrase de " + nOn + " note(s)" + (I.rest ? ", puis respiration" : "");
+  I.deg = d; I.phLeft--; I.rest = last && Math.random() < .25 + .5 * pSil + .3 * lpf ? 1 + (Math.random() < .3 ? 1 : 0) : 0; // respiration d’une ou deux mesures, seulement en fin de phrase
+  EL(I, "st").textContent = "Mélodie : phrase de " + I.phLen + " mesure(s), mesure " + (phIdx + 1) + (last && I.rest ? ", puis respiration" : "");
 }
 function percUI(I) { const on = isPerc(I); EL(I, "percbox").style.display = on ? "" : "none";
   // réglages sans effet sur un kit : masqués (jeu, registre, réactivité mélodie, durée et vibrato) ; rythme forcé sur la mesure
   const hide = el => { if (el) el.style.display = on ? "none" : "" };
   hide(EL(I, "mode").closest(".mrow")); hide(EL(I, "rlo").closest(".mh")); hide(EL(I, "rea").closest(".sl"));
-  ["len", "vib"].forEach(f => { const e = EL(I, "map").querySelector(`[data-k="${I.p + f}"]`); hide(e && e.closest(".mrow")) });
+  const row = f => { const e = EL(I, "map").querySelector(`[data-k="${I.p + f}"]`); return e && e.closest(".mrow") }, show = (f, v) => { const r = row(f); if (r) r.style.display = v ? "" : "none" };
+  const sf = EL(I, "snd").value === "sf2", md = EL(I, "mode").value;
+  show("len", !on); show("vib", sf && !on); show("att", sf); show("phr", !on && (md === "melody" || md === "auto")); // attaque et vibrato : SoundFont seulement ; longueur des phrases : mélodie seulement
   const q = EL(I, "q"); q.disabled = on; q.title = on ? "Percussions : toujours sur la mesure" : ""; q.closest("label").style.opacity = on ? ".45" : ""; const S = new Set(EL(I, "perc").value.split(",").map(Number)); EL(I, "perck").querySelectorAll("input").forEach(c => c.checked = S.has(+c.value)) }
 function insTick(I, now, dt) {
   if (!I.filt || !I.on || !musicReady()) return;
@@ -2198,7 +2204,7 @@ function sfBuf(si) {
 
 function playSF(I, m, vol, pan, dur, out) {
   { const nT = ac.currentTime; SFE = SFE.filter(x => x > nT); if (SFE.length > VMAX) { DIAG.dropped++; return } }
-  const zs = I.sfZ, kk = n => N(I.p + n), vm = MAP[I.p + "vel"], aM = Math.pow(8, (kk("att") - .5) * 2), rM = Math.pow(8, (kk("rel") - .5) * 2), vb = kk("vib") * 50, vel = vm && vm.src !== "none" ? Math.max(1, Math.min(127, Math.round(1 + 126 * kk("vel")))) : Math.max(1, Math.min(127, Math.round(30 + 80 * Math.min(1, vol / 1.25))));
+  const zs = I.sfZ, kk = n => N(I.p + n), aM = Math.pow(8, (kk("att") - .5) * 2), rM = Math.pow(8, (kk("len") - .5) * 2), vb = kk("vib") * 50, vel = Math.max(1, Math.min(127, Math.round(30 + 80 * Math.min(1, vol / 1.25)))); // vélocité : suit le volume ; relâchement : suit la durée des notes
   // zones qui couvrent la note et la vélocité ; sinon la zone la plus proche (la note est alors transposée)
   let best = 1e9; const sc = zs.map(z => { const d = (m < z.k0 ? z.k0 - m : m > z.k1 ? m - z.k1 : 0) + (vel >= z.v0 && vel <= z.v1 ? 0 : 200); if (d < best) best = d; return d });
   const hit = zs.filter((z, i) => sc[i] === best).slice(0, 4), t = nowT(), e = t + Math.max(dur, .08);
@@ -2466,7 +2472,7 @@ INS.forEach(I => {
   });
   EL(I, "perck").innerHTML = DRUMS.map(([m, n]) => `<label style="gap:4px"><input type="checkbox" value="${m}">${n}</label>`).join("");
   EL(I, "perck").addEventListener("change", () => { EL(I, "perc").value = [...EL(I, "perck").querySelectorAll("input:checked")].map(c => c.value).join(","); EL(I, "perc").dispatchEvent(new Event("input", { bubbles: true })) });
-  EL(I, "perc").addEventListener("change", () => percUI(I)); percUI(I);
+  EL(I, "perc").addEventListener("change", () => percUI(I)); EL(I, "mode").addEventListener("change", () => percUI(I)); percUI(I);
   ["midiProg", "midiOut"].forEach(id => EL(I, id).addEventListener("change", () => midiProgram(I))); EL(I, "midiCh").addEventListener("change", () => { midiPanic(I); midiProgram(I); percUI(I) });
   EL(I, "midiTest").addEventListener("click", () => midiNote(I, 62, .8, 0, .8));
   EL(I, "file").addEventListener("change", e => { loadFiles([...e.target.files], "i" + I.n); e.target.value = "" });
@@ -2477,7 +2483,7 @@ INS.forEach(I => {
     if (EL(I, "snd").value === "smp") { EL(I, "snd").value = D.snd; EL(I, "snd").dispatchEvent(new Event("change")) }
     $("smsg").textContent = "Échantillons de l’instrument " + I.n + " retirés."; 
   });
-  mapRows(MAPLBL.map(([k, l]) => { const d = D.map[k] || ["none", 0, k === "sil" ? 0 : .5, 1]; return [p + k, l, d[0], d[1], d[2], d[3]] }), EL(I, "map")); percUI(I);
+  mapRows(MAPLBL.map(([k, l]) => { const d = D.map[k] || ["none", 0, k === "sil" || k === "phr" ? 0 : .5, 1]; return [p + k, l, d[0], d[1], d[2], d[3]] }), EL(I, "map")); percUI(I);
   tabLabel(I);
 });
 mapRows([["reverb", "Réverbération (commune)", "s", 0, .5, 1]], $("mx"));
@@ -2526,7 +2532,7 @@ $("qsub").addEventListener("change", () => { QT0 = -1 });
       const o = readP(); delete o[n]; writeP(o); refreshPresets(); say("Préférences « " + n + " » supprimées.");
     });
     refreshPresets();
-    const snapNow = () => ({ v: 3, ui: Object.fromEntries(PREF_IDS.map(i => [i, $(i).value])), map: JSON.parse(JSON.stringify(MAP)) });
+    const snapNow = () => ({ v: 4, ui: Object.fromEntries(PREF_IDS.map(i => [i, $(i).value])), map: JSON.parse(JSON.stringify(MAP)) });
     $("pExp").addEventListener("click", () => { // un fichier = un jeu : les réglages en cours, sous le nom donné
       try {
         const name = $("pname").value.trim() || $("presets").value || "reglages";
@@ -2566,6 +2572,10 @@ $("qsub").addEventListener("change", () => { QT0 = -1 });
         mp = JSON.parse(JSON.stringify(mp));
         for (const k in mp) { const o = mp[k]; if (!o || typeof o !== "object") continue; if (o.src === "s") o.inv = "inv" in o ? !o.inv : !(MAP[k] && MAP[k].inv); else if (o.src === "dm") o.src = "s" }
       }
+      if (!(p.v >= 4)) { // Relâchement → Durée des notes, Vélocité → Volume (si ceux-ci n’utilisaient aucune mesure)
+        mp = JSON.parse(JSON.stringify(mp));
+        for (const k in mp) { const m = /^(i\d+_)(rel|vel)$/.exec(k), o = mp[k]; if (!m || !o || !o.src || o.src === "none") continue; const t = m[1] + (m[2] === "rel" ? "len" : "vol"), cur = mp[t] && mp[t].src ? mp[t].src : MAP[t] && MAP[t].src; if (cur && cur !== "none") continue; mp[t] = { ...(mp[t] || {}), src: o.src, inv: !!o.inv, amt: o.amt ?? 1 } }
+      }
       if (!(p.v >= 3)) { // mesures retirées : tangage et lacet → inclinaison, intensité de rotation → rotation
         mp = JSON.parse(JSON.stringify(mp)); for (const k in mp) { const o = mp[k]; if (o && typeof o === "object") o.src = o.src === "pitch" || o.src === "yaw" ? "tilt" : o.src === "spin" ? "rot" : o.src }
       }
@@ -2586,7 +2596,7 @@ $("qsub").addEventListener("change", () => { QT0 = -1 });
       if (!DEF) return; const ui = {}, map = {};
       PREF_IDS.forEach(i => { const v = $(i).value; if (v !== DEF.ui[i]) ui[i] = v });
       for (const k in MAP) { const d = DEF.map[k] || {}, o = {}; for (const f in MAPF) if (MAP[k][f] !== d[f]) o[f] = MAP[k][f]; if (Object.keys(o).length) map[k] = o }
-      try { localStorage.setItem(PREF_KEY, JSON.stringify({ v: 3, ui, map })) } catch (e) { }
+      try { localStorage.setItem(PREF_KEY, JSON.stringify({ v: 4, ui, map })) } catch (e) { }
     }
     // réglages de son d’usine (choisis par Pierre le 2 décembre 2026) : instruments, rythme, harmonie, correspondances ; le suivi garde ses propres valeurs
     const SOUND_DEF = {"ui":{"ninst":"1,2,3","qsub":"4","qbpm":"110","qamt":"100","qswg":"36","seed":"1","tonic":"2","scale":"min","hon":"1","hprog":"6","hsrc":"time","hmod":"2","hdur":"8","hcoh":"safe","i1_snd":"sf2","i1_mode":"melody","i1_auto":"rand","i1_modes":"chord,arp,melody,pad","i1_dur":"20","i1_src":"spd","i1_th":"35","i1_mlo":"pad","i1_mhi":"arp","i1_rlo":"57","i1_rhi":"93","i1_vol":"70","i1_pan":"0","i1_rea":"66","i1_q":"grid","i1_sila":"73","i1_midiCh":"1","i1_midiProg":"73","i1_root":"C4","i1_sfkey":"0:73","i2_snd":"sf2","i2_mode":"arp","i2_auto":"rand","i2_modes":"chord,arp,melody,pad","i2_dur":"20","i2_src":"spd","i2_th":"35","i2_mlo":"pad","i2_mhi":"arp","i2_rlo":"48","i2_rhi":"72","i2_vol":"70","i2_pan":"0","i2_rea":"79","i2_q":"grid","i2_sila":"88","i2_midiCh":"2","i2_midiProg":"11","i2_root":"C4","i2_sfkey":"0:11","i3_snd":"sf2","i3_mode":"chord","i3_auto":"rand","i3_modes":"chord,arp,melody,pad","i3_dur":"20","i3_src":"spd","i3_th":"35","i3_mlo":"pad","i3_mhi":"arp","i3_rlo":"33","i3_rhi":"48","i3_vol":"60","i3_pan":"0","i3_rea":"50","i3_q":"grid","i3_sila":"83","i3_midiCh":"3","i3_midiProg":"48","i3_root":"C4","i3_sfkey":"0:99","i4_snd":"marimba","i4_mode":"note","i4_auto":"rand","i4_modes":"chord,arp,melody,pad","i4_dur":"20","i4_src":"spd","i4_th":"35","i4_mlo":"pad","i4_mhi":"arp","i4_rlo":"60","i4_rhi":"84","i4_vol":"60","i4_pan":"0","i4_rea":"50","i4_q":"grid","i4_sila":"30","i4_midiCh":"4","i4_midiProg":"12","i4_root":"C4","i4_sfkey":"0:12","i5_snd":"harpe","i5_mode":"arp","i5_auto":"rand","i5_modes":"chord,arp,melody,pad","i5_dur":"20","i5_src":"spd","i5_th":"35","i5_mlo":"pad","i5_mhi":"arp","i5_rlo":"45","i5_rhi":"69","i5_vol":"60","i5_pan":"0","i5_rea":"50","i5_q":"grid","i5_sila":"30","i5_midiCh":"5","i5_midiProg":"46","i5_root":"C4","i5_sfkey":"0:46","i6_snd":"musicbox","i6_mode":"note","i6_auto":"rand","i6_modes":"chord,arp,melody,pad","i6_dur":"20","i6_src":"spd","i6_th":"35","i6_mlo":"pad","i6_mhi":"arp","i6_rlo":"72","i6_rhi":"96","i6_vol":"50","i6_pan":"0","i6_rea":"50","i6_q":"grid","i6_sila":"30","i6_midiCh":"6","i6_midiProg":"10","i6_root":"C4","i6_sfkey":"0:10"},"map":{"i1_pitch":{"src":"y","inv":true,"base":0.5,"amt":1},"i1_rate":{"src":"spd","inv":false,"base":0.22,"amt":1},"i1_len":{"src":"s","inv":false,"base":0.86,"amt":1},"i1_vol":{"src":"spd","inv":true,"base":0.6,"amt":1.78},"i1_pan":{"src":"none","inv":false,"base":0.5,"amt":1.9},"i1_bright":{"src":"ang","inv":true,"base":0.5,"amt":1},"i1_var":{"src":"none","inv":false,"base":0.3,"amt":1},"i1_vel":{"src":"none","inv":false,"base":0.5,"amt":1},"i1_att":{"src":"none","inv":false,"base":0.5,"amt":1},"i1_rel":{"src":"none","inv":false,"base":0.5,"amt":1.66},"i1_vib":{"src":"none","inv":false,"base":0,"amt":1},"i1_sil":{"src":"none","inv":false,"base":0,"amt":1},"i2_pitch":{"src":"y","inv":false,"base":0.5,"amt":1},"i2_rate":{"src":"spd","inv":false,"base":0.23,"amt":1},"i2_len":{"src":"none","inv":false,"base":0.5,"amt":1},"i2_vol":{"src":"none","inv":false,"base":0.7,"amt":1},"i2_pan":{"src":"x","inv":false,"base":0.5,"amt":1},"i2_bright":{"src":"none","inv":false,"base":0.85,"amt":1},"i2_var":{"src":"none","inv":false,"base":0.5,"amt":1},"i2_vel":{"src":"none","inv":false,"base":0.5,"amt":1},"i2_att":{"src":"none","inv":false,"base":0.5,"amt":1},"i2_rel":{"src":"none","inv":false,"base":0.5,"amt":1},"i2_vib":{"src":"none","inv":false,"base":0,"amt":1},"i2_sil":{"src":"none","inv":false,"base":0,"amt":1},"i3_pitch":{"src":"y","inv":true,"base":0.5,"amt":1},"i3_rate":{"src":"spin","inv":false,"base":0.5,"amt":1},"i3_len":{"src":"none","inv":false,"base":0.5,"amt":1},"i3_vol":{"src":"none","inv":false,"base":0.6,"amt":1},"i3_pan":{"src":"none","inv":false,"base":0.5,"amt":1},"i3_bright":{"src":"none","inv":false,"base":0.6,"amt":1},"i3_var":{"src":"none","inv":false,"base":0.2,"amt":1},"i3_vel":{"src":"none","inv":false,"base":0.5,"amt":1},"i3_att":{"src":"none","inv":false,"base":0.5,"amt":1},"i3_rel":{"src":"none","inv":false,"base":0.5,"amt":1},"i3_vib":{"src":"none","inv":false,"base":0,"amt":1},"i3_sil":{"src":"none","inv":false,"base":0,"amt":1},"i4_pitch":{"src":"x","inv":false,"base":0.5,"amt":1},"i4_rate":{"src":"spd","inv":false,"base":0.5,"amt":1},"i4_len":{"src":"none","inv":false,"base":0.5,"amt":1},"i4_vol":{"src":"none","inv":false,"base":0.7,"amt":1},"i4_pan":{"src":"x","inv":true,"base":0.5,"amt":1},"i4_bright":{"src":"none","inv":false,"base":0.85,"amt":1},"i4_var":{"src":"none","inv":false,"base":0.5,"amt":1},"i4_vel":{"src":"none","inv":false,"base":0.5,"amt":1},"i4_att":{"src":"none","inv":false,"base":0.5,"amt":1},"i4_rel":{"src":"none","inv":false,"base":0.5,"amt":1},"i4_vib":{"src":"none","inv":false,"base":0,"amt":1},"i4_sil":{"src":"none","inv":false,"base":0,"amt":1},"i5_pitch":{"src":"y","inv":true,"base":0.5,"amt":1},"i5_rate":{"src":"spd","inv":false,"base":0.5,"amt":1},"i5_len":{"src":"none","inv":false,"base":0.5,"amt":1},"i5_vol":{"src":"none","inv":false,"base":0.7,"amt":1},"i5_pan":{"src":"x","inv":false,"base":0.5,"amt":1},"i5_bright":{"src":"none","inv":false,"base":0.85,"amt":1},"i5_var":{"src":"none","inv":false,"base":0.5,"amt":1},"i5_vel":{"src":"none","inv":false,"base":0.5,"amt":1},"i5_att":{"src":"none","inv":false,"base":0.5,"amt":1},"i5_rel":{"src":"none","inv":false,"base":0.5,"amt":1},"i5_vib":{"src":"none","inv":false,"base":0,"amt":1},"i5_sil":{"src":"none","inv":false,"base":0,"amt":1},"i6_pitch":{"src":"x","inv":false,"base":0.5,"amt":1},"i6_rate":{"src":"spd","inv":false,"base":0.4,"amt":1},"i6_len":{"src":"none","inv":false,"base":0.5,"amt":1},"i6_vol":{"src":"y","inv":true,"base":0.6,"amt":0.5},"i6_pan":{"src":"none","inv":false,"base":0.5,"amt":1},"i6_bright":{"src":"y","inv":true,"base":0.5,"amt":1},"i6_var":{"src":"none","inv":false,"base":0.3,"amt":1},"i6_vel":{"src":"none","inv":false,"base":0.5,"amt":1},"i6_att":{"src":"none","inv":false,"base":0.5,"amt":1},"i6_rel":{"src":"none","inv":false,"base":0.5,"amt":1},"i6_vib":{"src":"none","inv":false,"base":0,"amt":1},"i6_sil":{"src":"none","inv":false,"base":0,"amt":1},"reverb":{"src":"s","inv":true,"base":0.5,"amt":1}}};
