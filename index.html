@@ -4,7 +4,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Cerf-volant sonore v5.19</title>
+  <title>Cerf-volant sonore v5.20</title>
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap"
     rel="stylesheet">
   <style>
@@ -294,7 +294,7 @@
 
 <body>
   <main>
-    <h1>Cerf-volant sonore <small style="font-size:.5em;font-weight:400;opacity:.6">v5.19</small></h1>
+    <h1>Cerf-volant sonore <small style="font-size:.5em;font-weight:400;opacity:.6">v5.20</small></h1>
     <p class="sub">Choisissez une source, cliquez les sommets du cerf-volant pour l’identifier, puis écoutez-le jouer.</p>
 
     <div class="layout">
@@ -791,22 +791,22 @@
       }
       if (!o.n) return null; o.cx = o.sx / o.n; o.cy = o.sy / o.n; o.edge = true; return o; // forme non fiable : traitée comme coupée
     }
-    let THA = 50, thT = 0, thN = 0; // seuil de changement automatique
+    let THA = 60, thT = 0, thN = 0; // seuil de changement automatique
     const thrEff = () => S.tfgta === "0" ? +S.tfgt || 50 : THA;
     function thrAuto(C, r, now) { // monte si une neige de petits points apparaît (bruit, compression, reflets) ; descend si le cerf-volant sûr se troue
       const dt = thT ? Math.min(.5, (now - thT) / 1000) : 0; thT = now; if (!dt || AN.cam) return;
       thN += (((AN.iso || 0) > 60 ? 1 : 0) - thN) * Math.min(1, dt / 3); // part des images bruitées (> 60 points isolés) sur ~3 s : le bruit du capteur est permanent, les bouffées (secousse, exposition) intermittentes
       let fill = -1; if (r && !r.re && !r.c.clip && !tr.blur && r.c.n > 30) { const c = r.c, lab = AN.lab, fg = AN.fg, w = AN.w, P = []; for (let y = c.y0; y <= c.y1; y++) for (let x = c.x0; x <= c.x1; x++) { const i = y * w + x; if (lab[i] === c.id && fg[i]) P.push([x, y]) } fill = c.n / Math.max(1, Math.abs(polyArea(hullPts(P)))) }
-      let v = 0; if (thN > .8) v = (thN - .8) / .2; else if (fill >= 0 && fill < .75 && thN < .3) v = -Math.min(1, (.75 - fill) / .2);
-      else if (thN < .3 && THA > 50) v = -.4; // le bruit est retombé : retour vers la valeur de départ
+      let v = 0; if (thN > .8) v = (thN - .8) / .2; else if (fill >= 0 && fill < .6 && thN < .3 && THA > 40) v = -Math.min(1, (.6 - fill) / .2); // ne descend que si le cerf-volant se troue vraiment (textures de pierre, feuillage : un seuil bas les ferait toutes bouger)
+      else if (thN < .3 && THA > 60) v = -.4; else if (thN < .3 && (fill < 0 || fill >= .7) && THA < 60) v = .3; // sinon retour lent vers 60 // le bruit est retombé : retour vers la valeur de départ
       THA = Math.min(100, Math.max(20, THA + v * 10 * dt));
     }
-    let CWA = 25, cwT = 0; // poids de la couleur automatique (%)
+    let CWA = 35, cwT = 0; // poids de la couleur automatique (%)
     const cwEff = () => S.tcwa === "0" ? +S.tcw || 0 : CWA;
     function cwAuto(C, r, now) { // caméra fixe : 0–50 % selon ce que la couleur distingue vraiment (cerf-volant sûr vs autres objets) ; caméra en mouvement : ~85 %
       const dt = cwT ? Math.min(.5, (now - cwT) / 1000) : 0; cwT = now; if (!dt) return; let tgt = null;
       if (AN.cam) tgt = 85;
-      else if (r && !r.re && !r.c.clip && !tr.blur) { const c = r.c, mk = Math.min(c.cw / c.n, REF.wm); let mo = -1e9; for (const o of C) if (o !== c && o.n >= .3 * c.n) mo = Math.max(mo, Math.min(o.cw / o.n, REF.wm)); if (mo > -1e9) tgt = 50 * Math.min(1, Math.max(0, (mk - mo - .1) / .6)) } // écart de couleur moyen (unités du score) entre le cerf-volant et l’objet qui lui ressemble le plus
+      else if (r && !r.re && !r.c.clip && !tr.blur) { const c = r.c, mk = Math.min(c.cw / c.n, REF.wm); let mo = -1e9; for (const o of C) if (o !== c && o.n >= .3 * c.n) mo = Math.max(mo, Math.min(o.cw / o.n, REF.wm)); if (mo > -1e9) tgt = 50 * Math.min(1, Math.max(0, (mk - mo - .05) / .35)) } // écart de couleur moyen (unités du score) entre le cerf-volant et l’objet qui lui ressemble le plus
       if (tgt !== null) CWA += (tgt - CWA) * Math.min(1, dt / (AN.cam ? .5 : 3));
       else if (CWA > 50) CWA += (50 - CWA) * Math.min(1, dt / 2); // retour à la caméra fixe
     }
