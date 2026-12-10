@@ -4,7 +4,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Cerf-volant sonore v5.11</title>
+  <title>Cerf-volant sonore v5.12</title>
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap"
     rel="stylesheet">
   <style>
@@ -294,7 +294,7 @@
 
 <body>
   <main>
-    <h1>Cerf-volant sonore <small style="font-size:.5em;font-weight:400;opacity:.6">v5.11</small></h1>
+    <h1>Cerf-volant sonore <small style="font-size:.5em;font-weight:400;opacity:.6">v5.12</small></h1>
     <p class="sub">Choisissez une source, cliquez les sommets du cerf-volant pour l’identifier, puis écoutez-le jouer.</p>
 
     <div class="layout">
@@ -1850,14 +1850,77 @@ const MUL = { note: 1, chord: 1, arp: .3, melody: .55, pad: 1.4 };
 const DRUMS = [[36, "Grosse caisse"], [41, "Tom basse"], [45, "Tom médium"], [48, "Tom aigu"], [64, "Conga grave"], [63, "Conga ouverte"], [62, "Conga étouffée"], [61, "Bongo grave"], [60, "Bongo aigu"], [66, "Timbale grave"], [65, "Timbale aiguë"], [38, "Caisse claire"], [37, "Rimshot"], [39, "Clap"], [56, "Cloche"], [77, "Wood-block grave"], [76, "Wood-block aigu"], [75, "Claves"], [54, "Tambourin"], [42, "Charley fermé"], [44, "Charley pédale"], [46, "Charley ouvert"], [82, "Shaker"], [70, "Maracas"], [69, "Cabasa"], [53, "Cloche de ride"], [51, "Ride"], [49, "Crash"], [52, "Cymbale chinoise"], [80, "Triangle étouffé"], [81, "Triangle"]]; // rangées de la plus grave à la plus aiguë
 const isPerc = I => (EL(I, "snd").value === "sf2" && /^128:/.test(EL(I, "sfkey").value)) || (EL(I, "snd").value === "midi" && +EL(I, "midiCh").value === 10);
 const percList = I => { const S = new Set(EL(I, "perc").value.split(",").map(Number)); return DRUMS.filter(([m]) => S.has(m)).map(([m]) => m) };
+/* ---------- Jeu par mesures : motifs de percussion et phrases mélodiques, posés sur la grille commune ----------
+   Le cerf-volant ne décide plus chaque note : à chaque mesure, il règle la densité, le registre et l’énergie,
+   et l’instrument joue un motif (percussions) ou une phrase (mélodie) entière, avec son rythme. */
+function gridInfo() { // origine, durée d’un temps, d’une mesure
+  const ls = loopSynced(), bpm = ls ? LOOP.bpm : +$("qbpm").value || 90; if (!ls && QT0 < 0) QT0 = ac.currentTime;
+  const beat = 60 / bpm; return { t0: ls ? LOOP.t0 : QT0, beat, bar: 4 * beat };
+}
+function euclid(k, n, rot) { const P = []; for (let i = 0; i < n; i++) P.push(Math.floor((i * k) / n) !== Math.floor(((i - 1) * k) / n) ? 1 : 0); return P.map((_, i) => P[((i - rot) % n + n) % n]) } // k frappes réparties au mieux sur n pas
+function swingT(t, unit, pos) { const sw = +$("qswg").value / 100; return t + (pos % 2 ? sw * unit * .5 : 0) } // swing sur les contretemps
+function playAt(I, t, m, vol, pan, dur) { QT = t; try { play(I, m, vol, pan, dur) } finally { QT = 0 } }
+function phraseTick(I, perc, k) {
+  const G = gridInfo(), now = ac.currentTime, cur = Math.floor((now - G.t0) / G.bar);
+  if (I.schedBar == null || I.schedBar < cur) I.schedBar = cur; // départ (ou retour) : on attend la mesure suivante
+  const nb = I.schedBar + 1, tb = G.t0 + nb * G.bar; if (tb - now > .3) return; // mesure suivante programmée ~0,3 s à l’avance
+  I.schedBar = nb; const lpf = LOOP.src ? +$("lpplace").value / 100 : 0;
+  const pSil = Math.max(0, Math.min(.95, k("sil") + .5 * (+EL(I, "sila").value / 100) * (I.silE || 0) * Math.max(.3, k("sil") * 2) + .25 * lpf));
+  const pan = Math.max(-1, Math.min(1, +EL(I, "pan").value / 100 + (k("pan") - .5) * 2)), vol = .15 + 1.1 * k("vol");
+  if (!I.silT || performance.now() > I.silT) { I.silD = Math.random() * 2 - 1; I.silT = performance.now() + 2000 + Math.random() * 4000 } I.silE = (I.silE ?? 0) + ((I.silD || 0) - (I.silE ?? 0)) * .3;
+  if (perc) percBar(I, k, G, tb, pSil, lpf, vol, pan); else melodyBar(I, k, G, tb, pSil, lpf, vol, pan);
+}
+function percBar(I, k, G, tb, pSil, lpf, vol, pan) {
+  const P = percList(I); if (!P.length || Math.random() < pSil * .5) { EL(I, "st").textContent = "Percussions : mesure de silence"; return }
+  const sub = Math.max(2, +$("qsub").value), n = 4 * sub, unit = G.beat / sub, rate = k("rate") * (1 - .5 * lpf);
+  const hits = Math.max(1, Math.round(1 + rate * (n * .55))); // densité : réglée par l’interaction « Débit »
+  if (I.pr == null || Math.random() < .25 + .5 * k("var")) I.pr = Math.floor(Math.random() * n); // décalage du motif, change parfois (plus souvent avec la variation)
+  const pat = euclid(hits, n, I.pr), c = k("pitch") * (P.length - 1), spread = Math.max(1, P.length / 3);
+  for (let i = 0; i < n; i++) {
+    if (!pat[i] || Math.random() < pSil * .3) continue;
+    const strong = i % sub === 0, down = i === 0;
+    let j = Math.round(c + (strong ? -spread * .6 : spread * .5) + (Math.random() - .5) * k("var") * 2); j = Math.max(0, Math.min(P.length - 1, down ? Math.min(j, Math.floor(c)) : j)); // graves sur les temps, aigus entre
+    playAt(I, swingT(tb + i * unit, unit, i), P[j], vol * (down ? 1 : strong ? .85 : .6), pan, .5);
+  }
+  EL(I, "st").textContent = "Percussions : " + hits + " frappe(s) par mesure";
+}
+const CELLS = [[[4], [2, 2], [3, 1], [-2, 2], [2, -2]], [[2, 1, 1], [1, 1, 2], [3, 1], [2, 2], [1, 2, 1], [-1, 1, 2]], [[1, 1, 1, 1], [1, 1, 2], [2, 1, 1], [1, 2, 1], [1, 1, -1, 1]]]; // cellules rythmiques en croches (calmes → vives)
+function melodyBar(I, k, G, tb, pSil, lpf, vol, pan) {
+  if (I.rest > 0) { I.rest--; EL(I, "st").textContent = "Mélodie : respiration"; return }
+  const rate = k("rate") * (1 - .5 * lpf), lvl = rate < .33 ? 0 : rate < .66 ? 1 : 2, unit = G.beat / 2; // 8 croches par mesure
+  const list = noteList(+EL(I, "rlo").value, +EL(I, "rhi").value), L = list.length; if (!L) return;
+  const tgt = Math.round(k("pitch") * (L - 1)), vr = k("var");
+  if (I.deg == null || I.deg >= L) I.deg = tgt;
+  let rhythm, steps; const r = Math.random();
+  if (I.motif && r < .6 - .3 * vr) { // reprise du motif précédent : à l’identique, ou transposé (marche) vers la hauteur demandée
+    rhythm = I.motif.rhythm; steps = I.motif.steps.slice(); I.deg = Math.max(0, Math.min(L - 1, r < .2 ? I.motif.start : I.deg + Math.sign(tgt - I.deg) * Math.min(2, Math.abs(tgt - I.deg))));
+  } else { // nouvelle phrase : cellules rythmiques jusqu’à remplir la mesure, contour vers la hauteur demandée
+    rhythm = []; let u = 0; while (u < 8) { const C = CELLS[lvl][Math.floor(Math.random() * CELLS[lvl].length)]; for (const d of C) { if (u >= 8) break; const len = Math.min(Math.abs(d), 8 - u); rhythm.push(d < 0 ? -len : len); u += len } }
+    steps = []; let d = I.deg; for (const x of rhythm) { if (x < 0) { steps.push(0); continue } const want = tgt - d, st = Math.abs(want) >= 1 && Math.random() < .7 ? Math.sign(want) * (Math.random() < .75 ? 1 : 2) : [-1, 1, -2, 2, 0][Math.floor(Math.random() * 5)]; steps.push(st); d = Math.max(0, Math.min(L - 1, d + st)) }
+  }
+  I.motif = { rhythm, steps, start: I.deg };
+  const ton = (+$("tonic").value + (HA.on ? HA.shift : 0)) % 12, rest = i => { const pc = list[i] % 12; return HA.on && HA.tones ? HA.tones.has(pc) : [0, 7, 3, 4].includes((pc - ton + 12) % 12) }; // notes de repos (accord, ou tonique / quinte / tierce)
+  let u = 0, d = I.deg, nOn = rhythm.filter(x => x > 0).length, seen = 0; const len = .6 + .5 * k("len");
+  rhythm.forEach((x, i) => {
+    if (x > 0) {
+      d = Math.max(0, Math.min(L - 1, d + steps[i])); seen++;
+      if (seen === nOn && !rest(d)) { for (const o of [1, -1, 2, -2]) if (d + o >= 0 && d + o < L && rest(d + o)) { d += o; break } } // la phrase se pose sur une note de repos
+      if (Math.random() >= pSil * .25) playAt(I, swingT(tb + u * unit, unit, u), list[d], vol * (seen === 1 ? 1 : .8 - .15 * seen / nOn), pan, x * unit * len);
+    }
+    u += Math.abs(x);
+  });
+  I.deg = d; I.rest = Math.random() < .25 + .5 * pSil + .3 * lpf ? 1 + (Math.random() < .3 ? 1 : 0) : 0; // respiration d’une ou deux mesures après la phrase
+  EL(I, "st").textContent = "Mélodie : phrase de " + nOn + " note(s)" + (I.rest ? ", puis respiration" : "");
+}
 function percUI(I) { const on = isPerc(I); EL(I, "percbox").style.display = on ? "" : "none"; const S = new Set(EL(I, "perc").value.split(",").map(Number)); EL(I, "perck").querySelectorAll("input").forEach(c => c.checked = S.has(+c.value)) }
 function insTick(I, now, dt) {
   if (!I.filt || !I.on || !musicReady()) return;
-  const perc = isPerc(I), k = s => N(I.p + s), mode = perc ? "note" : insMode(I, now), txt = perc ? "Percussions : " + percList(I).length + " pièce(s)" : EL(I, "mode").value === "auto" ? "Mode actuel : " + I3MN[mode] + I.txt : "";
-  if (txt !== I.shown) { I.shown = txt; EL(I, "st").textContent = txt }
+  const perc = isPerc(I), k = s => N(I.p + s), mode = perc ? "note" : insMode(I, now), txt = perc ? "" : EL(I, "mode").value === "auto" ? "Mode actuel : " + I3MN[mode] + I.txt : "";
+  if (!(perc || (mode === "melody" && EL(I, "q").value === "grid")) && txt !== I.shown) { I.shown = txt; EL(I, "st").textContent = txt } // sinon l’état du motif ou de la phrase s’affiche
   const lpf = LOOP.src ? +$("lpplace").value / 100 : 0, ms = Math.max(90, (3200 - 2900 * k("rate")) * MUL[mode]) * (1 + 2 * lpf); I.msCur = ms; // boucle de fond : notes plus espacées
   if (mode !== I.prev0) { I.prev0 = mode; I.acc = ms; I.arp = -1 }
-  if (!(tr.found || IMU.live) || muted || (vid.paused && !IMU.live)) { I.acc = ms; return }
+  if (!(tr.found || IMU.live) || muted || (vid.paused && !IMU.live)) { I.acc = ms; I.schedBar = null; return }
+  if (EL(I, "q").value === "grid" && (perc || mode === "melody")) { phraseTick(I, perc, k); return } // calé sur la mesure : motifs et phrases
   I.acc += dt; if (I.acc < ms) return; I.acc = 0;
   // silences : fréquence de base (interaction « Silences ») + aléa qui dérive lentement
   if (!I.silT || now > I.silT) { I.silD = Math.random() * 2 - 1; I.silT = now + 2000 + Math.random() * 4000 }
