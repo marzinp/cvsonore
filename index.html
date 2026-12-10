@@ -4,7 +4,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Cerf-volant sonore v5.13</title>
+  <title>Cerf-volant sonore v5.14</title>
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap"
     rel="stylesheet">
   <style>
@@ -294,7 +294,7 @@
 
 <body>
   <main>
-    <h1>Cerf-volant sonore <small style="font-size:.5em;font-weight:400;opacity:.6">v5.13</small></h1>
+    <h1>Cerf-volant sonore <small style="font-size:.5em;font-weight:400;opacity:.6">v5.14</small></h1>
     <p class="sub">Choisissez une source, cliquez les sommets du cerf-volant pour l’identifier, puis écoutez-le jouer.</p>
 
     <div class="layout">
@@ -1872,8 +1872,8 @@ function phraseTick(I, perc, k) {
 }
 function percBar(I, k, G, tb, pSil, lpf, vol, pan) {
   const P = percList(I); if (!P.length || Math.random() < pSil * .5) { EL(I, "st").textContent = "Percussions : mesure de silence"; return }
-  const sub = Math.max(2, +$("qsub").value), n = 4 * sub, unit = G.beat / sub, rate = k("rate") * (1 - .3 * lpf);
-  const hits = Math.max(2, Math.round(2 + rate * (n * .7 - 2))); // densité : réglée par l’interaction « Débit »
+  const sub = 4, n = 16, unit = G.beat / sub, rate = k("rate") * (1 - .3 * lpf); // toujours en doubles croches
+  const hits = Math.max(1, Math.round(1 + Math.pow(rate, .8) * (n - 1))); // de 1 à 16 frappes par mesure // densité : réglée par l’interaction « Débit »
   if (I.pr == null || Math.random() < .25 + .5 * k("var")) I.pr = Math.floor(Math.random() * n); // décalage du motif, change parfois (plus souvent avec la variation)
   const pat = euclid(hits, n, I.pr), c = k("pitch") * (P.length - 1), spread = Math.max(1, P.length / 3);
   for (let i = 0; i < n; i++) {
@@ -1912,7 +1912,12 @@ function melodyBar(I, k, G, tb, pSil, lpf, vol, pan) {
   I.deg = d; I.rest = Math.random() < .25 + .5 * pSil + .3 * lpf ? 1 + (Math.random() < .3 ? 1 : 0) : 0; // respiration d’une ou deux mesures après la phrase
   EL(I, "st").textContent = "Mélodie : phrase de " + nOn + " note(s)" + (I.rest ? ", puis respiration" : "");
 }
-function percUI(I) { const on = isPerc(I); EL(I, "percbox").style.display = on ? "" : "none"; const S = new Set(EL(I, "perc").value.split(",").map(Number)); EL(I, "perck").querySelectorAll("input").forEach(c => c.checked = S.has(+c.value)) }
+function percUI(I) { const on = isPerc(I); EL(I, "percbox").style.display = on ? "" : "none";
+  // réglages sans effet sur un kit : masqués (jeu, registre, réactivité mélodie, durée et vibrato) ; rythme forcé sur la mesure
+  const hide = el => { if (el) el.style.display = on ? "none" : "" };
+  hide(EL(I, "mode").closest(".mrow")); hide(EL(I, "rlo").closest(".mh")); hide(EL(I, "rea").closest(".sl"));
+  ["len", "vib"].forEach(f => { const e = EL(I, "map").querySelector(`[data-k="${I.p + f}"]`); hide(e && e.closest(".mrow")) });
+  const q = EL(I, "q"); q.disabled = on; q.title = on ? "Percussions : toujours sur la mesure" : ""; q.closest("label").style.opacity = on ? ".45" : ""; const S = new Set(EL(I, "perc").value.split(",").map(Number)); EL(I, "perck").querySelectorAll("input").forEach(c => c.checked = S.has(+c.value)) }
 function insTick(I, now, dt) {
   if (!I.filt || !I.on || !musicReady()) return;
   const perc = isPerc(I), k = s => N(I.p + s), mode = perc ? "note" : insMode(I, now), txt = perc ? "" : EL(I, "mode").value === "auto" ? "Mode actuel : " + I3MN[mode] + I.txt : "";
@@ -2450,7 +2455,7 @@ INS.forEach(I => {
     if (EL(I, "snd").value === "smp") { EL(I, "snd").value = D.snd; EL(I, "snd").dispatchEvent(new Event("change")) }
     $("smsg").textContent = "Échantillons de l’instrument " + I.n + " retirés."; 
   });
-  mapRows(MAPLBL.map(([k, l]) => { const d = D.map[k] || ["none", 0, k === "sil" ? 0 : .5, 1]; return [p + k, l, d[0], d[1], d[2], d[3]] }), EL(I, "map"));
+  mapRows(MAPLBL.map(([k, l]) => { const d = D.map[k] || ["none", 0, k === "sil" ? 0 : .5, 1]; return [p + k, l, d[0], d[1], d[2], d[3]] }), EL(I, "map")); percUI(I);
   tabLabel(I);
 });
 mapRows([["reverb", "Réverbération (commune)", "s", 1, .5, 1]], $("mx"));
