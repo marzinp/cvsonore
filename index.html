@@ -4,7 +4,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Cerf-volant sonore v5.21</title>
+  <title>Cerf-volant sonore v5.22</title>
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap"
     rel="stylesheet">
   <style>
@@ -294,7 +294,7 @@
 
 <body>
   <main>
-    <h1>Cerf-volant sonore <small style="font-size:.5em;font-weight:400;opacity:.6">v5.21</small></h1>
+    <h1>Cerf-volant sonore <small style="font-size:.5em;font-weight:400;opacity:.6">v5.22</small></h1>
     <p class="sub">Choisissez une source, cliquez les sommets du cerf-volant pour l’identifier, puis écoutez-le jouer.</p>
 
     <div class="layout">
@@ -365,6 +365,12 @@
         aria-label="Position de lecture de la vidéo"><output id="tdur">–</output></div>
       <span id="recmsg" style="display:block;color:var(--mute);font-size:.85rem;min-height:1em"></span>
     </div>
+    <details id="diagsec" style="margin:4px 0 8px;font-size:.85rem"><summary style="cursor:pointer;color:var(--mute)">Diagnostic du suivi</summary>
+      <canvas id="dstrip" height="22" style="width:100%;height:22px;display:block;margin:6px 0 2px;border-radius:6px;background:var(--panel2,#0001);cursor:pointer" title="Frise du suivi"></canvas>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;font-size:.75rem;color:var(--mute);margin-bottom:6px"><span><b style="color:#16a34a">■</b> suivi</span><span><b style="color:#f59e0b">■</b> provisoire</span><span><b style="color:#dc2626">■</b> perdu</span><span><b style="color:#9333ea">▲</b> changement de cible suspect</span><span><b style="color:#f97316">●</b> alerte son</span></div>
+      <p class="sub" id="dsum" style="margin:0 0 6px;font-size:.8rem"></p>
+      <div class="row" style="gap:6px"><button id="dexp" title="Enregistre un fichier à envoyer pour analyse : les 3 dernières minutes de suivi (état, raisons, objets voisins, réglages), les alertes du son et des images des moments clés.">Exporter le diagnostic</button><button id="dclr">Effacer</button></div>
+    </details>
 </details>
     <details class="sec" data-sec="mesures" open><summary><h2>Mesures</h2></summary>
     <div class="bars" id="meas"></div>
@@ -1107,7 +1113,7 @@
           if (!REF) { postMessage({ type: "result", tr: { found: false }, trail: [], ref: null }); return }
           const t0 = NOW; trackStep(NOW, data);
           const c = tr.sel, cb = tr.candBlob, out = { type: "result",
-            tr: { found: tr.found, prov: !!tr.prov, x: tr.x, y: tr.y, rx: tr.rx, ry: tr.ry, auto: !!tr.autoS, cw: Math.round(cwEff()), th: Math.round(thrEff()), spd: tr.spd, vx: tr.vx, vy: tr.vy, lag: tr.lag || 0, lagv: tr.lagv || 0, s: tr.s, size: tr.size, dm: tr.dm, ang: tr.ang, rot: tr.rot, tilt: tr.tilt, pitch: tr.pitch, yaw: tr.yaw, roll: tr.roll, blur: tr.blur, mode: tr.mode, back: tr.back, sc: tr.sc, why: tr.why, px: tr.px, py: tr.py,
+            tr: { found: tr.found, prov: !!tr.prov, x: tr.x, y: tr.y, rx: tr.rx, ry: tr.ry, auto: !!tr.autoS, bl: (tr.blobs || []).filter(c => !c.forK).sort((a, b) => b.n - a.n).slice(0, 4).map(c => [+(c.cx / AN.w).toFixed(3), +(c.cy / AN.h).toFixed(3), c.n, REF && REF.W ? +(c.cw / Math.max(1, c.n) - REF.wm).toFixed(2) : null, c.sh ? +c.sh.m.toFixed(2) : null, c.edge ? 1 : 0, c === tr.sel ? 1 : 0]), cw: Math.round(cwEff()), th: Math.round(thrEff()), spd: tr.spd, vx: tr.vx, vy: tr.vy, lag: tr.lag || 0, lagv: tr.lagv || 0, s: tr.s, size: tr.size, dm: tr.dm, ang: tr.ang, rot: tr.rot, tilt: tr.tilt, pitch: tr.pitch, yaw: tr.yaw, roll: tr.roll, blur: tr.blur, mode: tr.mode, back: tr.back, sc: tr.sc, why: tr.why, px: tr.px, py: tr.py,
               sel: c ? { x0: c.x0, x1: c.x1, y0: c.y0, y1: c.y1, cx: c.cx, cy: c.cy, n: c.n } : null, ver: tr.ver, ax: tr.ax, cand: tr.cand, candBlob: cb ? { x0: cb.x0, x1: cb.x1, y0: cb.y0, y1: cb.y1 } : null, exit: tr.exit ? { x: tr.exit.x, y: tr.exit.y } : null, nb: (tr.blobs || []).length },
             trail: trail.slice(), ref: refInfo(), an: { w: AN.w, h: AN.h, gain: AN.gain, sx: AN.sx, sy: AN.sy, ready: AN.ready, cam: !!AN.cam } };
           const tf = []; if (m.fgOn) { out.fg = AN.fg.slice(); tf.push(out.fg.buffer) }
@@ -1486,6 +1492,7 @@
       AV.busy = false; AV.res = m; if (m.fg) AV.fg = m.fg;
       Object.assign(tr, m.tr); if ($("tcwa").value !== "0" && tr.cw !== undefined) $("tcwo").textContent = tr.cw; if ($("tfgta").value !== "0" && tr.th !== undefined) $("tfgo").textContent = tr.th; if (autoPh === 1 && tr.auto) autoPh = 2; else if (autoPh === 2 && !tr.auto) { autoPh = 0; calMark(null) } trail.length = 0; for (const q of m.trail || []) trail.push(q);
       if (m.ref !== undefined) REF = m.ref;
+      try { diagSample() } catch (e) { }
       if (!REF) return;
       if (REF.prov) { if (tr.why) say(tr.why.charAt(0).toUpperCase() + tr.why.slice(1) + "…") }
       else if (!tr.found) say("Cerf-volant perdu de vue" + (tr.why ? " — " + tr.why : "") + ". Recalibrez si besoin.");
@@ -1890,7 +1897,7 @@ function phraseTick(I, perc, k) {
   const G = gridInfo(), now = ac.currentTime, cur = Math.floor((now - G.t0) / G.bar);
   if (I.schedBar == null || I.schedBar < cur) I.schedBar = cur; // départ (ou retour) : on attend la mesure suivante
   const nb = I.schedBar + 1, tb = G.t0 + nb * G.bar; if (tb - now > .3) return; // mesure suivante programmée ~0,3 s à l’avance
-  I.schedBar = nb; const lpf = LOOP.src ? +$("lpplace").value / 100 : 0;
+  I.schedBar = nb; DIAG.lastOk = performance.now(); const lpf = LOOP.src ? +$("lpplace").value / 100 : 0; // mesure prise en charge (même silencieuse : respiration voulue)
   const pSil = Math.max(0, Math.min(.95, k("sil") + .5 * (+EL(I, "sila").value / 100) * (I.silE || 0) * Math.max(.3, k("sil") * 2) + .25 * lpf));
   const pan = Math.max(-1, Math.min(1, +EL(I, "pan").value / 100 + (k("pan") - .5) * 2)), vol = .15 + 1.1 * k("vol");
   if (!I.silT || performance.now() > I.silT) { I.silD = Math.random() * 2 - 1; I.silT = performance.now() + 2000 + Math.random() * 4000 } I.silE = (I.silE ?? 0) + ((I.silD || 0) - (I.silE ?? 0)) * .3;
@@ -2006,6 +2013,50 @@ function diagErr(e, where) { DIAG.errN++; DIAG.errAt = performance.now(); DIAG.e
 window.addEventListener("error", e => diagErr(e.error || e.message, "erreur"));
 window.addEventListener("unhandledrejection", e => diagErr(e.reason, "promesse"));
 document.addEventListener("visibilitychange", () => dlog("page " + document.visibilityState));
+/* ---------- Diagnostic du suivi : frise, journal des 3 dernières minutes, instantanés aux moments clés ---------- */
+const DG = { S: [], E: [], last: null, lastEv: {}, drawT: 0, pushT: 0 };
+const dgVT = () => vid.srcObject || !isFinite(vid.duration) ? null : vid.currentTime; // temps vidéo (fichier) ou null (caméra)
+function dgShot() { try { const c = $("c"), k = 320 / c.width, o = document.createElement("canvas"); o.width = 320; o.height = Math.round(c.height * k); o.getContext("2d").drawImage(c, 0, 0, o.width, o.height); return o.toDataURL("image/jpeg", .6) } catch (e) { return null } }
+function dgEvent(type, txt) {
+  const now = performance.now(); if (now - (DG.lastEv[type] || 0) < 1000) return; DG.lastEv[type] = now;
+  const ev = { w: Math.round(now), vt: dgVT(), type, txt: txt || "", why: tr.why || "" }; if (DG.E.filter(e => e.img).length < 40) ev.img = dgShot();
+  DG.E.push(ev); while (DG.E.length > 200) DG.E.shift();
+}
+function diagSample() {
+  const now = performance.now(), st = tr.found ? (tr.prov ? 1 : 2) : 0, sel = (tr.bl || []).find(b => b[6]), kc = sel ? sel[3] : null;
+  const p = { w: Math.round(now), vt: dgVT(), st, x: +(tr.x || 0).toFixed(3), y: +(tr.y || 0).toFixed(3), sz: +(tr.size || 0).toFixed(3), why: tr.why || "", th: tr.th, cw: tr.cw, kc, lat: Math.round(now - (AV.t0 || now)), ms: Math.round(tr.ms || 0), aud: ac ? Math.round(((ac.baseLatency || 0) + (ac.outputLatency || 0)) * 1000) : null, bl: tr.bl || [] };
+  const q = DG.last;
+  if (q) {
+    if (q.st !== 2 && st === 2 && DG.lostT) { dgEvent("reprise", "cerf-volant retrouvé après " + ((now - DG.lostT) / 1000).toFixed(1) + " s"); DG.lostT = 0 }
+    else if (q.st === 2 && st !== 2) { DG.lostT = now; dgEvent("perte", "cerf-volant perdu") }
+    else if (q.st === 2 && st === 2 && now - q.w < 300) { // saut brusque de position, de taille ou de couleur : on a sans doute changé d’objet
+      const d = Math.hypot(p.x - q.x, p.y - q.y), r = p.sz && q.sz ? Math.max(p.sz / q.sz, q.sz / p.sz) : 1;
+      if (d > .2 && (r > 2 || (kc !== null && q.kc !== null && Math.abs(kc - q.kc) > .8))) dgEvent("saut", "saut de position" + (r > 2 ? " et de taille" : " et de couleur")); // un vrai changement d’objet : il saute ET ne se ressemble plus
+    }
+  }
+  DG.last = p; if (now - DG.pushT >= 90) { DG.pushT = now; DG.S.push(p); while (DG.S.length && now - DG.S[0].w > 180000) DG.S.shift() }
+  if (now - DG.drawT > 400 && $("diagsec").open) { DG.drawT = now; dgDraw() }
+}
+function dgX(p, W, now) { const D = vid.duration; return p.vt !== null && p.vt !== undefined && isFinite(D) && D > 0 ? p.vt / D * W : W - (now - p.w) / 180000 * W }
+function dgDraw() {
+  const c = $("dstrip"), W = c.clientWidth || 300, H = 22; if (c.width !== W) c.width = W; const g = c.getContext("2d"), now = performance.now(); g.clearRect(0, 0, W, H);
+  const col = ["#dc2626", "#f59e0b", "#16a34a"]; for (const p of DG.S) { const x = dgX(p, W, now); if (x < 0) continue; g.fillStyle = col[p.st]; g.fillRect(x, 4, 2, H - 8) }
+  for (const e of DG.E) { const x = dgX(e, W, now); if (x < 0) continue; g.fillStyle = e.type === "saut" ? "#9333ea" : e.type === "son" ? "#f97316" : "transparent"; if (e.type === "saut") { g.beginPath(); g.moveTo(x, 0); g.lineTo(x - 4, 8); g.lineTo(x + 4, 8); g.fill() } else if (e.type === "son") { g.beginPath(); g.arc(x, H - 4, 3.5, 0, 7); g.fill() } }
+  if (DG.S.length) { const D = vid.duration, vt = dgVT(); if (vt !== null && isFinite(D)) { g.fillStyle = "var(--ink)"; g.fillStyle = "#888"; g.fillRect(vt / D * W, 0, 1, H) } }
+  const n = DG.S.length, f = DG.S.filter(p => p.st === 2).length, cnt = t => DG.E.filter(e => e.type === t).length;
+  $("dsum").textContent = n ? "Suivi " + Math.round(100 * f / n) + " % du temps (3 dernières minutes) · pertes : " + cnt("perte") + " · reprises : " + cnt("reprise") + " · changements de cible suspects : " + cnt("saut") + " · alertes son : " + cnt("son") + " · traitement " + (DG.last ? DG.last.ms : 0) + " ms, retard image → résultat " + (DG.last ? DG.last.lat : 0) + " ms, sortie audio " + (DG.last && DG.last.aud !== null ? DG.last.aud : "?") + " ms" : "Rien encore : lancez une vidéo ou la caméra.";
+}
+function dgNear(ev) { const c = $("dstrip"), r = c.getBoundingClientRect(), x = ev.clientX - r.left, W = r.width, now = performance.now(); let b = null, bd = 1e9; for (const p of DG.S) { const d = Math.abs(dgX(p, W, now) - x); if (d < bd) { bd = d; b = p } } return bd < 8 ? b : null }
+$("dstrip").addEventListener("mousemove", ev => { const p = dgNear(ev); $("dstrip").title = p ? (p.vt !== null ? p.vt.toFixed(1) + " s · " : "") + ["perdu", "provisoire", "suivi"][p.st] + (p.why ? " · " + p.why : "") + (p.cw !== undefined ? " · couleur " + p.cw + " % · seuil " + p.th : "") : "Frise du suivi" });
+$("dstrip").addEventListener("click", ev => { const p = dgNear(ev); if (p && p.vt !== null && !vid.srcObject) { vid.currentTime = Math.max(0, p.vt - 1); say("Retour à " + p.vt.toFixed(1) + " s : " + (p.why || ["perdu", "provisoire", "suivi"][p.st])) } });
+$("diagsec").addEventListener("toggle", () => { if ($("diagsec").open) dgDraw() });
+$("dclr").addEventListener("click", () => { DG.S = []; DG.E = []; DG.last = null; dgDraw() });
+$("dexp").addEventListener("click", () => {
+  const set = {}; try { SET_IDS.forEach(i => set[i] = $(i).value) } catch (e) { }
+  const data = { app: "cerf-volant-sonore-diagnostic", version: document.title, date: new Date().toISOString(), ua: navigator.userAgent, source: vid.srcObject ? "caméra" : "vidéo", duree: isFinite(vid.duration) ? vid.duration : null, suivi: set, reglages: (typeof snapNow === "function" ? snapNow() : null), cles_releves: "w ms page, vt s vidéo, st 0 perdu 1 provisoire 2 suivi, x y position, sz taille, why raison, th seuil, cw poids couleur, kc couleur objet suivi − apprise, lat ms image→résultat, ms traitement, aud ms sortie audio, bl objets [x, y, pixels, couleur − apprise, forme, au bord, suivi]", releves: DG.S, evenements: DG.E, journal_son: DIAG.log };
+  const a = document.createElement("a"), d = new Date(), z = n => String(n).padStart(2, "0"); a.href = URL.createObjectURL(new Blob([JSON.stringify(data)], { type: "application/json" })); a.download = "diagnostic_" + d.getFullYear() + "-" + z(d.getMonth() + 1) + "-" + z(d.getDate()) + "_" + z(d.getHours()) + "-" + z(d.getMinutes()) + ".json"; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  say("Diagnostic exporté : " + a.download + " (" + DG.S.length + " relevés, " + DG.E.length + " événements).");
+});
 function diagWatch(now) {
   if (ac.currentTime !== DIAG.ct) { DIAG.ct = ac.currentTime; DIAG.ctAt = now }
   if (now - DIAG.upd < 500) return; DIAG.upd = now;
@@ -2013,7 +2064,9 @@ function diagWatch(now) {
   const should = (tr.found || IMU.live) && !muted && (!vid.paused || IMU.live), maxMs = Math.max(0, ...INS.map(I => I.msCur || 0));
   const since = DIAG.lastOk ? now - DIAG.lastOk : 0, stalled = ac.state === "running" && now - DIAG.ctAt > 1500;
   const bad = should && DIAG.lastOk && (since > Math.max(4000, 4 * maxMs) || stalled || (ac.state !== "running" && since > 2500));
-  if (!bad || now < DIAG.hideUntil) { el.hidden = true; return }
+  if (now < DIAG.hideUntil) { el.hidden = true; return }
+  if (!bad) return; // une alerte affichée reste visible jusqu’à « Masquer » (on a le temps de la lire)
+  if (el.hidden) dgEvent("son", "alerte son");
   let cause;
   if (DIAG.err && now - DIAG.errAt < 15000) cause = "Erreur dans le programme : " + DIAG.err + " (×" + DIAG.errN + ")";
   else if (ac.state !== "running") cause = "Le contexte audio est en état « " + ac.state + " ». Touchez l’écran pour le relancer.";
