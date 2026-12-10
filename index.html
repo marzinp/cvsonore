@@ -4,7 +4,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Cerf-volant sonore v5.16</title>
+  <title>Cerf-volant sonore v5.17</title>
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap"
     rel="stylesheet">
   <style>
@@ -294,7 +294,7 @@
 
 <body>
   <main>
-    <h1>Cerf-volant sonore <small style="font-size:.5em;font-weight:400;opacity:.6">v5.16</small></h1>
+    <h1>Cerf-volant sonore <small style="font-size:.5em;font-weight:400;opacity:.6">v5.17</small></h1>
     <p class="sub">Choisissez une source, cliquez les sommets du cerf-volant pour l’identifier, puis écoutez-le jouer.</p>
 
     <div class="layout">
@@ -1582,7 +1582,7 @@ async function keepAwake() { try { if (navigator.wakeLock && document.visibility
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") { keepAwake(); if (ac && ac.state !== "running") ac.resume().catch(() => { }) } });
 
 /* ---------- Mesures ---------- */
-const SRC = [["none", "Aucune"], ["x", "Position X"], ["y", "Position Y"], ["s", "Distance"], ["spd", "Vitesse"], ["vx", "Direction horizontale"], ["vy", "Direction verticale"], ["ang", "Angle (rotation)"], ["rot", "Vitesse de rotation"], ["spin", "Intensité de rotation"], ["tilt", "Inclinaison"], ["pitch", "Tangage (ampleur)"], ["yaw", "Lacet (ampleur)"]];
+const SRC = [["none", "Aucune"], ["x", "Position X"], ["y", "Position Y"], ["s", "Distance"], ["spd", "Vitesse"], ["vx", "Déplacement gauche ↔ droite"], ["vy", "Montée ↔ descente"], ["ang", "Orientation (nez en haut → en bas)"], ["rot", "Rotation (intensité)"], ["tilt", "Inclinaison"]];
 const cl = v => Math.min(1, Math.max(0, v));
 const DIST = { h: [], r: [], lo: 0, hi: 0, t: 0, d: 0 }; // distance : 0 = au plus près, 1 = au plus loin, d’après le vol des 60 dernières secondes
 function distTick() { // la taille apparente est bruitée (flou, bord, morceau caché) : médiane glissante, puis bornes sur les 10–90 % du vol récent, en échelle logarithmique
@@ -1593,8 +1593,10 @@ function distTick() { // la taille apparente est bruitée (flou, bord, morceau c
   let lo = v[Math.floor(v.length * .1)], hi = v[Math.ceil(v.length * .9) - 1]; const mid = (lo + hi) / 2; if (hi - lo < .4) { lo = mid - .2; hi = mid + .2 } // plage minimale (≈ ×1,5) : un vol presque immobile ne fait pas tout varier
   DIST.lo = lo; DIST.hi = hi;
 }
+const ROTS = { v: 0, t: 0 }; // intensité de rotation lissée (le roulis image par image est bruité)
+function rotTick() { const now = performance.now(), dt = ROTS.t ? Math.min(.5, (now - ROTS.t) / 1000) : 0; ROTS.t = now; const r = tr.found ? Math.abs(tr.rot || 0) : 0; ROTS.v += (r - ROTS.v) * Math.min(1, dt / (r > ROTS.v ? .15 : .4)) } // monte vite, retombe en douceur
 const distN = () => DIST.hi > DIST.lo ? cl((DIST.d - DIST.lo) / (DIST.hi - DIST.lo)) : .5;
-function srcVal(k) { return k === "x" ? tr.x : k === "y" ? tr.y : k === "s" ? distN() : k === "spd" ? cl(tr.spd / .5) : k === "vx" ? cl(.5 + tr.vx) : k === "vy" ? cl(.5 + tr.vy) : k === "ang" ? ((tr.ang / (2 * Math.PI)) % 1 + 1) % 1 : k === "rot" ? cl(.5 + tr.rot / 8) : k === "dm" ? cl((tr.dm - 1) / 11) : k === "spin" ? cl(Math.abs(tr.rot) / 10) : k === "tilt" ? cl((tr.tilt || 0) / 1.5708) : k === "pitch" ? cl((tr.pitch || 0) / 1.5708) : k === "yaw" ? cl((tr.yaw || 0) / 1.5708) : .5 }
+function srcVal(k) { return k === "x" ? tr.x : k === "y" ? tr.y : k === "s" ? distN() : k === "spd" ? cl(tr.spd / .5) : k === "vx" ? cl(.5 + tr.vx) : k === "vy" ? cl(.5 + 2.5 * tr.vy) : k === "ang" ? (1 - Math.cos(tr.ang || 0)) / 2 : k === "rot" ? cl(ROTS.v / 6) : k === "tilt" ? cl((tr.tilt || 0) / 1.5708) : .5 }
 $("meas").innerHTML = SRC.slice(1).map(([k, l]) => `<div class="bar">${l}${k === "s" ? ' <span id="m_st" style="color:var(--mute)"></span>' : ""}<i id="m_${k}"></i></div>`).join("");
 
 /* ---------- Correspondances mesure → paramètre ---------- */
@@ -1636,7 +1638,7 @@ const pick = (L, freq) => { const m = 12 * Math.log2(freq / 440) + 69; return L.
 const IDEF = {
   1: { snd: "flute", mode: "melody", rlo: 57, rhi: 81, vol: 70, prog: 73, map: { pitch: ["x", 0, .5, 1], rate: ["spd", 0, .4, 1], len: ["none", 0, .5, 1], vol: ["y", 1, .6, .5], pan: ["none", 0, .5, 1], bright: ["y", 1, .5, 1], var: ["none", 0, .3, 1], vel: ["none", 0, .5, 1], att: ["none", 0, .5, 1], rel: ["none", 0, .5, 1], vib: ["none", 0, 0, 1], sil: ["none", 0, 0, 1] } },
   2: { snd: "vibes", mode: "arp", rlo: 48, rhi: 72, vol: 70, prog: 11, map: { pitch: ["x", 0, .5, 1], rate: ["spd", 0, .5, 1], len: ["none", 0, .5, 1], vol: ["none", 0, .7, 1], pan: ["x", 0, .5, 1], bright: ["none", 0, .85, 1], var: ["none", 0, .5, 1], vel: ["none", 0, .5, 1], att: ["none", 0, .5, 1], rel: ["none", 0, .5, 1], vib: ["none", 0, 0, 1], sil: ["none", 0, 0, 1] } },
-  3: { snd: "cordes", mode: "pad", free: true, rlo: 33, rhi: 48, vol: 60, prog: 48, map: { pitch: ["y", 1, .5, 1], rate: ["spin", 0, .5, 1], len: ["none", 0, .5, 1], vol: ["none", 0, .6, 1], pan: ["none", 0, .5, 1], bright: ["none", 0, .6, 1], var: ["none", 0, .2, 1], vel: ["none", 0, .5, 1], att: ["none", 0, .5, 1], rel: ["none", 0, .5, 1], vib: ["none", 0, 0, 1], sil: ["none", 0, 0, 1] } }
+  3: { snd: "cordes", mode: "pad", free: true, rlo: 33, rhi: 48, vol: 60, prog: 48, map: { pitch: ["y", 1, .5, 1], rate: ["rot", 0, .5, 1], len: ["none", 0, .5, 1], vol: ["none", 0, .6, 1], pan: ["none", 0, .5, 1], bright: ["none", 0, .6, 1], var: ["none", 0, .2, 1], vel: ["none", 0, .5, 1], att: ["none", 0, .5, 1], rel: ["none", 0, .5, 1], vib: ["none", 0, 0, 1], sil: ["none", 0, 0, 1] } }
 };
 const cloneMap = (n, ch) => { const m = JSON.parse(JSON.stringify(IDEF[n].map)); Object.assign(m, ch || {}); return m };
 IDEF[4] = { snd: "marimba", mode: "note", rlo: 60, rhi: 84, vol: 60, prog: 12, map: cloneMap(2, { pan: ["x", 1, .5, 1] }) };
@@ -2056,7 +2058,7 @@ function updateSound() {
   const t = ac.currentTime;
   INS.forEach(I => I.filt.frequency.setTargetAtTime(700 * Math.pow(2, N(I.p + "bright") * 3.2), t, .1));
   wet.gain.setTargetAtTime(.05 + .7 * N("reverb"), t, .2);
-  distTick(); SRC.slice(1).forEach(([k]) => { $("m_" + k).style.width = srcVal(k) * 100 + "%" });
+  distTick(); rotTick(); SRC.slice(1).forEach(([k]) => { $("m_" + k).style.width = srcVal(k) * 100 + "%" });
   { const e = $("m_st"); const f = x => Math.exp(x).toFixed(1).replace(".", ","); if (e) e.textContent = tr.found && DIST.hi > DIST.lo ? f(DIST.d) + " m (" + f(DIST.lo) + " – " + f(DIST.hi) + ")" : "" }
   $("dinfo").textContent = tr.found ? "Distance estimée : " + tr.dm.toFixed(1) + " m (inclinaison prise en compte) · roulis " + Math.round(tr.ang * 180 / Math.PI) + "° · traitement " + (tr.ms || 0).toFixed(0) + " ms · audio " + (((ac.baseLatency || 0) + (ac.outputLatency || 0)) * 1000).toFixed(0) + " ms" : "Distance estimée : –";
   ;$("dinfo").textContent += MVINFO();
@@ -2524,7 +2526,7 @@ $("qsub").addEventListener("change", () => { QT0 = -1 });
       const o = readP(); delete o[n]; writeP(o); refreshPresets(); say("Préférences « " + n + " » supprimées.");
     });
     refreshPresets();
-    const snapNow = () => ({ v: 2, ui: Object.fromEntries(PREF_IDS.map(i => [i, $(i).value])), map: JSON.parse(JSON.stringify(MAP)) });
+    const snapNow = () => ({ v: 3, ui: Object.fromEntries(PREF_IDS.map(i => [i, $(i).value])), map: JSON.parse(JSON.stringify(MAP)) });
     $("pExp").addEventListener("click", () => { // un fichier = un jeu : les réglages en cours, sous le nom donné
       try {
         const name = $("pname").value.trim() || $("presets").value || "reglages";
@@ -2564,6 +2566,9 @@ $("qsub").addEventListener("change", () => { QT0 = -1 });
         mp = JSON.parse(JSON.stringify(mp));
         for (const k in mp) { const o = mp[k]; if (!o || typeof o !== "object") continue; if (o.src === "s") o.inv = "inv" in o ? !o.inv : !(MAP[k] && MAP[k].inv); else if (o.src === "dm") o.src = "s" }
       }
+      if (!(p.v >= 3)) { // mesures retirées : tangage et lacet → inclinaison, intensité de rotation → rotation
+        mp = JSON.parse(JSON.stringify(mp)); for (const k in mp) { const o = mp[k]; if (o && typeof o === "object") o.src = o.src === "pitch" || o.src === "yaw" ? "tilt" : o.src === "spin" ? "rot" : o.src }
+      }
       PREF_IDS.forEach(i => {
         const el = $(i); if (!el || !(i in ui)) return; const v = okVal(el, ui[i]);
         if (v === null) { bad++; return }
@@ -2581,7 +2586,7 @@ $("qsub").addEventListener("change", () => { QT0 = -1 });
       if (!DEF) return; const ui = {}, map = {};
       PREF_IDS.forEach(i => { const v = $(i).value; if (v !== DEF.ui[i]) ui[i] = v });
       for (const k in MAP) { const d = DEF.map[k] || {}, o = {}; for (const f in MAPF) if (MAP[k][f] !== d[f]) o[f] = MAP[k][f]; if (Object.keys(o).length) map[k] = o }
-      try { localStorage.setItem(PREF_KEY, JSON.stringify({ v: 2, ui, map })) } catch (e) { }
+      try { localStorage.setItem(PREF_KEY, JSON.stringify({ v: 3, ui, map })) } catch (e) { }
     }
     // réglages de son d’usine (choisis par Pierre le 2 décembre 2026) : instruments, rythme, harmonie, correspondances ; le suivi garde ses propres valeurs
     const SOUND_DEF = {"ui":{"ninst":"1,2,3","qsub":"4","qbpm":"110","qamt":"100","qswg":"36","seed":"1","tonic":"2","scale":"min","hon":"1","hprog":"6","hsrc":"time","hmod":"2","hdur":"8","hcoh":"safe","i1_snd":"sf2","i1_mode":"melody","i1_auto":"rand","i1_modes":"chord,arp,melody,pad","i1_dur":"20","i1_src":"spd","i1_th":"35","i1_mlo":"pad","i1_mhi":"arp","i1_rlo":"57","i1_rhi":"93","i1_vol":"70","i1_pan":"0","i1_rea":"66","i1_q":"grid","i1_sila":"73","i1_midiCh":"1","i1_midiProg":"73","i1_root":"C4","i1_sfkey":"0:73","i2_snd":"sf2","i2_mode":"arp","i2_auto":"rand","i2_modes":"chord,arp,melody,pad","i2_dur":"20","i2_src":"spd","i2_th":"35","i2_mlo":"pad","i2_mhi":"arp","i2_rlo":"48","i2_rhi":"72","i2_vol":"70","i2_pan":"0","i2_rea":"79","i2_q":"grid","i2_sila":"88","i2_midiCh":"2","i2_midiProg":"11","i2_root":"C4","i2_sfkey":"0:11","i3_snd":"sf2","i3_mode":"chord","i3_auto":"rand","i3_modes":"chord,arp,melody,pad","i3_dur":"20","i3_src":"spd","i3_th":"35","i3_mlo":"pad","i3_mhi":"arp","i3_rlo":"33","i3_rhi":"48","i3_vol":"60","i3_pan":"0","i3_rea":"50","i3_q":"grid","i3_sila":"83","i3_midiCh":"3","i3_midiProg":"48","i3_root":"C4","i3_sfkey":"0:99","i4_snd":"marimba","i4_mode":"note","i4_auto":"rand","i4_modes":"chord,arp,melody,pad","i4_dur":"20","i4_src":"spd","i4_th":"35","i4_mlo":"pad","i4_mhi":"arp","i4_rlo":"60","i4_rhi":"84","i4_vol":"60","i4_pan":"0","i4_rea":"50","i4_q":"grid","i4_sila":"30","i4_midiCh":"4","i4_midiProg":"12","i4_root":"C4","i4_sfkey":"0:12","i5_snd":"harpe","i5_mode":"arp","i5_auto":"rand","i5_modes":"chord,arp,melody,pad","i5_dur":"20","i5_src":"spd","i5_th":"35","i5_mlo":"pad","i5_mhi":"arp","i5_rlo":"45","i5_rhi":"69","i5_vol":"60","i5_pan":"0","i5_rea":"50","i5_q":"grid","i5_sila":"30","i5_midiCh":"5","i5_midiProg":"46","i5_root":"C4","i5_sfkey":"0:46","i6_snd":"musicbox","i6_mode":"note","i6_auto":"rand","i6_modes":"chord,arp,melody,pad","i6_dur":"20","i6_src":"spd","i6_th":"35","i6_mlo":"pad","i6_mhi":"arp","i6_rlo":"72","i6_rhi":"96","i6_vol":"50","i6_pan":"0","i6_rea":"50","i6_q":"grid","i6_sila":"30","i6_midiCh":"6","i6_midiProg":"10","i6_root":"C4","i6_sfkey":"0:10"},"map":{"i1_pitch":{"src":"y","inv":true,"base":0.5,"amt":1},"i1_rate":{"src":"spd","inv":false,"base":0.22,"amt":1},"i1_len":{"src":"s","inv":false,"base":0.86,"amt":1},"i1_vol":{"src":"spd","inv":true,"base":0.6,"amt":1.78},"i1_pan":{"src":"none","inv":false,"base":0.5,"amt":1.9},"i1_bright":{"src":"ang","inv":true,"base":0.5,"amt":1},"i1_var":{"src":"none","inv":false,"base":0.3,"amt":1},"i1_vel":{"src":"none","inv":false,"base":0.5,"amt":1},"i1_att":{"src":"none","inv":false,"base":0.5,"amt":1},"i1_rel":{"src":"none","inv":false,"base":0.5,"amt":1.66},"i1_vib":{"src":"none","inv":false,"base":0,"amt":1},"i1_sil":{"src":"none","inv":false,"base":0,"amt":1},"i2_pitch":{"src":"y","inv":false,"base":0.5,"amt":1},"i2_rate":{"src":"spd","inv":false,"base":0.23,"amt":1},"i2_len":{"src":"none","inv":false,"base":0.5,"amt":1},"i2_vol":{"src":"none","inv":false,"base":0.7,"amt":1},"i2_pan":{"src":"x","inv":false,"base":0.5,"amt":1},"i2_bright":{"src":"none","inv":false,"base":0.85,"amt":1},"i2_var":{"src":"none","inv":false,"base":0.5,"amt":1},"i2_vel":{"src":"none","inv":false,"base":0.5,"amt":1},"i2_att":{"src":"none","inv":false,"base":0.5,"amt":1},"i2_rel":{"src":"none","inv":false,"base":0.5,"amt":1},"i2_vib":{"src":"none","inv":false,"base":0,"amt":1},"i2_sil":{"src":"none","inv":false,"base":0,"amt":1},"i3_pitch":{"src":"y","inv":true,"base":0.5,"amt":1},"i3_rate":{"src":"spin","inv":false,"base":0.5,"amt":1},"i3_len":{"src":"none","inv":false,"base":0.5,"amt":1},"i3_vol":{"src":"none","inv":false,"base":0.6,"amt":1},"i3_pan":{"src":"none","inv":false,"base":0.5,"amt":1},"i3_bright":{"src":"none","inv":false,"base":0.6,"amt":1},"i3_var":{"src":"none","inv":false,"base":0.2,"amt":1},"i3_vel":{"src":"none","inv":false,"base":0.5,"amt":1},"i3_att":{"src":"none","inv":false,"base":0.5,"amt":1},"i3_rel":{"src":"none","inv":false,"base":0.5,"amt":1},"i3_vib":{"src":"none","inv":false,"base":0,"amt":1},"i3_sil":{"src":"none","inv":false,"base":0,"amt":1},"i4_pitch":{"src":"x","inv":false,"base":0.5,"amt":1},"i4_rate":{"src":"spd","inv":false,"base":0.5,"amt":1},"i4_len":{"src":"none","inv":false,"base":0.5,"amt":1},"i4_vol":{"src":"none","inv":false,"base":0.7,"amt":1},"i4_pan":{"src":"x","inv":true,"base":0.5,"amt":1},"i4_bright":{"src":"none","inv":false,"base":0.85,"amt":1},"i4_var":{"src":"none","inv":false,"base":0.5,"amt":1},"i4_vel":{"src":"none","inv":false,"base":0.5,"amt":1},"i4_att":{"src":"none","inv":false,"base":0.5,"amt":1},"i4_rel":{"src":"none","inv":false,"base":0.5,"amt":1},"i4_vib":{"src":"none","inv":false,"base":0,"amt":1},"i4_sil":{"src":"none","inv":false,"base":0,"amt":1},"i5_pitch":{"src":"y","inv":true,"base":0.5,"amt":1},"i5_rate":{"src":"spd","inv":false,"base":0.5,"amt":1},"i5_len":{"src":"none","inv":false,"base":0.5,"amt":1},"i5_vol":{"src":"none","inv":false,"base":0.7,"amt":1},"i5_pan":{"src":"x","inv":false,"base":0.5,"amt":1},"i5_bright":{"src":"none","inv":false,"base":0.85,"amt":1},"i5_var":{"src":"none","inv":false,"base":0.5,"amt":1},"i5_vel":{"src":"none","inv":false,"base":0.5,"amt":1},"i5_att":{"src":"none","inv":false,"base":0.5,"amt":1},"i5_rel":{"src":"none","inv":false,"base":0.5,"amt":1},"i5_vib":{"src":"none","inv":false,"base":0,"amt":1},"i5_sil":{"src":"none","inv":false,"base":0,"amt":1},"i6_pitch":{"src":"x","inv":false,"base":0.5,"amt":1},"i6_rate":{"src":"spd","inv":false,"base":0.4,"amt":1},"i6_len":{"src":"none","inv":false,"base":0.5,"amt":1},"i6_vol":{"src":"y","inv":true,"base":0.6,"amt":0.5},"i6_pan":{"src":"none","inv":false,"base":0.5,"amt":1},"i6_bright":{"src":"y","inv":true,"base":0.5,"amt":1},"i6_var":{"src":"none","inv":false,"base":0.3,"amt":1},"i6_vel":{"src":"none","inv":false,"base":0.5,"amt":1},"i6_att":{"src":"none","inv":false,"base":0.5,"amt":1},"i6_rel":{"src":"none","inv":false,"base":0.5,"amt":1},"i6_vib":{"src":"none","inv":false,"base":0,"amt":1},"i6_sil":{"src":"none","inv":false,"base":0,"amt":1},"reverb":{"src":"s","inv":true,"base":0.5,"amt":1}}};
