@@ -4,7 +4,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Cerf-volant sonore v5.23</title>
+  <title>Cerf-volant sonore v5.24</title>
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap"
     rel="stylesheet">
   <style>
@@ -294,7 +294,7 @@
 
 <body>
   <main>
-    <h1>Cerf-volant sonore <small style="font-size:.5em;font-weight:400;opacity:.6">v5.23</small></h1>
+    <h1>Cerf-volant sonore <small style="font-size:.5em;font-weight:400;opacity:.6">v5.24</small></h1>
     <p class="sub">Choisissez une source, cliquez les sommets du cerf-volant pour l’identifier, puis écoutez-le jouer.</p>
 
     <div class="layout">
@@ -1973,7 +1973,7 @@ function insTick(I, now, dt) {
   if (mode !== I.prev0) { I.prev0 = mode; I.acc = ms; I.arp = -1 }
   if (!(tr.found || IMU.live) || muted || (vid.paused && !IMU.live)) { I.acc = ms; I.schedBar = null; I.Q = []; return }
   if (perc || (EL(I, "q").value === "grid" && mode === "melody")) { phraseTick(I, perc, k); return } // motifs de percussion (toujours sur la mesure) et phrases mélodiques (si calé)
-  I.acc += dt; if (I.acc < ms) return; I.acc = 0;
+  I.acc += dt; if (I.acc < ms) return; I.acc = 0; DIAG.lastOk = performance.now(); // décision prise (note ou silence voulu) : le moteur tourne
   // silences : fréquence de base (interaction « Silences ») + aléa qui dérive lentement
   if (!I.silT || now > I.silT) { I.silD = Math.random() * 2 - 1; I.silT = now + 2000 + Math.random() * 4000 }
   I.silE = (I.silE ?? 0) + ((I.silD || 0) - (I.silE ?? 0)) * .15;
@@ -2069,7 +2069,7 @@ function diagWatch(now) {
   if (ac.currentTime !== DIAG.ct) { DIAG.ct = ac.currentTime; DIAG.ctAt = now }
   if (now - DIAG.upd < 500) return; DIAG.upd = now;
   const el = $("diag"); if (!el) return;
-  const should = (tr.found || IMU.live) && !muted && (!vid.paused || IMU.live), maxMs = Math.max(0, ...INS.map(I => I.msCur || 0));
+  const should = (tr.found || IMU.live) && !muted && (!vid.paused || IMU.live) && !LOOP.src, maxMs = Math.max(0, ...INS.map(I => I.msCur || 0));
   const since = DIAG.lastOk ? now - DIAG.lastOk : 0, stalled = ac.state === "running" && now - DIAG.ctAt > 1500;
   const bad = should && DIAG.lastOk && (since > Math.max(4000, 4 * maxMs) || stalled || (ac.state !== "running" && since > 2500));
   if (now < DIAG.hideUntil) { el.hidden = true; return }
