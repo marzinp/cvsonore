@@ -4,7 +4,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Cerf-volant sonore v5.14</title>
+  <title>Cerf-volant sonore v5.15</title>
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap"
     rel="stylesheet">
   <style>
@@ -294,7 +294,7 @@
 
 <body>
   <main>
-    <h1>Cerf-volant sonore <small style="font-size:.5em;font-weight:400;opacity:.6">v5.14</small></h1>
+    <h1>Cerf-volant sonore <small style="font-size:.5em;font-weight:400;opacity:.6">v5.15</small></h1>
     <p class="sub">Choisissez une source, cliquez les sommets du cerf-volant pour l’identifier, puis écoutez-le jouer.</p>
 
     <div class="layout">
@@ -1664,7 +1664,7 @@ const inl = "background:var(--bg);color:var(--ink);border:0;border-radius:8px;pa
 function panelHTML(n) {
   const p = "i" + n + "_";
   return `
-  <div class="mrow">
+  <details class="sec isec" data-isec="son" open><summary><h2 style="font-size:.95rem">Son</h2></summary><div class="mrow">
     <div style="display:flex;justify-content:flex-end"><button id="${p}rm" title="Retirer cet instrument" aria-label="Retirer cet instrument" style="padding:3px 8px;line-height:1;display:inline-flex;align-items:center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v6M14 11v6"/></svg></button></div>
     <div class="mh"><b>Son</b><select id="${p}snd" aria-label="Son de l’instrument ${n}"></select></div>
     <div id="${p}midibox" style="display:none;margin-top:8px">
@@ -1684,7 +1684,8 @@ function panelHTML(n) {
     </div>
     <div class="mh" style="margin-top:8px"><b style="flex:1 1 120px;font-weight:400;color:var(--mute);font-size:.85rem">Échantillons</b><label class="btn">Charger<input type="file" id="${p}file" accept="audio/*" multiple></label><label>note <input id="${p}root" value="C4" style="width:3.4em;${inl}"></label><button id="${p}x">Retirer</button></div>
   </div>
-  <div class="mrow">
+  </details>
+  <details class="sec isec" data-isec="reglages" open><summary><h2 style="font-size:.95rem">Volume, rythme et registre</h2></summary><div class="mrow">
     <div class="sl"><span>Volume</span><input type="range" id="${p}vol" min="0" max="100" value="70"><output id="${p}volo">70</output></div>
     <div class="sl"><span>Panoramique</span><input type="range" id="${p}pan" min="-100" max="100" value="0"><output id="${p}pano">0</output></div>
     <div class="sl" title="Vitesse à laquelle la mélodie rejoint la hauteur demandée par la mesure : 0 = un degré de gamme par note (lent), 50 % = la moitié de l’écart à chaque note, 100 % = saut direct. Ne concerne que le mode mélodie."><span>Réactivité mélodie</span><input type="range" id="${p}rea" min="0" max="100" value="50"><output id="${p}reao">50</output></div>
@@ -1692,7 +1693,8 @@ function panelHTML(n) {
     <div class="sl" title="Variation au hasard de la fréquence des silences, qui change lentement (toutes les quelques secondes) : des passages plus aérés, d’autres plus denses. La fréquence de base se règle dans « Silences » des interactions avec les mesures."><span>Aléa des silences</span><input type="range" id="${p}sila" min="0" max="100" value="30"><output id="${p}silao">30</output></div>
     <div class="mh" style="margin-top:6px"><b style="flex:1 1 90px;font-weight:400;color:var(--mute);font-size:.85rem">Registre</b><label>de <select id="${p}rlo" aria-label="Note la plus grave">${noteOpts}</select></label><label>à <select id="${p}rhi" aria-label="Note la plus aiguë">${noteOpts}</select></label></div>
   </div>
-  <div class="mrow">
+  </details>
+  <details class="sec isec" data-isec="jeu" open><summary><h2 style="font-size:.95rem">Jeu</h2></summary><div class="mrow">
     <div class="mh"><b>Jeu</b><select id="${p}mode" aria-label="Mode de jeu">${modeOpts}<option value="auto">Automatique (change de mode)</option></select><span id="${p}st" style="color:var(--mute);font-size:.85rem"></span></div>
     <div id="${p}autobox" style="display:none;margin-top:8px">
       <div class="mh"><label>Changement <select id="${p}auto" aria-label="Déclencheur du changement de mode"><option value="rand">Aléatoire</option><option value="thr">Seuil sur une mesure</option></select></label></div>
@@ -1708,11 +1710,18 @@ function panelHTML(n) {
       </div>
     </div>
   </div>
-  <h2 style="font-size:.95rem">Interactions avec les mesures</h2>
-  <div id="${p}map"></div>`;
+  </details>
+  <details class="sec isec" data-isec="interactions" open><summary><h2 style="font-size:.95rem">Interactions avec les mesures</h2></summary>
+  <div id="${p}map"></div>
+  </details>`;
 }
 $("tabbar").innerHTML = INS.map(I => `<button role="tab" id="tab${I.n}" aria-controls="panel${I.n}" aria-selected="${I.n === 1}">Instrument ${I.n}</button>`).join("") + `<button id="addins" aria-label="Ajouter un instrument">+ Ajouter</button>`;
 $("panels").innerHTML = INS.map(I => `<div role="tabpanel" id="panel${I.n}" aria-labelledby="tab${I.n}"${I.n === 1 ? "" : " hidden"}>${panelHTML(I.n)}</div>`).join("");
+{ // volets des instruments : ouverts ou fermés ensemble (même volet dans tous les instruments), mémorisés
+  let st = {}; try { st = JSON.parse(localStorage.getItem("cvs_isec") || "{}") } catch (e) { }
+  const all = () => $("panels").querySelectorAll("details.isec");
+  all().forEach(d => { if (st[d.dataset.isec] === false) d.open = false; d.addEventListener("toggle", () => { if (st[d.dataset.isec] === d.open) return; st[d.dataset.isec] = d.open; all().forEach(o => { if (o.dataset.isec === d.dataset.isec && o.open !== d.open) o.open = d.open }); try { localStorage.setItem("cvs_isec", JSON.stringify(st)) } catch (e) { } }) });
+}
 function tabLabel(I) { const k = EL(I, "snd").value; $("tab" + I.n).textContent = (INS.filter(J => J.on).length > 2 ? "" : "Instrument ") + I.n + " · " + (k === "midi" ? "MIDI" : k === "sf2" && I.sfName ? I.sfName : (SNDN[k] || "").replace(/ \(.*\)/, "")) }
 function showTab(n) { INS.forEach(I => { $("panel" + I.n).hidden = I.n !== n; $("tab" + I.n).setAttribute("aria-selected", I.n === n) }) }
 INS.forEach(I => $("tab" + I.n).addEventListener("click", () => showTab(I.n)));
@@ -2709,7 +2718,7 @@ $("imusim").addEventListener("click", () => {
 });
 
 /* ---------- Cadres principaux repliables (état mémorisé sur l’appareil) ---------- */
-document.querySelectorAll("details.sec").forEach(d => {
+document.querySelectorAll("details.sec[data-sec]").forEach(d => {
   const k = "kite_sec_" + d.dataset.sec;
   try { if (localStorage.getItem(k) === "0") d.open = false } catch (e) { }
   d.addEventListener("toggle", () => { try { localStorage.setItem(k, d.open ? "1" : "0") } catch (e) { } });
