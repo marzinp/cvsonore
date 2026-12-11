@@ -4,7 +4,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Cerf-volant sonore v5.26</title>
+  <title>Cerf-volant sonore v5.27</title>
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap"
     rel="stylesheet">
   <style>
@@ -309,7 +309,7 @@
 
 <body>
   <main>
-    <h1>Cerf-volant sonore <small style="font-size:.5em;font-weight:400;opacity:.6">v5.26</small></h1>
+    <h1>Cerf-volant sonore <small style="font-size:.5em;font-weight:400;opacity:.6">v5.27</small></h1>
     <p class="sub">Choisissez une source, cliquez les sommets du cerf-volant pour l’identifier, puis écoutez-le jouer.</p>
 
     <div class="layout">
@@ -2848,8 +2848,76 @@ function recMime(mp4) { const l = mp4 ? [...REC_MP4, ...REC_WEBM] : [...REC_WEBM
   try { cb.checked = localStorage.getItem("kite_recmp4") === "1" } catch (e) { }
   cb.addEventListener("change", () => { try { localStorage.setItem("kite_recmp4", cb.checked ? "1" : "0") } catch (e) { } });
 })();
-function recFinish(type) {
-  const blob = new Blob(recChunks, { type: type || "video/webm" }), ext = /mp4/.test(blob.type) ? "mp4" : "webm", a = document.createElement("a");
+function mp4Defrag(ab) { // MP4 fragmenté (MediaRecorder) → MP4 classique (tables d’échantillons complètes, durée exacte, « moov » en tête) : accepté par les galeries, WhatsApp…
+  const u = new Uint8Array(ab), v = new DataView(ab), rd64 = o => v.getUint32(o) * 4294967296 + v.getUint32(o + 4), typ = o => String.fromCharCode(u[o + 4], u[o + 5], u[o + 6], u[o + 7]);
+  const kids = (s, e) => { const L = []; for (let o = s; o + 8 <= e;) { let z = v.getUint32(o), h = 8; if (z === 1) { z = rd64(o + 8); h = 16 } else if (z === 0) z = e - o; if (z < 8 || o + z > e) break; L.push({ t: typ(o), o, z, h }); o += z } return L };
+  const sub = b => b ? kids(b.o + b.h, b.o + b.z) : [], one = (L, t) => L.find(b => b.t === t), raw = b => u.subarray(b.o, b.o + b.z);
+  const top = kids(0, u.length), moov = one(top, "moov"), ftyp = one(top, "ftyp"); if (!moov || !top.some(b => b.t === "moof")) return null;
+  const mk = sub(moov), mvhd = one(mk, "mvhd"), mvex = one(mk, "mvex"); if (!mvhd) return null;
+  const mvTS = u[mvhd.o + 8] === 1 ? v.getUint32(mvhd.o + 28) : v.getUint32(mvhd.o + 20);
+  const TR = [], TI = {};
+  for (const tk of mk.filter(b => b.t === "trak")) {
+    const tc = sub(tk), th = one(tc, "tkhd"), md = one(tc, "mdia"), mdc = sub(md), mh = one(mdc, "mdhd"), hd = one(mdc, "hdlr"), mi = one(mdc, "minf"), mic = sub(mi), st = one(mic, "stbl"), sd = st && one(sub(st), "stsd");
+    if (!th || !mh || !hd || !mi || !sd) return null;
+    const id = u[th.o + 8] === 1 ? v.getUint32(th.o + 28) : v.getUint32(th.o + 20);
+    const T = { id, th, mh, hd, mic, sd, edts: one(tc, "edts"), ts: u[mh.o + 8] === 1 ? v.getUint32(mh.o + 28) : v.getUint32(mh.o + 20), vid: String.fromCharCode(...u.subarray(hd.o + 16, hd.o + 20)) === "vide", S: [], dd: 0, ds: 0, df: 0 };
+    TR.push(T); TI[id] = T;
+  }
+  for (const tx of sub(mvex)) if (tx.t === "trex") { const T = TI[v.getUint32(tx.o + 12)]; if (T) { T.dd = v.getUint32(tx.o + 20); T.ds = v.getUint32(tx.o + 24); T.df = v.getUint32(tx.o + 28) } }
+  for (const mf of top.filter(b => b.t === "moof")) for (const tf of sub(mf).filter(b => b.t === "traf")) {
+    const tc = sub(tf), hd = one(tc, "tfhd"); if (!hd) continue;
+    const fl = v.getUint32(hd.o + 8) & 0xffffff, T = TI[v.getUint32(hd.o + 12)]; if (!T) continue;
+    let p = hd.o + 16, base = mf.o, dd = T.dd, ds = T.ds, df = T.df;
+    if (fl & 1) { base = rd64(p); p += 8 } if (fl & 2) p += 4; if (fl & 8) { dd = v.getUint32(p); p += 4 } if (fl & 0x10) { ds = v.getUint32(p); p += 4 } if (fl & 0x20) df = v.getUint32(p);
+    let next = null; // sans décalage explicite, un trun suit le précédent
+    for (const tr of tc.filter(b => b.t === "trun")) {
+      const f = v.getUint32(tr.o + 8) & 0xffffff, n = v.getUint32(tr.o + 12); let q = tr.o + 16, pos = next !== null ? next : base, ff = null;
+      if (f & 1) { pos = base + v.getInt32(q); q += 4 } if (f & 4) { ff = v.getUint32(q); q += 4 }
+      for (let i = 0; i < n; i++) {
+        const d = (f & 0x100) ? v.getUint32(q) : dd; if (f & 0x100) q += 4; const z = (f & 0x200) ? v.getUint32(q) : ds; if (f & 0x200) q += 4;
+        let sf = (f & 0x400) ? v.getUint32(q) : (i === 0 && ff !== null ? ff : df); if (f & 0x400) q += 4; const ct = (f & 0x800) ? v.getInt32(q) : 0; if (f & 0x800) q += 4;
+        T.S.push({ pos, z, d, sync: !(sf & 0x10000), ct }); pos += z;
+      }
+      next = pos;
+    }
+  }
+  if (!TR.some(T => T.S.length)) return null;
+  // ---------- écriture ----------
+  const enc = s => [...s].map(c => c.charCodeAt(0));
+  const box = (t, ...parts) => { const L = parts.map(p => p instanceof Uint8Array ? p : new Uint8Array(p)), n = 8 + L.reduce((a, b) => a + b.length, 0), o = new Uint8Array(n), w = new DataView(o.buffer); w.setUint32(0, n); o.set(enc(t), 4); let k = 8; for (const b of L) { o.set(b, k); k += b.length } return o };
+  const u32 = (...a) => { const o = new Uint8Array(4 * a.length), w = new DataView(o.buffer); a.forEach((x, i) => w.setUint32(4 * i, x >>> 0)); return o };
+  const i32 = x => { const o = new Uint8Array(4); new DataView(o.buffer).setInt32(0, x); return o };
+  const setDur = (b, off1, off0, d) => { const c = raw(b).slice(), w = new DataView(c.buffer); if (c[8] === 1) { w.setUint32(off1, Math.floor(d / 4294967296)); w.setUint32(off1 + 4, d % 4294967296) } else w.setUint32(off0, Math.min(d, 4294967295)); return c };
+  let mvDur = 0; for (const T of TR) { T.end = T.S.reduce((a, s) => a + s.d, 0); T.mvd = Math.round(T.end * mvTS / (T.ts || 1)); mvDur = Math.max(mvDur, T.mvd) }
+  const buildMoov = (offs, big) => {
+    const traks = TR.map((T, k) => {
+      const S = T.S, stts = []; for (const s of S) { const l = stts[stts.length - 1]; if (l && l[1] === s.d) l[0]++; else stts.push([1, s.d]) }
+      const parts = [raw(T.sd), box("stts", u32(0, stts.length), ...stts.map(([c, d]) => u32(c, d)))];
+      if (S.some(s => s.ct)) { const ct = []; for (const s of S) { const l = ct[ct.length - 1]; if (l && l[1] === s.ct) l[0]++; else ct.push([1, s.ct]) } parts.push(box("ctts", u32(0x01000000, ct.length), ...ct.map(([c, x]) => new Uint8Array([...u32(c), ...i32(x)])))) }
+      if (T.vid && S.some(s => !s.sync)) { const ix = []; S.forEach((s, i) => { if (s.sync) ix.push(i + 1) }); parts.push(box("stss", u32(0, ix.length), u32(...ix))) }
+      parts.push(box("stsc", u32(0, 1, 1, 1, 1)), box("stsz", u32(0, 0, S.length), u32(...S.map(s => s.z))));
+      parts.push(big ? box("co64", u32(0, S.length), ...offs[k].map(o => u32(Math.floor(o / 4294967296), o % 4294967296))) : box("stco", u32(0, S.length), u32(...offs[k])));
+      const minf = box("minf", ...T.mic.filter(b => b.t !== "stbl").map(raw), box("stbl", ...parts));
+      const mdia = box("mdia", setDur(T.mh, 32, 24, T.end), raw(T.hd), minf);
+      return box("trak", setDur(T.th, 36, 28, T.mvd), ...(T.edts ? [raw(T.edts)] : []), mdia); // liste d’édition conservée (décalage de départ de l’audio)
+    });
+    return box("moov", setDur(mvhd, 32, 24, mvDur), ...traks);
+  };
+  const ft = box("ftyp", enc("isom"), u32(512), enc("isomiso2avc1mp41"));
+  const order = []; TR.forEach((T, k) => T.S.forEach((s, i) => order.push([s, k, i]))); // échantillons entrelacés dans l’ordre du fichier d’origine
+  order.sort((a, b) => a[0].pos - b[0].pos);
+  const dataLen = order.reduce((a, x) => a + x[0].z, 0), big = dataLen > 4e9;
+  const dummy = TR.map(T => T.S.map(() => 0)), moovLen = buildMoov(dummy, big).length, mdatHdr = big ? 16 : 8;
+  const offs = TR.map(T => new Array(T.S.length)); let at = ft.length + moovLen + mdatHdr; for (const [s, k, i] of order) { offs[k][i] = at; at += s.z }
+  const mv = buildMoov(offs, big), out = new Uint8Array(ft.length + mv.length + mdatHdr + dataLen), w = new DataView(out.buffer);
+  out.set(ft, 0); out.set(mv, ft.length); let p = ft.length + mv.length;
+  if (big) { w.setUint32(p, 1); out.set(enc("mdat"), p + 4); w.setUint32(p + 8, Math.floor((dataLen + 16) / 4294967296)); w.setUint32(p + 12, (dataLen + 16) % 4294967296) } else { w.setUint32(p, dataLen + 8); out.set(enc("mdat"), p + 4) }
+  p += mdatHdr; for (const [s] of order) { out.set(u.subarray(s.pos, s.pos + s.z), p); p += s.z }
+  return out.buffer;
+}
+async function recFinish(type) {
+  let blob = new Blob(recChunks, { type: type || "video/webm" }); const ext = /mp4/.test(blob.type) ? "mp4" : "webm", a = document.createElement("a");
+  if (ext === "mp4") { $("recmsg").textContent = "Finalisation du MP4…"; try { const r = mp4Defrag(await blob.arrayBuffer()); if (r) blob = new Blob([r], { type: "video/mp4" }) } catch (e) { diagErr && diagErr(e, "finalisation MP4") } } // MP4 classique : bonne durée, lisible partout
   a.href = URL.createObjectURL(blob); a.download = "cerf-volant_" + new Date().toISOString().replace(/[:T]/g, "-").slice(0, 19) + "." + ext;
   document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
   $("recmsg").textContent = "Enregistrement terminé : " + (blob.size / 1048576).toFixed(1) + " Mo (" + ext + "), téléchargé."; recChunks = []
