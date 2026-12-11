@@ -4,7 +4,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Cerf-volant sonore v5.25</title>
+  <title>Cerf-volant sonore v5.26</title>
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap"
     rel="stylesheet">
   <style>
@@ -126,6 +126,21 @@
       cursor: pointer
     }
 
+    .maprow.unl { display: grid; grid-template-columns: minmax(0, 1fr) 7.5em minmax(70px, 1fr); align-items: center; column-gap: 8px; padding-top: 4px; padding-bottom: 4px }
+    .maprow.unl .mh { display: contents }
+    .maprow.unl .mh b { font-size: .85rem; font-weight: 500 }
+    .maprow.unl .mh select { width: 100%; min-width: 0 }
+    .maprow.unl .mh label, .maprow.unl .mr span:nth-child(2) { display: none }
+    .maprow.unl .mr { display: block; margin: 0 }
+    .maprow.unl .mr span:first-child { display: block; font-size: 0 }
+    .maprow.unl .mr span:first-child input { width: 100% }
+    .mapbox.showall .maprow.unl { display: block; padding-top: revert; padding-bottom: revert }
+    .mapbox.showall .maprow.unl .mh { display: flex }
+    .mapbox.showall .maprow.unl .mh b { font-size: revert; font-weight: revert }
+    .mapbox.showall .maprow.unl .mh label { display: revert }
+    .mapbox.showall .maprow.unl .mr { display: grid }
+    .mapbox.showall .maprow.unl .mr span:nth-child(2) { display: revert }
+    .mapbox.showall .maprow.unl .mr span:first-child { display: revert; font-size: revert }
     button.calon { background: #d6f1dc !important; border-color: #86c99a !important; color: #14532d !important }
     @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) button.calon { background: #1f4a2c !important; border-color: #3f8a55 !important; color: #d8f5df !important } }
     :root[data-theme="dark"] button.calon { background: #1f4a2c !important; border-color: #3f8a55 !important; color: #d8f5df !important }
@@ -294,7 +309,7 @@
 
 <body>
   <main>
-    <h1>Cerf-volant sonore <small style="font-size:.5em;font-weight:400;opacity:.6">v5.25</small></h1>
+    <h1>Cerf-volant sonore <small style="font-size:.5em;font-weight:400;opacity:.6">v5.26</small></h1>
     <p class="sub">Choisissez une source, cliquez les sommets du cerf-volant pour l’identifier, puis écoutez-le jouer.</p>
 
     <div class="layout">
@@ -1617,10 +1632,12 @@ function N(d) { const m = MAP[d]; if (!m) return d.endsWith("sil") ? 0 : .5; let
 function mapRows(list, box) {
   box.insertAdjacentHTML("beforeend", list.map(([id, l, s, inv, b, a]) => {
     MAP[id] = { src: s, inv: !!inv, base: b, amt: a };
-    return `<div class="mrow"><div class="mh"><b>${l}</b><select data-k="${id}" data-f="src" aria-label="Mesure pour ${l}">${SRC.map(([k, n]) => `<option value="${k}"${k === s ? " selected" : ""}>${n}</option>`).join("")}</select><label><input type="checkbox" data-k="${id}" data-f="inv"${inv ? " checked" : ""}>inversé</label></div><div class="mr"><span>Base<input type="range" min="0" max="100" value="${b * 100}" data-k="${id}" data-f="base"></span><span>Amplitude<input type="range" min="0" max="200" value="${a * 100}" data-k="${id}" data-f="amt"></span></div></div>`;
+    return `<div class="mrow maprow${s === "none" ? " unl" : ""}"><div class="mh"><b>${l}</b><select data-k="${id}" data-f="src" aria-label="Mesure pour ${l}">${SRC.map(([k, n]) => `<option value="${k}"${k === s ? " selected" : ""}>${n}</option>`).join("")}</select><label><input type="checkbox" data-k="${id}" data-f="inv"${inv ? " checked" : ""}>inversé</label></div><div class="mr"><span>Base<input type="range" min="0" max="100" value="${b * 100}" data-k="${id}" data-f="base"></span><span>Amplitude<input type="range" min="0" max="200" value="${a * 100}" data-k="${id}" data-f="amt"></span></div></div>`;
   }).join(""));
 }
-document.addEventListener("input", e => { const t = e.target, m = t.dataset && MAP[t.dataset.k]; if (!m) return; const f = t.dataset.f; m[f] = f === "src" ? t.value : f === "inv" ? t.checked : t.value / 100 });
+document.addEventListener("input", e => { const t = e.target, m = t.dataset && MAP[t.dataset.k]; if (!m) return; const f = t.dataset.f; m[f] = f === "src" ? t.value : f === "inv" ? t.checked : t.value / 100; if (f === "src") mapCompact() });
+function mapCompact() { document.querySelectorAll('select[data-f="src"]').forEach(sel => { const r = sel.closest(".maprow"); if (r) r.classList.toggle("unl", sel.value === "none") }) } // interaction sans mesure : ligne compacte (base seule)
+function mapAll(on) { document.querySelectorAll(".mapall input").forEach(c => c.checked = on); document.querySelectorAll(".mapbox").forEach(b => b.classList.toggle("showall", on)); try { localStorage.setItem("cvs_mapall", on ? "1" : "0") } catch (e) { } }
 
 /* ---------- Gamme, notes, utilitaires ---------- */
 const SCALES = { min: [0, 2, 3, 5, 7, 8, 10], maj: [0, 2, 4, 5, 7, 9, 11], dor: [0, 2, 3, 5, 7, 9, 10], pmin: [0, 3, 5, 7, 10], pmaj: [0, 2, 4, 7, 9], whole: [0, 2, 4, 6, 8, 10], chrom: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11], loop: [0, 2, 3, 5, 7, 8, 10] }; // loop : notes réellement présentes dans la boucle de fond (fixées à son analyse)
@@ -1736,7 +1753,8 @@ function panelHTML(n) {
   </div>
   </details>
   <details class="sec isec" data-isec="interactions" open><summary><h2 style="font-size:.95rem">Interactions avec les mesures</h2></summary>
-  <div id="${p}map"></div>
+  <label class="mapall" style="display:block;font-size:.8rem;color:var(--mute);margin:2px 0 6px" title="Les interactions sans mesure n’affichent que leur base. Choisir une mesure dans leur menu les déplie."><input type="checkbox"> Tout déplier</label>
+  <div id="${p}map" class="mapbox"></div>
   </details>`;
 }
 $("tabbar").innerHTML = INS.map(I => `<button role="tab" id="tab${I.n}" aria-controls="panel${I.n}" aria-selected="${I.n === 1}">Instrument ${I.n}</button>`).join("") + `<button id="addins" aria-label="Ajouter un instrument">+ Ajouter</button>`;
@@ -2552,6 +2570,7 @@ INS.forEach(I => {
   tabLabel(I);
 });
 mapRows([["reverb", "Réverbération (commune)", "s", 0, .5, 1]], $("mx"));
+document.querySelectorAll(".mapall input").forEach(c => c.addEventListener("change", () => mapAll(c.checked))); { let on = false; try { on = localStorage.getItem("cvs_mapall") === "1" } catch (e) { } mapAll(on) } mapCompact();
 
 /* ---------- Commandes générales ---------- */
 ["pointerdown", "touchend", "click", "keydown"].forEach(ev => document.addEventListener(ev, () => { if (ac && ac.state !== "running") ac.resume() }, { passive: true }));
@@ -2654,7 +2673,7 @@ $("qsub").addEventListener("change", () => { QT0 = -1 });
       document.querySelectorAll("[data-k]").forEach(el => {
         const m = MAP[el.dataset.k], f = el.dataset.f; if (!m) return;
         if (f === "src") el.value = m.src; else if (f === "inv") el.checked = !!m.inv; else el.value = m[f] * 100;
-      });
+      }); mapCompact();
       return bad;
     }
     function savePrefs() { // n’enregistre que ce qui diffère des valeurs d’usine : les nouveaux défauts d’une version s’appliquent à tout ce que l’utilisateur n’a pas touché
