@@ -4,7 +4,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Cerf-volant sonore v5.27</title>
+  <title>Cerf-volant sonore v5.28</title>
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap"
     rel="stylesheet">
   <style>
@@ -309,7 +309,7 @@
 
 <body>
   <main>
-    <h1>Cerf-volant sonore <small style="font-size:.5em;font-weight:400;opacity:.6">v5.27</small></h1>
+    <h1>Cerf-volant sonore <small style="font-size:.5em;font-weight:400;opacity:.6">v5.28</small></h1>
     <p class="sub">Choisissez une source, cliquez les sommets du cerf-volant pour l’identifier, puis écoutez-le jouer.</p>
 
     <div class="layout">
@@ -443,19 +443,18 @@
     </div>
     <div id="mx"></div>
     </details>
-<details class="sec" data-sec="prefs" open><summary><h2>Préférences enregistrées</h2></summary>
-    <p class="sub" style="margin:0 0 6px;font-size:.85rem">Enregistrez les réglages actuels sous un nom (par défaut,
-      celui de la vidéo ouverte). Rouvrir une vidéo du même nom recharge ses préférences.</p>
+<details class="sec" data-sec="prefs" open><summary><h2>Scènes</h2></summary>
+    <p class="sub" style="margin:0 0 6px;font-size:.85rem">Une scène garde tout l’état : tous les instruments, rythme, harmonie, boucle de fond, suivi. Nom par défaut : celui de la vidéo ouverte (la rouvrir recharge sa scène). Pour un seul instrument, utilisez son menu Preset.</p>
     <div class="row"><input id="pname" placeholder="Nom" maxlength="60"
         style="flex:1 1 140px;background:var(--panel);color:var(--ink);border:0;border-radius:999px;padding:10px 14px"><button
         id="pSave">Enregistrer</button></div>
-    <div class="row"><select id="presets" aria-label="Préférences enregistrées" style="flex:1 1 160px"></select><button
+    <div class="row"><select id="presets" aria-label="Scènes enregistrées" style="flex:1 1 160px"></select><button
         id="pLoad">Charger</button><button id="pDel">Supprimer</button></div>
     <div class="row"><button id="resetp">Réinitialiser les préférences</button><span
         style="align-self:center;color:var(--mute);font-size:.85rem">Les réglages sont mémorisés automatiquement sur cet
         appareil.</span></div>
-    <div class="row"><button id="pExp" title="Enregistre les réglages en cours dans un fichier, au nom indiqué ci-dessus : un fichier = un jeu.">Exporter dans un fichier</button><label class="btn" title="Applique le jeu du fichier et l’ajoute à la liste sous son nom (un jeu du même nom est remplacé).">Importer un fichier<input type="file" id="pImp" accept=".json,application/json"></label><span
-        style="align-self:center;color:var(--mute);font-size:.85rem">Un fichier contient un seul jeu : pour en partager un, chargez-le puis exportez-le.</span></div>
+    <div class="row"><button id="pExp" title="Enregistre la scène en cours dans un fichier, au nom indiqué ci-dessus : un fichier = une scène.">Exporter dans un fichier</button><label class="btn" title="Applique la scène du fichier et l’ajoute à la liste sous son nom (une scène du même nom est remplacée).">Importer un fichier<input type="file" id="pImp" accept=".json,application/json"></label><span
+        style="align-self:center;color:var(--mute);font-size:.85rem">Un fichier contient une seule scène : pour en partager une, chargez-la puis exportez-la.</span></div>
 </details>
 </section>
 </div>
@@ -1707,6 +1706,7 @@ function panelHTML(n) {
   return `
   <details class="sec isec" data-isec="son" open><summary><h2 style="font-size:.95rem">Son</h2></summary><div class="mrow">
     <div style="display:flex;justify-content:flex-end"><button id="${p}rm" title="Retirer cet instrument" aria-label="Retirer cet instrument" style="padding:3px 8px;line-height:1;display:inline-flex;align-items:center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v6M14 11v6"/></svg></button></div>
+    <div class="mh" title="Charge d’un coup le son, le jeu, le registre et les interactions de cet instrument (les autres instruments ne changent pas)."><b>Preset</b><select id="${p}ipre" aria-label="Preset de l’instrument ${n}"></select><button id="${p}ipsave" title="Enregistre cet instrument (son, jeu, registre, interactions) comme preset, réutilisable sur n’importe quel instrument">Enregistrer…</button><button id="${p}ipdel" title="Supprime le preset choisi (seulement ceux que vous avez enregistrés)">Supprimer</button></div>
     <div class="mh"><b>Son</b><select id="${p}snd" aria-label="Son de l’instrument ${n}"></select></div>
     <div id="${p}midibox" style="display:none;margin-top:8px">
       <div class="mh"><label>Sortie <select id="${p}midiOut" aria-label="Sortie MIDI"></select></label><label>Canal <select id="${p}midiCh" aria-label="Canal MIDI"></select></label><button id="${p}midiTest">Note test</button></div>
@@ -1974,6 +1974,35 @@ function melEmit(I, k, e) { // le contour prévu est décalé d’autant que la 
   const ton = (+$("tonic").value + (HA.on ? HA.shift : 0)) % 12, rest = i => { const pc = list[i] % 12; return HA.on && HA.tones ? HA.tones.has(pc) : [0, 7, 3, 4].includes((pc - ton + 12) % 12) }; // notes de repos (accord, ou tonique / quinte / tierce)
   if (e.cad && !rest(d)) { for (const o of [1, -1, 2, -2]) if (d + o >= 0 && d + o < L && rest(d + o)) { d += o; break } } // la phrase se pose sur une note de repos
   playAt(I, e.t, list[d], liveVol(k) * e.acc, livePan(I, k), e.dur * (.6 + .5 * k("len")));
+}
+/* ---------- Presets d’instrument : son, jeu, registre et interactions d’un instrument ---------- */
+const IP_UI = ["snd", "mode", "auto", "modes", "dur", "src", "th", "mlo", "mhi", "rlo", "rhi", "vol", "q", "sila", "midiProg", "root", "sfkey", "perc"]; // (canal MIDI et panoramique restent propres à l’instrument)
+const IP_MAP = ["pitch", "rate", "phr", "len", "vol", "pan", "bright", "var", "att", "vib", "sil"];
+const ipm = (src, inv, base, amt) => ({ src, inv: !!inv, base, amt: amt ?? 1 });
+const IP_BUILTIN = {
+  "Flûte qui chante": { ui: { snd: "flute", mode: "melody", q: "grid", rlo: "62", rhi: "86", vol: "70", sila: "30" }, map: { pitch: ipm("y", 1, .5), rate: ipm("spd", 0, .35), phr: ipm("spd", 1, .45), len: ipm("spd", 1, .7), vol: ipm("spd", 0, .6, .8), bright: ipm("y", 1, .55), var: ipm("none", 0, .3), sil: ipm("none", 0, .1) } },
+  "Nappe qui respire": { ui: { snd: "cordes", mode: "pad", q: "free", rlo: "45", rhi: "69", vol: "55", sila: "20" }, map: { pitch: ipm("y", 1, .5, .6), rate: ipm("none", 0, .2), len: ipm("none", 0, .9), vol: ipm("s", 1, .55, 1.2), bright: ipm("tilt", 0, .45), var: ipm("none", 0, .2) } },
+  "Basse posée": { ui: { snd: "basse", mode: "note", q: "grid", rlo: "33", rhi: "48", vol: "70", sila: "25" }, map: { pitch: ipm("y", 1, .5, .6), rate: ipm("spd", 0, .25, .6), len: ipm("none", 0, .8), vol: ipm("spd", 0, .6, .5), var: ipm("none", 0, .2), sil: ipm("none", 0, .15) } },
+  "Carillon": { ui: { snd: "cloche", mode: "melody", q: "grid", rlo: "72", rhi: "96", vol: "50", sila: "40" }, map: { pitch: ipm("x", 0, .5), rate: ipm("spd", 0, .3), phr: ipm("none", 0, .2), len: ipm("none", 0, .6), vol: ipm("spd", 0, .5, .8), bright: ipm("y", 1, .6), var: ipm("none", 0, .4), sil: ipm("none", 0, .3) } },
+  "Kalimba vive": { ui: { snd: "kalimba", mode: "arp", q: "grid", rlo: "60", rhi: "84", vol: "60", sila: "30" }, map: { pitch: ipm("y", 1, .5), rate: ipm("spd", 0, .5), len: ipm("none", 0, .4), vol: ipm("spd", 0, .55), pan: ipm("x", 0, .5, .6), var: ipm("rot", 0, .3) } },
+  "Percus légères (banque de sons)": { ui: { snd: "sf2", sfkey: "128:0", q: "grid", vol: "60", perc: "64,63,61,60,54,82,81", sila: "20" }, map: { pitch: ipm("x", 0, .5), rate: ipm("spd", 0, .45), vol: ipm("spd", 0, .6, .8), var: ipm("rot", 0, .3), sil: ipm("none", 0, .05) } }
+};
+const IP_KEY = "cvs_ipresets";
+const ipUser = () => { try { return JSON.parse(localStorage.getItem(IP_KEY) || "{}") || {} } catch (e) { return {} } };
+function ipFill() { const U = ipUser(); INS.forEach(I => { const sel = EL(I, "ipre"); if (!sel) return; const og = (l, names, pre) => { const g = document.createElement("optgroup"); g.label = l; names.forEach(n => g.appendChild(new Option(n, pre + n))); return g }; sel.replaceChildren(new Option("— choisir —", ""), og("Modèles", Object.keys(IP_BUILTIN), "b:"), ...(Object.keys(U).length ? [og("Mes presets", Object.keys(U).sort(), "u:")] : [])); sel.value = "" }) }
+function ipGet(I) { const ui = {}, map = {}; IP_UI.forEach(k => { const e = EL(I, k); if (e) ui[k] = e.value }); IP_MAP.forEach(k => { const x = MAP[I.p + k]; if (x) map[k] = { src: x.src, inv: !!x.inv, base: x.base, amt: x.amt } }); return { ui, map } }
+function ipApply(I, P, name) {
+  let bad = 0;
+  for (const k in P.ui || {}) { const e = EL(I, k); if (!e || !IP_UI.includes(k)) continue; const v = okVal(e, P.ui[k]); if (v === null) { bad++; continue } if (e.value !== v) setPref(e, v) }
+  IP_MAP.forEach(k => { const x = MAP[I.p + k]; if (!x) return; const o = (P.map || {})[k] || { src: "none", inv: false, base: k === "sil" || k === "phr" ? 0 : .5, amt: 1 }; for (const f in MAPF) if (f in o) { const v = MAPF[f](o[f]); if (v === null) bad++; else x[f] = v } }); // interaction absente du preset : sans mesure, base par défaut
+  document.querySelectorAll(`[data-k^="${I.p}"]`).forEach(el => { const x = MAP[el.dataset.k], f = el.dataset.f; if (!x) return; if (f === "src") el.value = x.src; else if (f === "inv") el.checked = !!x.inv; else el.value = x[f] * 100 });
+  mapCompact(); percUI(I); tabLabel(I); savePrefs();
+  say("Instrument " + I.n + " : preset « " + name + " » chargé" + (bad ? " (" + bad + " valeur(s) ignorée(s))" : "") + (P.ui && P.ui.snd === "sf2" && !SF ? " — il demande la banque de sons (SoundFont) : chargez-la dans « Sons »." : "."));
+}
+function ipWire(I) {
+  EL(I, "ipre").addEventListener("change", () => { const v = EL(I, "ipre").value; if (!v) return; const n = v.slice(2), P = v[0] === "b" ? IP_BUILTIN[n] : ipUser()[n]; if (P) ipApply(I, P, n); EL(I, "ipre").value = "" });
+  EL(I, "ipsave").addEventListener("click", () => { const n = (prompt("Nom du preset (son, jeu, registre et interactions de l’instrument " + I.n + ") :", "") || "").trim().slice(0, 40); if (!n) return; const U = ipUser(); U[n] = ipGet(I); try { localStorage.setItem(IP_KEY, JSON.stringify(U)) } catch (e) { } ipFill(); say("Preset « " + n + " » enregistré : disponible dans le menu Preset de chaque instrument.") });
+  EL(I, "ipdel").addEventListener("click", () => { const U = ipUser(), names = Object.keys(U); if (!names.length) { say("Aucun preset enregistré à supprimer (les modèles restent)."); return } const n = (prompt("Supprimer quel preset ? (" + names.join(", ") + ")", names[names.length - 1]) || "").trim(); if (!U[n]) return; delete U[n]; try { localStorage.setItem(IP_KEY, JSON.stringify(U)) } catch (e) { } ipFill(); say("Preset « " + n + " » supprimé.") });
 }
 function percUI(I) { const on = isPerc(I); EL(I, "percbox").style.display = on ? "" : "none";
   // réglages sans effet sur un kit : masqués (jeu, registre, réactivité mélodie, durée et vibrato) ; rythme forcé sur la mesure
@@ -2570,6 +2599,7 @@ INS.forEach(I => {
   tabLabel(I);
 });
 mapRows([["reverb", "Réverbération (commune)", "s", 0, .5, 1]], $("mx"));
+INS.forEach(ipWire); ipFill();
 document.querySelectorAll(".mapall input").forEach(c => c.addEventListener("change", () => mapAll(c.checked))); { let on = false; try { on = localStorage.getItem("cvs_mapall") === "1" } catch (e) { } mapAll(on) } mapCompact();
 
 /* ---------- Commandes générales ---------- */
@@ -2608,7 +2638,7 @@ $("qsub").addEventListener("change", () => { QT0 = -1 });
     });
     $("pLoad").addEventListener("click", () => {
       const n = $("presets").value, p = n && readP()[n]; if (!p) return;
-      const bad = applySnap(p); $("pname").value = n; say("Préférences « " + n + " » chargées" + (bad ? " (" + bad + " valeur(s) périmée(s) ignorée(s))." : "."));
+      const bad = applySnap(p); $("pname").value = n; say("Scène « " + n + " » chargée" + (bad ? " (" + bad + " valeur(s) périmée(s) ignorée(s))." : "."));
     });
     $("presets").addEventListener("change", e => { if (e.target.value) $("pname").value = e.target.value });
     $("pDel").addEventListener("click", () => {
