@@ -4,7 +4,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Cerf-volant sonore v5.42</title>
+  <title>Cerf-volant sonore v5.43</title>
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap"
     rel="stylesheet">
   <style>
@@ -312,7 +312,7 @@
 
 <body>
   <main>
-    <h1>Cerf-volant sonore <small style="font-size:.5em;font-weight:400;opacity:.6">v5.42</small></h1>
+    <h1>Cerf-volant sonore <small style="font-size:.5em;font-weight:400;opacity:.6">v5.43</small></h1>
     <p class="sub">Choisissez une source, cliquez les sommets du cerf-volant pour l’identifier, puis écoutez-le jouer.</p>
 
     <div class="layout">
@@ -428,11 +428,6 @@
     </div>
     </details>
 <details class="sec" data-sec="commun" open><summary><h2>Commun aux instruments</h2></summary>
-    <div class="mrow"><div class="mh"><b>Boucle de fond</b><label>Boucle <select id="lpsel" aria-label="Boucle de fond"><option value="">aucune</option></select></label><input type="hidden" id="lpid" value=""><label class="btn">Importer<input type="file" id="lpfile" accept="audio/*"></label><button id="lpx" title="Efface de cet appareil la boucle importée choisie">Retirer</button></div>
-      <div class="mh" style="margin-top:8px"><label title="La mesure (tempo, premier temps) et la tonalité des instruments se calent sur la boucle : le tempo vient de sa durée et de son nombre de mesures, la tonalité de ses notes.">Caler mesure et tonalité <select id="lpsync"><option value="1" selected>oui</option><option value="0">non</option></select></label><label title="Nombre de mesures (4 temps) dans la boucle. Auto : estimé d’après ses attaques ; à corriger si le tempo trouvé est double ou moitié.">Mesures <select id="lpbars"><option value="0" selected>auto</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="6">6</option><option value="8">8</option><option value="12">12</option><option value="16">16</option><option value="32">32</option></select></label></div>
-      <div class="sl"><span>Volume</span><input type="range" id="lpvol" min="0" max="100" value="60"><output id="lpvolo">60</output></div>
-      <div class="sl" title="Pendant que la boucle joue, les instruments jouent moins de notes (jusqu’à 3 fois moins à 100 %) et plus de silences, pour la laisser respirer. Le cerf-volant garde la main : un passage rapide donne toujours plus de notes qu’un vol calme. Sans boucle, aucun effet."><span>Place à la boucle</span><input type="range" id="lpplace" min="0" max="100" value="50"><output id="lpplaceo">50 %</output></div>
-      <p class="sub" id="lpmsg" style="margin:6px 0 0;font-size:.8rem">Aucune boucle. Importez un fichier audio (mp3, wav, ogg, m4a) : il est mémorisé sur cet appareil.</p></div>
     <div class="mrow"><div class="mh"><b>Gamme</b><label>Tonique <select id="tonic" aria-label="Tonique"></select></label><label>Mode <select id="scale" aria-label="Gamme"></select></label></div>
       <p class="sub" style="margin:6px 0 0;font-size:.8rem">Toutes les notes jouées sont prises dans cette gamme, à l’intérieur du registre de chaque instrument. Quand les cadences sont activées, elles sont en plus accordées à l’accord courant (voir « Notes »).</p></div>
     <div class="mrow"><div class="mh"><b>Harmonie</b><label>Cadences <select id="hon"><option value="0">désactivées</option><option value="1">activées</option></select></label><label>Progression <select id="hprog"></select></label></div>
@@ -1661,16 +1656,20 @@ $("meas").innerHTML = SRC.slice(1).map(([k, l]) => `<div class="bar">${l}${k ===
 
 /* ---------- Correspondances mesure → paramètre ---------- */
 const MAP = {};
-function N(d) { const m = MAP[d]; if (!m) return d.endsWith("sil") ? 0 : .5; if (AUD && d.startsWith(AUD.I.p)) return cl(m.base + (d === AUD.key ? AUD.v - .5 : 0) * m.amt); let v = m.src === "none" ? .5 : srcVal(m.src); if (m.inv) v = 1 - v; return cl(m.base + (v - .5) * m.amt) }
+function N(d) { const m = MAP[d]; if (!m) return d.endsWith("sil") ? 0 : .5; if (AUD && d.startsWith(AUD.pre)) return cl(m.base + (d === AUD.key ? AUD.v - .5 : 0) * m.amt); let v = m.src === "none" ? .5 : srcVal(m.src); if (m.inv) v = 1 - v; return cl(m.base + (v - .5) * m.amt) }
 /* Écoute de la plage d’un paramètre (atelier de presets) : l’instrument seul, paramètre en bas, à la base, en haut */
 let AUD = null; const AUD_LBL = ["bas", "base", "haut"];
 const audBusy = () => !!(IMU.live || (!vid.paused && !vid.ended) || (typeof recM !== "undefined" && recM && recM.state === "recording")); // garde-fou spectacle : jamais pendant une vidéo qui tourne, la caméra en direct, le capteur ou un enregistrement
 let audBusyWas = null;
-function audStop() { if (!AUD) return; const b = AUD.btn; AUD = null; b.classList.remove("on"); b.textContent = "▶"; loopGate() }
+function audStop() { if (!AUD) return; const b = AUD.btn, wasL = AUD.loop; AUD = null; if (wasL) loopStop(); b.classList.remove("on"); b.textContent = "▶"; loopGate() }
 function audStart(key, btn) {
   if (!document.body.classList.contains("audok")) return;
   if (audBusy()) { say("Écoute de la plage : possible seulement à l’arrêt (vidéo en pause, pas de caméra en direct, de capteur ni d’enregistrement)."); return }
-  startAudio(); if (!ac) return; const I = INS.find(J => key.startsWith(J.p)); if (!I) return;
+  startAudio(); if (!ac) return;
+  if (key.startsWith("lp_")) { // la boucle : trois paliers de 2,5 s, chacun suivi d’un court silence ; les instruments se taisent
+    if (!LOOP.buf) { say("Choisissez d’abord une boucle."); return } if (AUD) audStop(); const t0 = performance.now() + 150; AUD = { loop: true, pre: "lp_", key, btn, B: [0, 1, 2, 3].map(j => t0 + j * 2500), step: -1, v: 0 };
+    btn.classList.add("on"); INS.forEach(J => { J.Q = []; J.schedBar = null; midiPanic(J) }); loopStop(); loopGate(); return }
+  const I = INS.find(J => key.startsWith(J.p)); if (!I) return;
   if (!I.on) { say("Cet instrument n’est pas actif."); return }
   if (AUD) audStop(); const g = gridInfo(), M = MAP[key], r0 = MAP[I.p + "rate"] ? cl(MAP[I.p + "rate"].base + (key === I.p + "rate" ? -.5 * M.amt : 0)) : .5, barMs = g.bar * 1000;
   const per = Math.max(90, 3200 - 2900 * r0) * (MUL[EL(I, "mode").value] || 1) * (EL(I, "mode").value === "arp" ? 5 : 2.5) + 700; // arpège : 4 ou 5 notes pour entendre le motif ; + le silence de fin // 2 ou 3 notes au palier le plus lent ; en mélodie calée, une mesure suffit
@@ -1678,7 +1677,7 @@ function audStart(key, btn) {
   const PB = [0, 1, 2].map(j => /_phr$/.test(key) ? Math.max(1, Math.min(4, 1 + Math.round(cl(M.base + (j / 2 - .5) * M.amt) * 3))) : bars); // longueur des phrases : chaque palier joue exactement une phrase
   const tb = g.t0 + (Math.floor((ac.currentTime - g.t0) / g.bar) + 1) * g.bar; let st0 = performance.now() + (tb - ac.currentTime) * 1000; if (st0 - performance.now() < 360) st0 += barMs; // paliers calés sur les mesures (décidés juste avant le plan de la mesure)
   const B = [st0]; PB.forEach(n => B.push(B[B.length - 1] + n * barMs)); // débuts des paliers (horloge de la page), puis fin
-  AUD = { I, key, btn, B, step: -1, v: 0 }; btn.classList.add("on"); loopGate();
+  AUD = { I, pre: I.p, key, btn, B, step: -1, v: 0 }; btn.classList.add("on"); loopGate();
   INS.forEach(J => { J.Q = []; J.schedBar = null; if (J !== I) midiPanic(J) });
 }
 function audGap(tA) { // silence d’environ 0,7 s en fin de chaque palier (et avant le premier)
@@ -1690,13 +1689,13 @@ function audTick(now) {
   if (!AUD) return; if (busy) { audStop(); return } // la vidéo, la caméra ou un enregistrement démarre : on rend la main tout de suite
   if (now >= AUD.B[3]) { audStop(); return } let st = 0; while (st < 2 && now >= AUD.B[st + 1] - 350) st++;
   try { updateSound() } catch (e) { } // brillance, réverbération… (sans vidéo, rien d’autre ne les met à jour)
-  if (st !== AUD.step) { AUD.step = st; AUD.v = st / 2; AUD.btn.textContent = "■ " + AUD_LBL[st]; const I = AUD.I; I.deg = null; I.tpPrev = null; I.motif = null; I.rest = 0; I.phLeft = 0; I.Q = []; I.schedBar = null; I.acc = 1e9 } // chaque palier repart de la hauteur demandée (sinon la mélodie n’y arrive que peu à peu)
+  if (st !== AUD.step) { AUD.step = st; AUD.v = st / 2; AUD.btn.textContent = "■ " + AUD_LBL[st]; const I = AUD.I; if (I) { I.deg = null; I.tpPrev = null; I.motif = null; I.rest = 0; I.phLeft = 0; } I.Q = []; I.schedBar = null; I.acc = 1e9 } // chaque palier repart de la hauteur demandée (sinon la mélodie n’y arrive que peu à peu)
 }
 document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("button[data-aud]"); if (!b) return; if (AUD && AUD.btn === b) audStop(); else audStart(b.dataset.aud, b) });
 function mapRows(list, box) {
   box.insertAdjacentHTML("beforeend", list.map(([id, l, s, inv, b, a]) => {
     MAP[id] = { src: s, inv: !!inv, base: b, amt: a };
-    return `<div class="mrow maprow${s === "none" ? " unl" : ""}"><div class="mh"><b>${l}</b><select data-k="${id}" data-f="src" aria-label="Mesure pour ${l}">${SRC.map(([k, n]) => `<option value="${k}"${k === s ? " selected" : ""}>${n}</option>`).join("")}</select><label><input type="checkbox" data-k="${id}" data-f="inv"${inv ? " checked" : ""}>inversé</label>${/^i\d_/.test(id) ? `<button class="aud" data-aud="${id}" title="Écouter la plage : l’instrument joue seul, sans cerf-volant, avec ce paramètre en bas de sa plage (base − amplitude/2), puis à la base, puis en haut (base + amplitude/2). Ses autres paramètres restent sur leur base. Pour construire des presets ; possible seulement à l’arrêt (grisé pendant une vidéo qui tourne, la caméra en direct, le capteur ou un enregistrement). Second appui : arrêt.">▶</button>` : ""}</div><div class="mr"><span>Base<input type="range" min="0" max="100" value="${b * 100}" data-k="${id}" data-f="base"></span><span>Amplitude<input type="range" min="0" max="200" value="${a * 100}" data-k="${id}" data-f="amt"></span></div></div>`;
+    return `<div class="mrow maprow${s === "none" ? " unl" : ""}"><div class="mh"><b>${l}</b><select data-k="${id}" data-f="src" aria-label="Mesure pour ${l}">${SRC.map(([k, n]) => `<option value="${k}"${k === s ? " selected" : ""}>${n}</option>`).join("")}</select><label><input type="checkbox" data-k="${id}" data-f="inv"${inv ? " checked" : ""}>inversé</label>${/^(i\d_|lp_)/.test(id) ? `<button class="aud" data-aud="${id}" title="Écouter la plage : l’instrument joue seul, sans cerf-volant, avec ce paramètre en bas de sa plage (base − amplitude/2), puis à la base, puis en haut (base + amplitude/2). Ses autres paramètres restent sur leur base. Pour construire des presets ; possible seulement à l’arrêt (grisé pendant une vidéo qui tourne, la caméra en direct, le capteur ou un enregistrement). Second appui : arrêt.">▶</button>` : ""}</div><div class="mr"><span>Base<input type="range" min="0" max="100" value="${b * 100}" data-k="${id}" data-f="base"></span><span>Amplitude<input type="range" min="0" max="200" value="${a * 100}" data-k="${id}" data-f="amt"></span></div></div>`;
   }).join(""));
 }
 document.addEventListener("input", e => { const t = e.target, m = t.dataset && MAP[t.dataset.k]; if (!m) return; const f = t.dataset.f; m[f] = f === "src" ? t.value : f === "inv" ? t.checked : t.value / 100; if (f === "src") mapCompact() });
@@ -1824,8 +1823,19 @@ function panelHTML(n) {
   <div id="${p}map" class="mapbox"></div>
   </details>`;
 }
-$("tabbar").innerHTML = INS.map(I => `<button role="tab" id="tab${I.n}" aria-controls="panel${I.n}" aria-selected="${I.n === 1}">Instrument ${I.n}</button>`).join("") + `<button id="addins" aria-label="Ajouter un instrument">+ Ajouter</button>`;
-$("panels").innerHTML = INS.map(I => `<div role="tabpanel" id="panel${I.n}" aria-labelledby="tab${I.n}"${I.n === 1 ? "" : " hidden"}>${panelHTML(I.n)}</div>`).join("");
+$("tabbar").innerHTML = `<button role="tab" id="tabL" aria-controls="panelL" aria-selected="false" title="La boucle de fond : un instrument à part, qui donne le tempo et la tonalité">Boucle</button>` + INS.map(I => `<button role="tab" id="tab${I.n}" aria-controls="panel${I.n}" aria-selected="${I.n === 1}">Instrument ${I.n}</button>`).join("") + `<button id="addins" aria-label="Ajouter un instrument">+ Ajouter</button>`;
+$("panels").innerHTML = INS.map(I => `<div role="tabpanel" id="panel${I.n}" aria-labelledby="tab${I.n}"${I.n === 1 ? "" : " hidden"}>${panelHTML(I.n)}</div>`).join("") + `<div role="tabpanel" id="panelL" aria-labelledby="tabL" hidden>
+  <div class="mrow"><div class="mh" title="Charge d’un coup la boucle, son calage, son volume, la place laissée aux instruments et ses interactions."><b>Preset</b><select id="lpre" aria-label="Preset de boucle"></select><input type="hidden" id="lpn" value=""><button id="lpsave" title="Enregistre la boucle et ses réglages (calage, volume, place, interactions) comme preset. Même nom : mis à jour ; nouveau nom : un nouveau preset.">Enregistrer…</button><button id="lpdel" title="Supprime le preset choisi dans le menu">Supprimer</button></div></div>
+    <div class="mrow"><div class="mh"><b>Boucle</b><label>Boucle <select id="lpsel" aria-label="Boucle de fond"><option value="">aucune</option></select></label><input type="hidden" id="lpid" value=""><label class="btn">Importer<input type="file" id="lpfile" accept="audio/*"></label><button id="lpx" title="Efface de cet appareil la boucle importée choisie">Retirer</button></div>
+      <div class="mh" style="margin-top:8px"><label title="La mesure (tempo, premier temps) et la tonalité des instruments se calent sur la boucle : le tempo vient de sa durée et de son nombre de mesures, la tonalité de ses notes.">Caler mesure et tonalité <select id="lpsync"><option value="1" selected>oui</option><option value="0">non</option></select></label><label title="Nombre de mesures (4 temps) dans la boucle. Auto : estimé d’après ses attaques ; à corriger si le tempo trouvé est double ou moitié.">Mesures <select id="lpbars"><option value="0" selected>auto</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="6">6</option><option value="8">8</option><option value="12">12</option><option value="16">16</option><option value="32">32</option></select></label></div>
+      <div class="sl"><span>Volume</span><input type="range" id="lpvol" min="0" max="100" value="60"><output id="lpvolo">60</output></div>
+      <div class="sl" title="Pendant que la boucle joue, les instruments jouent moins de notes (jusqu’à 3 fois moins à 100 %) et plus de silences, pour la laisser respirer. Le cerf-volant garde la main : un passage rapide donne toujours plus de notes qu’un vol calme. Sans boucle, aucun effet."><span>Place à la boucle</span><input type="range" id="lpplace" min="0" max="100" value="50"><output id="lpplaceo">50 %</output></div>
+      <p class="sub" id="lpmsg" style="margin:6px 0 0;font-size:.8rem">Aucune boucle. Importez un fichier audio (mp3, wav, ogg, m4a) : il est mémorisé sur cet appareil.</p></div>
+  <details class="sec isec" data-isec="interactions" open><summary><h2 style="font-size:.95rem">Interactions avec les mesures</h2></summary>
+  <div style="display:flex;gap:14px;font-size:.8rem;color:var(--mute);margin:2px 0 6px"><label class="mapall" title="Les interactions sans mesure n’affichent que leur base. Choisir une mesure dans leur menu les déplie."><input type="checkbox"> Tout déplier</label><label class="audall" title="Atelier de presets : ajoute un bouton ▶ à chaque interaction liée, pour entendre la boucle seule avec ce paramètre en bas, à la base puis en haut de sa plage. Même activé, l’écoute n’est possible qu’à l’arrêt."><input type="checkbox"> Écoute des plages</label></div>
+  <div id="lpmap" class="mapbox"></div>
+  </details>
+</div>`;
 { // volets des instruments : ouverts ou fermés ensemble (même volet dans tous les instruments), mémorisés
   let st = {}; try { st = JSON.parse(localStorage.getItem("cvs_isec") || "{}") } catch (e) { }
   const all = () => $("panels").querySelectorAll("details.isec");
@@ -1833,7 +1843,8 @@ $("panels").innerHTML = INS.map(I => `<div role="tabpanel" id="panel${I.n}" aria
 }
 const insNo = I => Math.max(1, INS.filter(J => J.on).indexOf(I) + 1); // numéro affiché : 1 à n parmi les instruments présents
 function tabLabel(I) { const k = EL(I, "snd").value; $("tab" + I.n).textContent = (INS.filter(J => J.on).length > 2 ? "" : "Instrument ") + insNo(I) + " · " + (k === "midi" ? "MIDI" : k === "sf2" && I.sfName ? I.sfName : (SNDN[k] || "").replace(/ \(.*\)/, "")) }
-function showTab(n) { INS.forEach(I => { $("panel" + I.n).hidden = I.n !== n; $("tab" + I.n).setAttribute("aria-selected", I.n === n) }) }
+function showTab(n) { INS.forEach(I => { $("panel" + I.n).hidden = I.n !== n; $("tab" + I.n).setAttribute("aria-selected", I.n === n) }); $("panelL").hidden = n !== "L"; $("tabL").setAttribute("aria-selected", n === "L") }
+$("tabL").addEventListener("click", () => showTab("L"));
 INS.forEach(I => $("tab" + I.n).addEventListener("click", () => showTab(I.n)));
 $("tabbar").addEventListener("keydown", e => { if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return; const act = INS.filter(I => I.on).map(I => I.n), cur = +document.activeElement.id.slice(3) || act[0]; let j = act.indexOf(cur); if (j < 0) j = 0; j = (j + (e.key === "ArrowRight" ? 1 : -1) + act.length) % act.length; const m = act[j]; showTab(m); $("tab" + m).focus() });
 
@@ -2315,7 +2326,7 @@ setInterval(() => {
 
 /* ---------- Audio ---------- */
 const WEAK = (navigator.deviceMemory || 8) <= 3 || (navigator.hardwareConcurrency || 8) <= 4;
-let ac, master, bus, wet, dry, muted = false;
+let ac, master, bus, wet, dry, muted = false, REVIN = null;
 function startAudio() {
   keepAwake();
   if (ac) { ac.resume(); return }
@@ -2326,7 +2337,7 @@ function startAudio() {
   bus = ac.createGain(); dry = ac.createGain(); wet = ac.createGain(); wet.gain.value = .4;
   const conv = ac.createConvolver(), len = Math.round(ac.sampleRate * (WEAK ? 1.2 : 2.4)), buf = ac.createBuffer(2, len, ac.sampleRate);
   for (let c = 0; c < 2; c++) { const ch = buf.getChannelData(c); for (let i = 0; i < len; i++)ch[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.5) }
-  conv.buffer = buf; bus.connect(dry); dry.connect(master); bus.connect(conv); conv.connect(wet); wet.connect(master);
+  conv.buffer = buf; REVIN = conv; bus.connect(dry); dry.connect(master); bus.connect(conv); conv.connect(wet); wet.connect(master);
   INS.forEach(I => { I.vol = ac.createGain(); I.filt = ac.createBiquadFilter(); I.filt.type = "lowpass"; I.filt.Q.value = .7; I.filt.frequency.value = 5000; I.filt.connect(I.vol); I.vol.connect(bus) });
   setVol(); loadBuiltin(); loopResume();
 }
@@ -2338,7 +2349,7 @@ function updateSound() {
   if (!ac) return;
   const t = ac.currentTime;
   INS.forEach(I => I.filt.frequency.setTargetAtTime(700 * Math.pow(2, N(I.p + "bright") * 3.2), t, .1));
-  wet.gain.setTargetAtTime(.05 + .7 * N("reverb"), t, .2);
+  wet.gain.setTargetAtTime(.05 + .7 * N("reverb"), t, .2); loopVol();
   distTick(); rotTick(); rngTick(); loopGate(); SRC.slice(1).forEach(([k]) => { $("m_" + k).style.width = srcVal(k) * 100 + "%" });
   { const e = $("m_st"); const f = x => Math.exp(x).toFixed(1).replace(".", ","); if (e) e.textContent = tr.found && DIST.hi > DIST.lo ? f(DIST.d) + " m (" + f(DIST.lo) + " – " + f(DIST.hi) + ")" : "" }
   $("dinfo").textContent = tr.found ? "Distance estimée : " + tr.dm.toFixed(1) + " m (inclinaison prise en compte) · roulis " + Math.round(tr.ang * 180 / Math.PI) + "° · traitement " + (tr.ms || 0).toFixed(0) + " ms · audio " + (((ac.baseLatency || 0) + (ac.outputLatency || 0)) * 1000).toFixed(0) + " ms" : "Distance estimée : –";
@@ -2577,7 +2588,8 @@ $("hdur").addEventListener("input", () => $("hduro").textContent = $("hdur").val
 const LOOP = { id: "", buf: null, src: null, gain: null, t0: 0, bpm: 0, bars: 0, pc: -1, minor: false, conf: 0, mem: null };
 const LOOP_DIR = "boucles/"; // dossier de boucles fournies avec l’appli (liste dans boucles/liste.json)
 const loopSynced = () => !!(LOOP.buf && LOOP.bpm > 0 && $("lpsync").value === "1");
-function loopVol() { if (LOOP.gain) LOOP.gain.gain.value = +$("lpvol").value / 100 }
+function loopVol() { if (!LOOP.gain || !ac) return; const t = ac.currentTime, g = AUD && AUD.loop && audGap(t + .05) ? 0 : +$("lpvol").value / 100 * 2 * N("lp_vol"); // interactions de la boucle (lues à chaque image)
+  LOOP.gain.gain.setTargetAtTime(g, t, .06); LOOP.filt.frequency.setTargetAtTime(150 * Math.pow(2, N("lp_bright") * 7.05), t, .08); LOOP.pan.pan.setTargetAtTime(Math.max(-1, Math.min(1, (N("lp_pan") - .5) * 2)), t, .08); LOOP.send.gain.setTargetAtTime(N("lp_rev") * 1.2, t, .15) }
 function fftMag(re, im) { // FFT radix 2 en place
   const n = re.length; for (let i = 1, j = 0; i < n; i++) { let b = n >> 1; for (; j & b; b >>= 1)j ^= b; j ^= b; if (i < j) { let t = re[i]; re[i] = re[j]; re[j] = t; t = im[i]; im[i] = im[j]; im[j] = t } }
   for (let len = 2; len <= n; len <<= 1) { const a = -2 * Math.PI / len, wr = Math.cos(a), wi = Math.sin(a); for (let i = 0; i < n; i += len) { let cr = 1, ci = 0; for (let k = 0; k < len / 2; k++) { const p = i + k, q = p + len / 2, xr = re[q] * cr - im[q] * ci, xi = re[q] * ci + im[q] * cr; re[q] = re[p] - xr; im[q] = im[p] - xi; re[p] += xr; im[p] += xi; const t = cr * wr - ci * wi; ci = cr * wi + ci * wr; cr = t } } }
@@ -2627,12 +2639,12 @@ function loopApplySync(announce) { // tempo, tonalité ; progression coupée la 
 }
 function loopStop() { if (LOOP.src) { try { LOOP.src.stop() } catch (e) { } LOOP.src.disconnect(); LOOP.src = null } }
 function loopGate() { // la boucle démarre avec les instruments (premier cerf-volant suivi), continue pendant les pertes passagères, s’arrête avec la vidéo, la caméra ou le son
-  const live = IMU.live || (!vid.paused && !vid.ended), want = !!(ac && LOOP.buf) && !AUD && !muted && live && (!!LOOP.src || tr.found || IMU.live);
+  const live = IMU.live || (!vid.paused && !vid.ended), want = !!(ac && LOOP.buf) && !muted && (AUD ? !!AUD.loop : live && (!!LOOP.src || tr.found || IMU.live));
   if (want && !LOOP.src) loopPlay(); else if (!want && LOOP.src) loopStop();
 }
 function loopPlay() {
   if (!ac || !LOOP.buf) return; loopStop();
-  if (!LOOP.gain) { LOOP.gain = ac.createGain(); LOOP.gain.connect(master) } loopVol();
+  if (!LOOP.gain) { LOOP.gain = ac.createGain(); LOOP.filt = ac.createBiquadFilter(); LOOP.filt.type = "lowpass"; LOOP.filt.Q.value = .7; LOOP.filt.frequency.value = 20000; LOOP.pan = ac.createStereoPanner(); LOOP.send = ac.createGain(); LOOP.send.gain.value = 0; LOOP.gain.connect(LOOP.filt); LOOP.filt.connect(LOOP.pan); LOOP.pan.connect(master); LOOP.pan.connect(LOOP.send); if (REVIN) LOOP.send.connect(REVIN) } loopVol();
   const s = ac.createBufferSource(); s.buffer = LOOP.buf; s.loop = true; LOOP.t0 = ac.currentTime + .08; s.connect(LOOP.gain); s.start(LOOP.t0); LOOP.src = s; QT0 = -1;
 }
 async function loopBytes(id) {
@@ -2664,6 +2676,25 @@ function loopWant(id) { // boucle demandée par des réglages rechargés (scène
   if (LOOP.listed) $("lpmsg").textContent = "Boucle « " + id.slice(2).replace(/^.*\//, "") + " » absente de cet appareil : importez-la, ou ajoutez-la au dossier « boucles » du site.";
 }
 $("lpid").addEventListener("change", () => loopWant($("lpid").value));
+/* ---------- Presets de boucle : la boucle, son calage, son volume, la place laissée aux instruments et ses interactions ---------- */
+const LP_KEY = "cvs_lpresets", LP_UI = ["lpid", "lpsync", "lpbars", "lpvol", "lpplace"], LP_MAP = ["lp_vol", "lp_bright", "lp_pan", "lp_rev"];
+const lpAll = () => { let U = null; try { U = JSON.parse(localStorage.getItem(LP_KEY) || "null") } catch (e) { } return U && typeof U === "object" ? U : {} };
+const lpStore = U => { try { localStorage.setItem(LP_KEY, JSON.stringify(U)) } catch (e) { } };
+function lpFill() { const U = lpAll(), sel = $("lpre"), N = Object.keys(U).sort((a, b) => a.localeCompare(b, "fr")); sel.replaceChildren(new Option("— choisir —", ""), ...N.map(n => new Option(n, n))); sel.value = U[$("lpn").value] ? $("lpn").value : "" }
+function lpApply(P, name) {
+  for (const k of LP_UI) { const e = $(k); if (!(k in (P.ui || {})) || e.value === String(P.ui[k])) continue; e.value = P.ui[k]; e.dispatchEvent(new Event("input", { bubbles: true })); e.dispatchEvent(new Event("change", { bubbles: true })) }
+  for (const k of LP_MAP) { const x = MAP[k], o = (P.map || {})[k]; if (!x || !o) continue; if (typeof o.src === "string" && SRC.some(s => s[0] === o.src)) x.src = o.src; x.inv = !!o.inv; if (isFinite(o.base)) x.base = cl(+o.base); if (isFinite(o.amt)) x.amt = Math.max(0, Math.min(2, +o.amt)) }
+  document.querySelectorAll('[data-k^="lp_"]').forEach(el => { const x = MAP[el.dataset.k], f = el.dataset.f; if (!x) return; if (f === "src") el.value = x.src; else if (f === "inv") el.checked = !!x.inv; else el.value = x[f] * 100 });
+  $("lpn").value = name; lpFill(); mapCompact(); loopVol(); if (typeof savePrefs === "function") savePrefs(); say("Boucle : preset « " + name + " » chargé.");
+}
+$("lpre").addEventListener("change", () => { const n = $("lpre").value; if (!n) return; const P = lpAll()[n]; if (P) lpApply(P, n) });
+$("lpsave").addEventListener("click", () => {
+  const n = (prompt("Nom du preset de boucle (boucle, calage, volume, place, interactions).\nGarder le même nom remplace le preset ; un nouveau nom en crée un autre.", $("lpn").value || "") || "").trim().slice(0, 40); if (!n) return;
+  const U = lpAll(), upd = !!U[n]; U[n] = { ui: Object.fromEntries(LP_UI.map(k => [k, $(k).value])), map: Object.fromEntries(LP_MAP.map(k => [k, { src: MAP[k].src, inv: !!MAP[k].inv, base: MAP[k].base, amt: MAP[k].amt }])) };
+  lpStore(U); $("lpn").value = n; lpFill(); if (typeof savePrefs === "function") savePrefs(); say("Preset de boucle « " + n + " » " + (upd ? "mis à jour." : "enregistré."));
+});
+$("lpdel").addEventListener("click", () => { const n = $("lpre").value || $("lpn").value, U = lpAll(); if (!n || !U[n]) { say("Choisissez d’abord dans le menu le preset à supprimer."); return } if (!confirm("Supprimer le preset de boucle « " + n + " » ?")) return; delete U[n]; lpStore(U); if ($("lpn").value === n) $("lpn").value = ""; lpFill(); say("Preset de boucle « " + n + " » supprimé.") });
+$("lpn").addEventListener("change", lpFill); lpFill();
 function loopResume() { let id = $("lpid").value; if (!id) try { id = localStorage.getItem("cvs_loop") || "" } catch (e) { } loopList().then(() => { if (id) loopWant(id) }) }
 $("lpsel").addEventListener("change", () => { startAudio(); loopSelect($("lpsel").value, true) });
 $("lpfile").addEventListener("change", async e => {
@@ -2777,6 +2808,7 @@ INS.forEach(I => {
   tabLabel(I);
 });
 mapRows([["reverb", "Réverbération (commune)", "s", 0, .5, 1]], $("mx"));
+mapRows([["lp_vol", "Volume (dynamique)", "none", 0, .5, 1], ["lp_bright", "Brillance (filtre)", "none", 0, 1, 1], ["lp_pan", "Panoramique", "none", 0, .5, 1], ["lp_rev", "Réverbération (envoi)", "none", 0, 0, 1]], $("lpmap")); // la boucle : volume ×0 à ×2 (×1 à la base 50 %), filtre fermé → ouvert, gauche → droite, envoi dans la réverbération commune
 INS.forEach(ipWire); ipFill();
 document.querySelectorAll(".audall input").forEach(c => c.addEventListener("change", () => audAll(c.checked))); { let on = false; try { on = localStorage.getItem("cvs_audall") === "1" } catch (e) { } audAll(on) }
 document.querySelectorAll(".mapall input").forEach(c => c.addEventListener("change", () => mapAll(c.checked))); { let on = false; try { on = localStorage.getItem("cvs_mapall") === "1" } catch (e) { } mapAll(on) } mapCompact();
@@ -2848,7 +2880,7 @@ $("qsub").addEventListener("change", () => { QT0 = -1 });
     });
 
     /* ---------- Préférences mémorisées ---------- */
-    const PREF_KEY = "cerf-volant-prefs-v4", PREF_OLD = "cerf-volant-prefs-v3", PREF_IDS = ["ninst", "qsub", "qbpm", "qamt", "qswg", "lis", "seed", "kw", "kh", "fov", "tonic", "scale", "lpid", "lpsync", "lpbars", "lpvol", "lpplace", "hon", "hprog", "hsrc", "hmod", "hdur", "hcoh", "tfgt", "tfgta", "tcw", "tcwa", "tshape", "tmvv", "tstab", "tprov", "tres", "tdz", "tdm", "tdn", "tdp", "tdl", "tdb", "tdk", ...INS_PREF];
+    const PREF_KEY = "cerf-volant-prefs-v4", PREF_OLD = "cerf-volant-prefs-v3", PREF_IDS = ["ninst", "qsub", "qbpm", "qamt", "qswg", "lis", "seed", "kw", "kh", "fov", "tonic", "scale", "lpid", "lpsync", "lpbars", "lpvol", "lpplace", "lpn", "hon", "hprog", "hsrc", "hmod", "hdur", "hcoh", "tfgt", "tfgta", "tcw", "tcwa", "tshape", "tmvv", "tstab", "tprov", "tres", "tdz", "tdm", "tdn", "tdp", "tdl", "tdb", "tdk", ...INS_PREF];
     let prefT = null, DEF = null; // DEF : valeurs d’usine de cette version, relevées avant de recharger quoi que ce soit
     const MAPF = { src: v => SRC.some(([k]) => k === v) ? v : null, inv: v => typeof v === "boolean" ? v : null, base: v => typeof v === "number" && v >= 0 && v <= 1 ? v : null, amt: v => typeof v === "number" && v >= 0 && v <= 2 ? v : null };
     function okVal(el, v) { // valeur rechargée acceptable pour ce réglage, sinon null
@@ -2919,7 +2951,7 @@ $("qsub").addEventListener("change", () => { QT0 = -1 });
       });
       $("addins").style.display = on.length >= INS.length ? "none" : "";
       INS.forEach(tabLabel);
-      const vis = INS.find(I => I.on && !$("panel" + I.n).hidden) || INS.find(I => I.on); showTab(vis.n);
+      if (!$("panelL").hidden) { showTab("L"); return } const vis = INS.find(I => I.on && !$("panel" + I.n).hidden) || INS.find(I => I.on); showTab(vis.n);
     }
     const setIns = l => { $("ninst").value = l.join(","); $("ninst").dispatchEvent(new Event("change", { bubbles: true })) };
     $("ninst").addEventListener("change", applyIns);
