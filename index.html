@@ -4,7 +4,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Cerf-volant sonore v5.44</title>
+  <title>Cerf-volant sonore v5.45</title>
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap"
     rel="stylesheet">
   <style>
@@ -312,7 +312,7 @@
 
 <body>
   <main>
-    <h1>Cerf-volant sonore <small style="font-size:.5em;font-weight:400;opacity:.6">v5.44</small></h1>
+    <h1>Cerf-volant sonore <small style="font-size:.5em;font-weight:400;opacity:.6">v5.45</small></h1>
     <p class="sub">Choisissez une source, cliquez les sommets du cerf-volant pour l’identifier, puis écoutez-le jouer.</p>
 
     <div class="layout">
@@ -1819,7 +1819,7 @@ function panelHTML(n) {
   </div>
   </details>
   <details class="sec isec" data-isec="interactions" open><summary><h2 style="font-size:.95rem">Interactions avec les mesures</h2></summary>
-  <div style="display:flex;gap:14px;font-size:.8rem;color:var(--mute);margin:2px 0 6px"><label class="mapall" title="Les interactions sans mesure n’affichent que leur base. Choisir une mesure dans leur menu les déplie."><input type="checkbox"> Tout déplier</label><label class="audall" title="Atelier de presets : ajoute un bouton « ▶ Écouter » à côté du preset (l’instrument ou la boucle seuls, avec leurs réglages) et un bouton ▶ à chaque interaction liée, pour entendre l’instrument seul avec ce paramètre en bas, à la base puis en haut de sa plage. Désactivé par défaut : rien à toucher par erreur pendant un spectacle. Même activé, l’écoute n’est possible qu’à l’arrêt."><input type="checkbox"> Boutons d’écoute</label></div>
+  <div style="display:flex;gap:14px;font-size:.8rem;color:var(--mute);margin:2px 0 6px"><label class="mapall" title="Les interactions sans mesure n’affichent que leur base. Choisir une mesure dans leur menu les déplie."><input type="checkbox"> Tout déplier</label><label class="audall" title="Atelier de presets : ajoute un bouton « ▶ Écouter » à côté du preset (l’instrument ou la boucle seuls, avec leurs réglages), un bouton ▶ à chaque interaction liée, et une note d’essai quand on change de son, de tessiture ou qu’on coche une percussion, pour entendre l’instrument seul avec ce paramètre en bas, à la base puis en haut de sa plage. Désactivé par défaut : rien à toucher par erreur pendant un spectacle. Même activé, l’écoute n’est possible qu’à l’arrêt."><input type="checkbox"> Boutons d’écoute</label></div>
   <div id="${p}map" class="mapbox"></div>
   </details>`;
 }
@@ -1832,7 +1832,7 @@ $("panels").innerHTML = INS.map(I => `<div role="tabpanel" id="panel${I.n}" aria
       <div class="sl" title="Pendant que la boucle joue, les instruments jouent moins de notes (jusqu’à 3 fois moins à 100 %) et plus de silences, pour la laisser respirer. Le cerf-volant garde la main : un passage rapide donne toujours plus de notes qu’un vol calme. Sans boucle, aucun effet."><span>Place à la boucle</span><input type="range" id="lpplace" min="0" max="100" value="50"><output id="lpplaceo">50 %</output></div>
       <p class="sub" id="lpmsg" style="margin:6px 0 0;font-size:.8rem">Aucune boucle. Importez un fichier audio (mp3, wav, ogg, m4a) : il est mémorisé sur cet appareil.</p></div>
   <details class="sec isec" data-isec="interactions" open><summary><h2 style="font-size:.95rem">Interactions avec les mesures</h2></summary>
-  <div style="display:flex;gap:14px;font-size:.8rem;color:var(--mute);margin:2px 0 6px"><label class="mapall" title="Les interactions sans mesure n’affichent que leur base. Choisir une mesure dans leur menu les déplie."><input type="checkbox"> Tout déplier</label><label class="audall" title="Atelier de presets : ajoute un bouton « ▶ Écouter » à côté du preset (l’instrument ou la boucle seuls, avec leurs réglages) et un bouton ▶ à chaque interaction liée, pour entendre la boucle seule avec ce paramètre en bas, à la base puis en haut de sa plage. Même activé, l’écoute n’est possible qu’à l’arrêt."><input type="checkbox"> Boutons d’écoute</label></div>
+  <div style="display:flex;gap:14px;font-size:.8rem;color:var(--mute);margin:2px 0 6px"><label class="mapall" title="Les interactions sans mesure n’affichent que leur base. Choisir une mesure dans leur menu les déplie."><input type="checkbox"> Tout déplier</label><label class="audall" title="Atelier de presets : ajoute un bouton « ▶ Écouter » à côté du preset (l’instrument ou la boucle seuls, avec leurs réglages), un bouton ▶ à chaque interaction liée, et une note d’essai quand on change de son, de tessiture ou qu’on coche une percussion, pour entendre la boucle seule avec ce paramètre en bas, à la base puis en haut de sa plage. Même activé, l’écoute n’est possible qu’à l’arrêt."><input type="checkbox"> Boutons d’écoute</label></div>
   <div id="lpmap" class="mapbox"></div>
   </details>
 </div>`;
@@ -2799,6 +2799,13 @@ INS.forEach(I => {
   EL(I, "file").addEventListener("change", e => { loadFiles([...e.target.files], "i" + I.n); e.target.value = "" });
   EL(I, "sfp").addEventListener("change", () => { EL(I, "sfkey").value = EL(I, "sfp").value; sfSelect(I); percUI(I) });
   EL(I, "sfkey").addEventListener("change", () => { if (SF) EL(I, "sfp").value = EL(I, "sfkey").value; sfSelect(I); percUI(I) });
+  { // une note d’essai quand on choisit à la main (case « Boutons d’écoute », à l’arrêt seulement) : milieu de la tessiture, borne réglée, pièce de percussion cochée
+    const tryNote = (e, m) => { if (!e.isTrusted || !document.body.classList.contains("audok") || audBusy() || AUD) return; startAudio(); setTimeout(() => { try { if (I.vol) { QT = 0; play(I, m(), .8, +EL(I, "pan").value / 100, .9) } } catch (x) { } }, 180) };
+    const mid = () => { const l = noteList(+EL(I, "rlo").value, +EL(I, "rhi").value); return l.length ? l[l.length >> 1] : 60 };
+    ["snd", "sfkey", "midiProg"].forEach(id => EL(I, id).addEventListener("change", e => tryNote(e, mid)));
+    ["rlo", "rhi"].forEach(id => EL(I, id).addEventListener("change", e => tryNote(e, () => +EL(I, id).value)));
+    EL(I, "perck").addEventListener("change", e => { const c = e.target; if (c && c.checked) tryNote(e, () => +c.value) });
+  }
   EL(I, "x").addEventListener("click", () => {
     SMP["i" + I.n] = []; clearStored("i" + I.n);
     if (EL(I, "snd").value === "smp") { EL(I, "snd").value = D.snd; EL(I, "snd").dispatchEvent(new Event("change")) }
