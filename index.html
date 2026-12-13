@@ -4,7 +4,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Cerf-volant sonore v5.35</title>
+  <title>Cerf-volant sonore v5.36</title>
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap"
     rel="stylesheet">
   <style>
@@ -309,7 +309,7 @@
 
 <body>
   <main>
-    <h1>Cerf-volant sonore <small style="font-size:.5em;font-weight:400;opacity:.6">v5.35</small></h1>
+    <h1>Cerf-volant sonore <small style="font-size:.5em;font-weight:400;opacity:.6">v5.36</small></h1>
     <p class="sub">Choisissez une source, cliquez les sommets du cerf-volant pour l’identifier, puis écoutez-le jouer.</p>
 
     <div class="layout">
@@ -1619,39 +1619,40 @@ function distTick() { // la taille apparente est bruitée (flou, bord, morceau c
   let lo = v[Math.floor(v.length * .1)], hi = v[Math.ceil(v.length * .9) - 1]; const mid = (lo + hi) / 2; if (hi - lo < .4) { lo = mid - .2; hi = mid + .2 } // plage minimale (≈ ×1,5) : un vol presque immobile ne fait pas tout varier
   DIST.lo = lo; DIST.hi = hi;
 }
-const ROTS = { v: 0, t: 0 }; // intensité de rotation lissée (le roulis image par image est bruité)
-function rotTick() { const now = performance.now(), dt = ROTS.t ? Math.min(.5, (now - ROTS.t) / 1000) : 0; ROTS.t = now; const r = tr.found ? Math.abs(tr.rot || 0) : 0; ROTS.v += (r - ROTS.v) * Math.min(1, dt / (r > ROTS.v ? .15 : .4)) } // monte vite, retombe en douceur
+const ROTS = { v: 0, s: 0, t: 0 }; // intensité de rotation : roulis lissé AVEC son signe (le bruit image par image change de signe et s’annule, une vraie vrille garde son sens), puis enveloppe
+function rotTick() { const now = performance.now(), dt = ROTS.t ? Math.min(.5, (now - ROTS.t) / 1000) : 0; ROTS.t = now; ROTS.s += ((tr.found ? tr.rot || 0 : 0) - ROTS.s) * Math.min(1, dt / .3); const r = Math.abs(ROTS.s); ROTS.v += (r - ROTS.v) * Math.min(1, dt / (r > ROTS.v ? .1 : .4)) } // monte vite, retombe en douceur
 const distN = () => DIST.hi > DIST.lo ? cl((DIST.d - DIST.lo) / (DIST.hi - DIST.lo)) : .5;
-/* Bornes des mesures : estimations de départ (un peu étroites), élargies dès qu’une valeur confirmée les dépasse (médiane des 0,3 dernière seconde, hors demi-seconde qui suit une reprise),
-   resserrées très lentement quand elles ne sont plus atteintes (moitié de l’écart en 5 min). Remises aux estimations à chaque calibrage. Gauche ↔ droite et montée ↔ descente restent centrées (immobile = milieu). */
+/* Bornes des mesures : estimations de départ (un peu étroites), élargies dès qu’une valeur confirmée les dépasse (médiane des 0,3 dernière seconde, hors 0,8 s qui suit une reprise),
+   jamais resserrées avant le prochain calibrage : un passage calme reste calme. Plafonds physiques (cap) : un emballement du suivi ne peut pas écraser toute la plage. Mesures d’énergie (vitesses, rotation) en échelle logarithmique au-dessus d’un plancher
+   (le tremblement du suivi à l’arrêt) : passer de 2 à 4 cm/s change autant que de 20 à 40 cm/s, d’où de la sensibilité dans les phases tranquilles sans perdre le contraste.
+   Gauche ↔ droite et descente ↔ montée restent centrées (immobile = milieu) ; angles (orientation, inclinaison) en échelle linéaire. */
 const RNG = {
-  spd: { raw: () => tr.spd, lo: 0, hi: .3, min: .08 },          // vitesse, en image par seconde
-  vx: { raw: () => tr.vx, sym: 1, a: .3, min: .1 },             // demi-plage, image par seconde
-  vy: { raw: () => -tr.vy, sym: 1, a: .12, min: .04 },
-  ang: { raw: () => (1 - Math.cos(tr.ang || 0)) / 2, lo: 0, hi: .5, min: .2 }, // 0 nez en haut, .5 horizontal, 1 nez en bas
-  rot: { raw: () => ROTS.v, lo: 0, hi: 4, min: 1 },             // rad/s
-  tilt: { raw: () => tr.tilt || 0, lo: 0, hi: 1, min: .3 }      // rad
+  spd: { raw: () => tr.spd, log: 1, f: .015, hi: .3, cap: 1.5 },             // vitesse, en image par seconde
+  vx: { raw: () => tr.vx, sym: 1, f: .012, a: .3, cap: 1 },                 // demi-plage, image par seconde
+  vy: { raw: () => -tr.vy, sym: 1, f: .008, a: .12, cap: 1 },               // vers le haut = positif
+  ang: { raw: () => (1 - Math.cos(tr.ang || 0)) / 2, lo: 0, hi: .5, min: .2, cap: 1 }, // 0 nez en haut, .5 horizontal, 1 nez en bas
+  rot: { raw: () => ROTS.v, log: 1, f: .25, hi: 3, cap: 12.6 },               // rad/s
+  tilt: { raw: () => tr.tilt || 0, lo: 0, hi: 1, min: .3, cap: 1.571 }          // rad
 };
 for (const r of Object.values(RNG)) { r.i = { lo: r.lo, hi: r.hi, a: r.a }; r.b = [] }
-const RNGS = { t: 0, fAt: 0, was: false };
+const RNGS = { fAt: 0, was: false };
 function rngReset() { for (const r of Object.values(RNG)) { Object.assign(r, r.i); r.b = [] } }
 function rngTick() {
-  const now = performance.now(), dt = RNGS.t ? Math.min(.5, (now - RNGS.t) / 1000) : 0; RNGS.t = now;
-  const ok = tr.found && !tr.blur && !tr.prov; if (ok && !RNGS.was) RNGS.fAt = now; RNGS.was = ok;
+  const now = performance.now(), ok = tr.found && !tr.blur && !tr.prov; if (ok && !RNGS.was) RNGS.fAt = now; RNGS.was = ok;
   if (!ok || now - RNGS.fAt < 800) return;
-  const dec = 1 - Math.pow(2, -dt / 300);
   for (const r of Object.values(RNG)) {
     const v = r.raw(); if (!isFinite(v)) continue; r.b.push([now, v]); while (r.b.length && now - r.b[0][0] > 300) r.b.shift();
     if (r.b.length < 3) continue; const m = r.b.map(x => x[1]).sort((a, b) => a - b)[r.b.length >> 1];
-    if (r.sym) { const u = Math.abs(m); r.a = u > r.a ? u : Math.max(r.min, r.a - (r.a - u) * dec) }
-    else {
-      if (m > r.hi) r.hi = m; else r.hi -= (r.hi - m) * dec;
-      if (m < r.lo) r.lo = m; else r.lo += (m - r.lo) * dec;
-      if (r.hi - r.lo < r.min) { const c = (r.hi + r.lo) / 2; r.lo = c - r.min / 2; r.hi = c + r.min / 2 }
-    }
+    if (r.sym) r.a = Math.min(r.cap, Math.max(r.a, Math.abs(m)));
+    else { r.hi = Math.min(r.cap, Math.max(r.hi, m)); if (!r.log) { r.lo = Math.min(r.lo, m); if (r.hi - r.lo < r.min) r.hi = r.lo + r.min } }
   }
 }
-function rngN(k) { const r = RNG[k], v = r.raw(); return r.sym ? cl(.5 + v / (2 * r.a)) : cl((v - r.lo) / (r.hi - r.lo)) }
+const lgN = (u, f, top) => u <= f ? 0 : cl(Math.log(u / f) / Math.log(Math.max(top, 2 * f) / f)); // 0 au plancher, 1 à la borne haute
+function rngN(k) {
+  const r = RNG[k], v = r.raw(); if (!isFinite(v)) return .5;
+  if (r.sym) return .5 + Math.sign(v) * .5 * lgN(Math.abs(v), r.f, r.a);
+  return r.log ? lgN(v, r.f, r.hi) : cl((v - r.lo) / (r.hi - r.lo));
+}
 function srcVal(k) { return k === "x" ? tr.x : k === "y" ? 1 - tr.y : k === "s" ? distN() : RNG[k] ? rngN(k) : .5 }
 $("meas").innerHTML = SRC.slice(1).map(([k, l]) => `<div class="bar">${l}${k === "s" ? ' <span id="m_st" style="color:var(--mute)"></span>' : ""}<i id="m_${k}"></i></div>`).join("");
 
