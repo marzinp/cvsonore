@@ -4,7 +4,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Cerf-volant sonore v5.33</title>
+  <title>Cerf-volant sonore v5.34</title>
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap"
     rel="stylesheet">
   <style>
@@ -309,7 +309,7 @@
 
 <body>
   <main>
-    <h1>Cerf-volant sonore <small style="font-size:.5em;font-weight:400;opacity:.6">v5.33</small></h1>
+    <h1>Cerf-volant sonore <small style="font-size:.5em;font-weight:400;opacity:.6">v5.34</small></h1>
     <p class="sub">Choisissez une source, cliquez les sommets du cerf-volant pour l’identifier, puis écoutez-le jouer.</p>
 
     <div class="layout">
@@ -1505,7 +1505,7 @@
     function onResult(m) {
       AV.busy = false; AV.res = m; if (m.fg) AV.fg = m.fg;
       Object.assign(tr, m.tr); if ($("tcwa").value !== "0" && tr.cw !== undefined) $("tcwo").textContent = tr.cw; if ($("tfgta").value !== "0" && tr.th !== undefined) $("tfgo").textContent = tr.th; if (autoPh === 1 && tr.auto) autoPh = 2; else if (autoPh === 2 && !tr.auto) { autoPh = 0; calMark(null) } trail.length = 0; for (const q of m.trail || []) trail.push(q);
-      if (m.ref !== undefined) REF = m.ref;
+      if (m.ref !== undefined) { if (m.ref && !REF) rngReset(); REF = m.ref }
       try { diagSample() } catch (e) { }
       if (!REF) return;
       if (REF.prov) { if (tr.why) say(tr.why.charAt(0).toUpperCase() + tr.why.slice(1) + "…") }
@@ -1622,7 +1622,37 @@ function distTick() { // la taille apparente est bruitée (flou, bord, morceau c
 const ROTS = { v: 0, t: 0 }; // intensité de rotation lissée (le roulis image par image est bruité)
 function rotTick() { const now = performance.now(), dt = ROTS.t ? Math.min(.5, (now - ROTS.t) / 1000) : 0; ROTS.t = now; const r = tr.found ? Math.abs(tr.rot || 0) : 0; ROTS.v += (r - ROTS.v) * Math.min(1, dt / (r > ROTS.v ? .15 : .4)) } // monte vite, retombe en douceur
 const distN = () => DIST.hi > DIST.lo ? cl((DIST.d - DIST.lo) / (DIST.hi - DIST.lo)) : .5;
-function srcVal(k) { return k === "x" ? tr.x : k === "y" ? tr.y : k === "s" ? distN() : k === "spd" ? cl(tr.spd / .5) : k === "vx" ? cl(.5 + tr.vx) : k === "vy" ? cl(.5 + 2.5 * tr.vy) : k === "ang" ? (1 - Math.cos(tr.ang || 0)) / 2 : k === "rot" ? cl(ROTS.v / 6) : k === "tilt" ? cl((tr.tilt || 0) / 1.5708) : .5 }
+/* Bornes des mesures : estimations de départ (un peu étroites), élargies dès qu’une valeur confirmée les dépasse (médiane des 0,3 dernière seconde, hors demi-seconde qui suit une reprise),
+   resserrées très lentement quand elles ne sont plus atteintes (moitié de l’écart en 5 min). Remises aux estimations à chaque calibrage. Gauche ↔ droite et montée ↔ descente restent centrées (immobile = milieu). */
+const RNG = {
+  spd: { raw: () => tr.spd, lo: 0, hi: .3, min: .08 },          // vitesse, en image par seconde
+  vx: { raw: () => tr.vx, sym: 1, a: .3, min: .1 },             // demi-plage, image par seconde
+  vy: { raw: () => tr.vy, sym: 1, a: .12, min: .04 },
+  ang: { raw: () => (1 - Math.cos(tr.ang || 0)) / 2, lo: 0, hi: .5, min: .2 }, // 0 nez en haut, .5 horizontal, 1 nez en bas
+  rot: { raw: () => ROTS.v, lo: 0, hi: 4, min: 1 },             // rad/s
+  tilt: { raw: () => tr.tilt || 0, lo: 0, hi: 1, min: .3 }      // rad
+};
+for (const r of Object.values(RNG)) { r.i = { lo: r.lo, hi: r.hi, a: r.a }; r.b = [] }
+const RNGS = { t: 0, fAt: 0, was: false };
+function rngReset() { for (const r of Object.values(RNG)) { Object.assign(r, r.i); r.b = [] } }
+function rngTick() {
+  const now = performance.now(), dt = RNGS.t ? Math.min(.5, (now - RNGS.t) / 1000) : 0; RNGS.t = now;
+  const ok = tr.found && !tr.blur && !tr.prov; if (ok && !RNGS.was) RNGS.fAt = now; RNGS.was = ok;
+  if (!ok || now - RNGS.fAt < 800) return;
+  const dec = 1 - Math.pow(2, -dt / 300);
+  for (const r of Object.values(RNG)) {
+    const v = r.raw(); if (!isFinite(v)) continue; r.b.push([now, v]); while (r.b.length && now - r.b[0][0] > 300) r.b.shift();
+    if (r.b.length < 3) continue; const m = r.b.map(x => x[1]).sort((a, b) => a - b)[r.b.length >> 1];
+    if (r.sym) { const u = Math.abs(m); r.a = u > r.a ? u : Math.max(r.min, r.a - (r.a - u) * dec) }
+    else {
+      if (m > r.hi) r.hi = m; else r.hi -= (r.hi - m) * dec;
+      if (m < r.lo) r.lo = m; else r.lo += (m - r.lo) * dec;
+      if (r.hi - r.lo < r.min) { const c = (r.hi + r.lo) / 2; r.lo = c - r.min / 2; r.hi = c + r.min / 2 }
+    }
+  }
+}
+function rngN(k) { const r = RNG[k], v = r.raw(); return r.sym ? cl(.5 + v / (2 * r.a)) : cl((v - r.lo) / (r.hi - r.lo)) }
+function srcVal(k) { return k === "x" ? tr.x : k === "y" ? tr.y : k === "s" ? distN() : RNG[k] ? rngN(k) : .5 }
 $("meas").innerHTML = SRC.slice(1).map(([k, l]) => `<div class="bar">${l}${k === "s" ? ' <span id="m_st" style="color:var(--mute)"></span>' : ""}<i id="m_${k}"></i></div>`).join("");
 
 /* ---------- Correspondances mesure → paramètre ---------- */
@@ -1920,7 +1950,7 @@ function phraseTick(I, perc, k) {
   while (I.Q.length && I.Q[0].t - now < .12) { const e = I.Q.shift(); if (e.t > now - .05) (e.p ? percEmit : melEmit)(I, k, e) }
   if (I.schedBar == null || I.schedBar < cur) I.schedBar = cur; // départ (ou retour) : on attend la mesure suivante
   const nb = I.schedBar + 1, tb = G.t0 + nb * G.bar; if (tb - now > .3) return;
-  I.schedBar = nb; DIAG.lastOk = performance.now(); const lpf = LOOP.src ? +$("lpplace").value / 100 : 0; // mesure prise en charge (même silencieuse : respiration voulue)
+  I.schedBar = nb; DIAG.lastOk = performance.now(); const lpf = LOOP.buf ? +$("lpplace").value / 100 : 0; // mesure prise en charge (même silencieuse : respiration voulue)
   const pSil = Math.max(0, Math.min(.95, k("sil") + .5 * (+EL(I, "sila").value / 100) * (I.silE || 0) * Math.max(.3, k("sil") * 2) + .25 * lpf));
   if (!I.silT || performance.now() > I.silT) { I.silD = Math.random() * 2 - 1; I.silT = performance.now() + 2000 + Math.random() * 4000 } I.silE = (I.silE ?? 0) + ((I.silD || 0) - (I.silE ?? 0)) * .3;
   if (perc) percBar(I, k, G, tb, pSil, lpf); else melodyBar(I, k, G, tb, pSil, lpf);
@@ -2028,7 +2058,7 @@ function insTick(I, now, dt) {
   if (!I.filt || !I.on || !musicReady()) return;
   const perc = isPerc(I), k = s => N(I.p + s), mode = perc ? "note" : insMode(I, now), txt = perc ? "" : EL(I, "mode").value === "auto" ? "Mode actuel : " + I3MN[mode] + I.txt : "";
   if (!(perc || (mode === "melody" && EL(I, "q").value === "grid")) && txt !== I.shown) { I.shown = txt; EL(I, "st").textContent = txt } // sinon l’état du motif ou de la phrase s’affiche
-  const lpf = LOOP.src ? +$("lpplace").value / 100 : 0, ms = Math.max(90, (3200 - 2900 * k("rate")) * MUL[mode]) * (1 + 2 * lpf); I.msCur = ms; // boucle de fond : notes plus espacées
+  const lpf = LOOP.buf ? +$("lpplace").value / 100 : 0, ms = Math.max(90, (3200 - 2900 * k("rate")) * MUL[mode]) * (1 + 2 * lpf); I.msCur = ms; // boucle de fond : notes plus espacées
   if (mode !== I.prev0) { I.prev0 = mode; I.acc = ms; I.arp = -1 }
   if (!(tr.found || IMU.live) || muted || (vid.paused && !IMU.live)) { I.acc = ms; I.schedBar = null; I.Q = []; return }
   if (perc || (EL(I, "q").value === "grid" && mode === "melody")) { phraseTick(I, perc, k); return } // motifs de percussion (toujours sur la mesure) et phrases mélodiques (si calé)
@@ -2128,7 +2158,7 @@ function diagWatch(now) {
   if (ac.currentTime !== DIAG.ct) { DIAG.ct = ac.currentTime; DIAG.ctAt = now }
   if (now - DIAG.upd < 500) return; DIAG.upd = now;
   const el = $("diag"); if (!el) return;
-  const should = (tr.found || IMU.live) && !muted && (!vid.paused || IMU.live) && !LOOP.src, maxMs = Math.max(0, ...INS.map(I => I.msCur || 0));
+  const should = (tr.found || IMU.live) && !muted && (!vid.paused || IMU.live) && !LOOP.buf, maxMs = Math.max(0, ...INS.map(I => I.msCur || 0));
   const since = DIAG.lastOk ? now - DIAG.lastOk : 0, stalled = ac.state === "running" && now - DIAG.ctAt > 1500;
   const bad = should && DIAG.lastOk && (since > Math.max(4000, 4 * maxMs) || stalled || (ac.state !== "running" && since > 2500));
   if (now < DIAG.hideUntil) { el.hidden = true; return }
@@ -2189,7 +2219,7 @@ function updateSound() {
   const t = ac.currentTime;
   INS.forEach(I => I.filt.frequency.setTargetAtTime(700 * Math.pow(2, N(I.p + "bright") * 3.2), t, .1));
   wet.gain.setTargetAtTime(.05 + .7 * N("reverb"), t, .2);
-  distTick(); rotTick(); SRC.slice(1).forEach(([k]) => { $("m_" + k).style.width = srcVal(k) * 100 + "%" });
+  distTick(); rotTick(); rngTick(); loopGate(); SRC.slice(1).forEach(([k]) => { $("m_" + k).style.width = srcVal(k) * 100 + "%" });
   { const e = $("m_st"); const f = x => Math.exp(x).toFixed(1).replace(".", ","); if (e) e.textContent = tr.found && DIST.hi > DIST.lo ? f(DIST.d) + " m (" + f(DIST.lo) + " – " + f(DIST.hi) + ")" : "" }
   $("dinfo").textContent = tr.found ? "Distance estimée : " + tr.dm.toFixed(1) + " m (inclinaison prise en compte) · roulis " + Math.round(tr.ang * 180 / Math.PI) + "° · traitement " + (tr.ms || 0).toFixed(0) + " ms · audio " + (((ac.baseLatency || 0) + (ac.outputLatency || 0)) * 1000).toFixed(0) + " ms" : "Distance estimée : –";
   ;$("dinfo").textContent += MVINFO();
@@ -2426,7 +2456,7 @@ $("hdur").addEventListener("input", () => $("hduro").textContent = $("hdur").val
 /* ---------- Boucle de fond : lecture en boucle, tempo (durée ÷ nombre de temps) et tonalité (profil des notes) ---------- */
 const LOOP = { id: "", buf: null, src: null, gain: null, t0: 0, bpm: 0, bars: 0, pc: -1, minor: false, conf: 0, mem: null };
 const LOOP_DIR = "boucles/"; // dossier de boucles fournies avec l’appli (liste dans boucles/liste.json)
-const loopSynced = () => !!(LOOP.src && LOOP.bpm > 0 && $("lpsync").value === "1");
+const loopSynced = () => !!(LOOP.buf && LOOP.bpm > 0 && $("lpsync").value === "1");
 function loopVol() { if (LOOP.gain) LOOP.gain.gain.value = +$("lpvol").value / 100 }
 function fftMag(re, im) { // FFT radix 2 en place
   const n = re.length; for (let i = 1, j = 0; i < n; i++) { let b = n >> 1; for (; j & b; b >>= 1)j ^= b; j ^= b; if (i < j) { let t = re[i]; re[i] = re[j]; re[j] = t; t = im[i]; im[i] = im[j]; im[j] = t } }
@@ -2476,6 +2506,10 @@ function loopApplySync(announce) { // tempo, tonalité ; progression coupée la 
   if (typeof savePrefs === "function") savePrefs();
 }
 function loopStop() { if (LOOP.src) { try { LOOP.src.stop() } catch (e) { } LOOP.src.disconnect(); LOOP.src = null } }
+function loopGate() { // la boucle démarre avec les instruments (premier cerf-volant suivi), continue pendant les pertes passagères, s’arrête avec la vidéo, la caméra ou le son
+  const live = IMU.live || (!vid.paused && !vid.ended), want = !!(ac && LOOP.buf) && !muted && live && (!!LOOP.src || tr.found || IMU.live);
+  if (want && !LOOP.src) loopPlay(); else if (!want && LOOP.src) loopStop();
+}
 function loopPlay() {
   if (!ac || !LOOP.buf) return; loopStop();
   if (!LOOP.gain) { LOOP.gain = ac.createGain(); LOOP.gain.connect(master) } loopVol();
@@ -2493,7 +2527,7 @@ async function loopSelect(id, announce) {
   $("lpmsg").textContent = "Analyse de la boucle…";
   try {
     const buf = await ac.decodeAudioData((await loopBytes(id)).slice(0)); if (LOOP.id !== id) return;
-    LOOP.buf = buf; Object.assign(LOOP, loopAnalyse(buf)); loopPlay(); loopApplySync(announce);
+    LOOP.buf = buf; Object.assign(LOOP, loopAnalyse(buf)); loopApplySync(announce); loopGate();
   } catch (e) { $("lpmsg").textContent = "Boucle illisible : " + (e && e.message || e) }
 }
 async function loopList() { // boucles importées (mémoire de l’appareil) et boucles du dossier de l’appli
@@ -2624,7 +2658,7 @@ document.querySelectorAll(".mapall input").forEach(c => c.addEventListener("chan
 
 /* ---------- Commandes générales ---------- */
 ["pointerdown", "touchend", "click", "keydown"].forEach(ev => document.addEventListener(ev, () => { if (ac && ac.state !== "running") ac.resume() }, { passive: true }));
-$("snd").addEventListener("click", () => { startAudio(); muted = !muted; $("snd").textContent = "Son : " + (muted ? "coupé" : "activé"); setVol(); if (muted) INS.forEach(midiPanic) });
+$("snd").addEventListener("click", () => { startAudio(); muted = !muted; $("snd").textContent = "Son : " + (muted ? "coupé" : "activé"); setVol(); if (muted) INS.forEach(midiPanic); loopGate() });
 $("lis").addEventListener("input", e => $("liso").textContent = e.target.value + " ms");
 ["qbpm", "qamt", "qswg"].forEach(id => $(id).addEventListener("input", () => { $(id + "o").textContent = $(id).value; QT0 = -1 }));
 $("qsub").addEventListener("change", () => { QT0 = -1 });
