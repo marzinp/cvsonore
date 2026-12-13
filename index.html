@@ -2482,7 +2482,7 @@ function loopPlay() {
 }
 async function loopBytes(id) {
   if (id.startsWith("u:")) { const r = await idbDo("readonly", s => s.get("loop:" + id.slice(2))).catch(() => null); if (r) return r.data; if (LOOP.mem) return LOOP.mem; throw new Error("boucle introuvable sur cet appareil") }
-  const res = await fetch(id.slice(2)); if (!res.ok) throw new Error("fichier " + id.slice(2) + " introuvable"); return await res.arrayBuffer();
+  const res = await fetch(id.slice(2).split("/").map(encodeURIComponent).join("/")); if (!res.ok) throw new Error("fichier " + id.slice(2) + " introuvable"); return await res.arrayBuffer(); // noms avec espaces, accents, #…
 }
 async function loopSelect(id, announce) {
   if ($("lpid").value !== id) { $("lpid").value = id; if (typeof savePrefs === "function") savePrefs() } // la boucle choisie fait partie des réglages (et des scènes)
