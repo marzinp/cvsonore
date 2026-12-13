@@ -4,7 +4,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Cerf-volant sonore v5.31</title>
+  <title>Cerf-volant sonore v5.32</title>
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap"
     rel="stylesheet">
   <style>
@@ -309,7 +309,7 @@
 
 <body>
   <main>
-    <h1>Cerf-volant sonore <small style="font-size:.5em;font-weight:400;opacity:.6">v5.31</small></h1>
+    <h1>Cerf-volant sonore <small style="font-size:.5em;font-weight:400;opacity:.6">v5.32</small></h1>
     <p class="sub">Choisissez une source, cliquez les sommets du cerf-volant pour l’identifier, puis écoutez-le jouer.</p>
 
     <div class="layout">
@@ -1941,13 +1941,14 @@ function percEmit(I, k, e) { // la pièce suit la hauteur du moment : graves sur
   let j = Math.round(c + (e.strong ? -spread * .6 : spread * .5) + e.rnd * k("var") * 2); j = Math.max(0, Math.min(P.length - 1, e.down ? Math.min(j, Math.floor(c)) : j));
   playAt(I, e.t, P[j], liveVol(k) * (e.down ? 1 : e.strong ? .85 : .6), livePan(I, k), .5);
 }
-const CELLS = [[[4], [2, 2], [3, 1], [-2, 2], [2, -2]], [[2, 1, 1], [1, 1, 2], [3, 1], [2, 2], [1, 2, 1], [-1, 1, 2]], [[1, 1, 1, 1], [1, 1, 2], [2, 1, 1], [1, 2, 1], [1, 1, -1, 1]]]; // cellules rythmiques en croches (calmes → vives)
+const CELLS = [[[8], [4, 4], [6, 2], [-4, 4], [4, -4]], [[4, 2, 2], [2, 2, 4], [6, 2], [4, 4], [2, 4, 2], [-2, 2, 4]], [[2, 2, 2, 2], [2, 2, 4], [4, 2, 2], [2, 4, 2], [2, 2, -2, 2]], [[1, 1, 1, 1], [1, 1, 2], [2, 1, 1], [1, 2, 1], [3, 1], [2, 2], [1, 1, 1, 1, 4], [-1, 1, 1, 1]]]; // cellules rythmiques en doubles croches (calmes → vives, la plus vive en doubles croches)
+function swing16(t, u16, pos) { const sw = +$("qswg").value / 100; return +$("qsub").value >= 4 ? t + (pos % 2 ? sw * u16 * .5 : 0) : t + (pos % 4 === 2 ? sw * u16 : 0) } // swing sur les doubles croches, ou sur les croches si la subdivision est plus large
 function melodyBar(I, k, G, tb, pSil, lpf) {
   if (I.rest > 0) { I.rest--; EL(I, "st").textContent = "Mélodie : respiration"; return }
   const vr0 = k("var");
   if (!(I.phLeft > 0)) { I.phLen = Math.max(1, Math.min(4, 1 + Math.round(k("phr") * 3) + (Math.random() < vr0 * .4 ? (Math.random() < .5 ? -1 : 1) : 0))); I.phLeft = I.phLen } // longueur décidée au début de la phrase, puis tenue
   const phIdx = I.phLen - I.phLeft, last = I.phLeft === 1;
-  const rate = k("rate") * (1 - .5 * lpf), lvl = rate < .33 ? 0 : rate < .66 ? 1 : 2, unit = G.beat / 2; // 8 croches par mesure
+  const rate = k("rate") * (1 - .5 * lpf), lvl = rate < .25 ? 0 : rate < .5 ? 1 : rate < .75 ? 2 : 3, unit = G.beat / 4; // 16 doubles croches par mesure
   const L = noteList(+EL(I, "rlo").value, +EL(I, "rhi").value).length; if (!L) return;
   const tgt = Math.round(k("pitch") * (L - 1)), vr = k("var");
   if (I.deg == null || I.deg >= L) I.deg = tgt;
@@ -1956,13 +1957,13 @@ function melodyBar(I, k, G, tb, pSil, lpf) {
   if (keep) { // reprise du motif précédent : à l’identique, ou transposé (marche) vers la hauteur demandée
     rhythm = I.motif.rhythm; steps = I.motif.steps.slice(); I.deg = Math.max(0, Math.min(L - 1, r < .2 ? I.motif.start : I.deg + Math.sign(tgt - I.deg) * Math.min(2, Math.abs(tgt - I.deg))));
   } else { // nouvelle phrase : cellules rythmiques jusqu’à remplir la mesure, contour vers la hauteur demandée
-    rhythm = []; let u = 0; while (u < 8) { const C = CELLS[lvl][Math.floor(Math.random() * CELLS[lvl].length)]; for (const d of C) { if (u >= 8) break; const len = Math.min(Math.abs(d), 8 - u); rhythm.push(d < 0 ? -len : len); u += len } }
+    rhythm = []; let u = 0; while (u < 16) { const C = CELLS[lvl][Math.floor(Math.random() * CELLS[lvl].length)]; for (const d of C) { if (u >= 16) break; const len = Math.min(Math.abs(d), 16 - u); rhythm.push(d < 0 ? -len : len); u += len } }
     steps = []; let d = I.deg; for (const x of rhythm) { if (x < 0) { steps.push(0); continue } const want = tgt - d, st = Math.abs(want) >= 1 && Math.random() < .7 ? Math.sign(want) * (Math.random() < .75 ? 1 : 2) : [-1, 1, -2, 2, 0][Math.floor(Math.random() * 5)]; steps.push(st); d = Math.max(0, Math.min(L - 1, d + st)) }
   }
   I.motif = { rhythm, steps, start: I.deg, lvl };
   let u = 0, d = I.deg, seen = 0; const nOn = rhythm.filter(x => x > 0).length;
   rhythm.forEach((x, i) => {
-    if (x > 0) { d = Math.max(0, Math.min(L - 1, d + steps[i])); seen++; if (Math.random() >= pSil * .25) I.Q.push({ t: swingT(tb + u * unit, unit, u), dp: d, tp: tgt, L, cad: last && seen === nOn, acc: seen === 1 ? 1 : .8 - .15 * seen / nOn, dur: x * unit }) }
+    if (x > 0) { d = Math.max(0, Math.min(L - 1, d + steps[i])); seen++; if (Math.random() >= pSil * .25) I.Q.push({ t: swing16(tb + u * unit, unit, u), dp: d, tp: tgt, L, cad: last && seen === nOn, acc: seen === 1 ? 1 : .8 - .15 * seen / nOn, dur: x * unit }) }
     u += Math.abs(x);
   });
   I.deg = d; I.phLeft--; I.rest = last && Math.random() < .25 + .5 * pSil + .3 * lpf ? 1 + (Math.random() < .3 ? 1 : 0) : 0; // respiration d’une ou deux mesures, seulement en fin de phrase
@@ -2469,7 +2470,7 @@ function loopApplySync(announce) { // tempo, tonalité ; progression coupée la 
   if (syn && LOOP.keyOk && announce) {
     $("tonic").value = LOOP.pc; $("scale").value = "loop"; ["tonic", "scale"].forEach(k => $(k).dispatchEvent(new Event("change")));
   }
-  if (syn && announce && $("hon").value === "1") { $("hon").value = "0"; $("hon").dispatchEvent(new Event("change")); note = " Progression d’accords coupée (elle frotterait avec les accords de la boucle) : vous pouvez la remettre, ses changements tomberont alors sur les barres de mesure." }
+  if (syn && $("hon").value === "1") note = " Progression d’accords suspendue tant que la boucle joue (elle a ses propres accords).";
   if (syn && +$("qamt").value === 0) note += " Calage à 0 % : les instruments jouent librement ; montez le calage pour qu’ils suivent la mesure.";
   $("lpmsg").textContent = LOOP.id.slice(2).replace(/^.*\//, "") + " — " + LOOP.buf.duration.toFixed(2) + " s · " + nb + " mesure" + (nb > 1 ? "s" : "") + (+$("lpbars").value ? "" : " (estimé)") + " · " + LOOP.bpm.toFixed(1) + " bpm · " + (LOOP.keyOk ? PCN[LOOP.pc] + (LOOP.minor ? " mineur" : " majeur") + (LOOP.conf < .05 ? " (incertain : vérifiez la tonique et le mode)" : "") + (LOOP.pcs && LOOP.pcs.length >= 3 ? " · notes : " + LOOP.pcs.map(p => PCN[p]).join(" ") : "") : "tonalité non détectée") + (syn ? "" : " · non calée") + "." + note;
   if (typeof savePrefs === "function") savePrefs();
@@ -2525,7 +2526,8 @@ $("tonic").addEventListener("change", () => { if (LOOP.pcs) loopScale() });
 loopList();
 $("hprog").addEventListener("change", () => { HA.i = 0; HA.shift = 0; HA.go = false; HA.next = 0 });
 function harmonyTick(now) {
-  HA.on = $("hon").value === "1"; const st = $("hst");
+  const lsy = loopSynced(); $("hon").disabled = lsy; $("hon").title = lsy ? "Coupée tant que la boucle de fond calée joue (elle a ses propres accords)" : "";
+  HA.on = $("hon").value === "1" && !lsy; const st = $("hst"); // boucle calée : progression coupée, sans toucher au réglage
   if (!HA.on) { HA.shift = 0; HA.i = 0; HA.go = false; HA.next = 0; return }
   const P = HPROG[+$("hprog").value || 0][1], src = $("hsrc").value; let adv = false;
   if (src === "time") { if (now >= HA.next) adv = true }
