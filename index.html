@@ -4,7 +4,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Cerf-volant sonore v5.30</title>
+  <title>Cerf-volant sonore v5.31</title>
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap"
     rel="stylesheet">
   <style>
@@ -309,7 +309,7 @@
 
 <body>
   <main>
-    <h1>Cerf-volant sonore <small style="font-size:.5em;font-weight:400;opacity:.6">v5.30</small></h1>
+    <h1>Cerf-volant sonore <small style="font-size:.5em;font-weight:400;opacity:.6">v5.31</small></h1>
     <p class="sub">Choisissez une source, cliquez les sommets du cerf-volant pour l’identifier, puis écoutez-le jouer.</p>
 
     <div class="layout">
@@ -425,7 +425,7 @@
     </div>
     </details>
 <details class="sec" data-sec="commun" open><summary><h2>Commun aux instruments</h2></summary>
-    <div class="mrow"><div class="mh"><b>Boucle de fond</b><label>Boucle <select id="lpsel" aria-label="Boucle de fond"><option value="">aucune</option></select></label><label class="btn">Importer<input type="file" id="lpfile" accept="audio/*"></label><button id="lpx" title="Efface de cet appareil la boucle importée choisie">Retirer</button></div>
+    <div class="mrow"><div class="mh"><b>Boucle de fond</b><label>Boucle <select id="lpsel" aria-label="Boucle de fond"><option value="">aucune</option></select></label><input type="hidden" id="lpid" value=""><label class="btn">Importer<input type="file" id="lpfile" accept="audio/*"></label><button id="lpx" title="Efface de cet appareil la boucle importée choisie">Retirer</button></div>
       <div class="mh" style="margin-top:8px"><label title="La mesure (tempo, premier temps) et la tonalité des instruments se calent sur la boucle : le tempo vient de sa durée et de son nombre de mesures, la tonalité de ses notes.">Caler mesure et tonalité <select id="lpsync"><option value="1" selected>oui</option><option value="0">non</option></select></label><label title="Nombre de mesures (4 temps) dans la boucle. Auto : estimé d’après ses attaques ; à corriger si le tempo trouvé est double ou moitié.">Mesures <select id="lpbars"><option value="0" selected>auto</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="6">6</option><option value="8">8</option><option value="12">12</option><option value="16">16</option><option value="32">32</option></select></label></div>
       <div class="sl"><span>Volume</span><input type="range" id="lpvol" min="0" max="100" value="60"><output id="lpvolo">60</output></div>
       <div class="sl" title="Pendant que la boucle joue, les instruments jouent moins de notes (jusqu’à 3 fois moins à 100 %) et plus de silences, pour la laisser respirer. Le cerf-volant garde la main : un passage rapide donne toujours plus de notes qu’un vol calme. Sans boucle, aucun effet."><span>Place à la boucle</span><input type="range" id="lpplace" min="0" max="100" value="50"><output id="lpplaceo">50 %</output></div>
@@ -2485,7 +2485,7 @@ async function loopBytes(id) {
   const res = await fetch(id.slice(2)); if (!res.ok) throw new Error("fichier " + id.slice(2) + " introuvable"); return await res.arrayBuffer();
 }
 async function loopSelect(id, announce) {
-  try { localStorage.setItem("cvs_loop", id) } catch (e) { }
+  if ($("lpid").value !== id) { $("lpid").value = id; if (typeof savePrefs === "function") savePrefs() } // la boucle choisie fait partie des réglages (et des scènes)
   loopStop(); LOOP.id = id; LOOP.buf = null; LOOP.bpm = 0; $("qbpm").disabled = false; $("qbpmo").textContent = $("qbpm").value;
   if (!id) { $("lpmsg").textContent = "Aucune boucle."; return }
   if (!ac) { $("lpmsg").textContent = "Boucle « " + id.slice(2).replace(/^.*\//, "") + " » : elle démarrera au premier toucher sur la page (le navigateur l’exige)."; return }
@@ -2500,9 +2500,16 @@ async function loopList() { // boucles importées (mémoire de l’appareil) et 
   try { for (const r of (await idbDo("readonly", s => s.getAll())) || []) if (r.kind === "loop") O.push(new Option(r.name + " (importée)", "u:" + r.name)) } catch (e) { }
   try { const res = await fetch(LOOP_DIR + "liste.json", { cache: "no-cache" }); if (res.ok) for (const it of await res.json()) { const f = typeof it === "string" ? it : it.fichier || it.file, n = typeof it === "string" ? it.replace(/\.[^.]+$/, "") : it.nom || it.name || f; if (f) O.push(new Option(n, "f:" + LOOP_DIR + f)) } } catch (e) { }
   if (LOOP.mem && LOOP.id.startsWith("u:") && !O.some(o => o.value === LOOP.id)) O.push(new Option(LOOP.id.slice(2) + " (importée)", LOOP.id));
-  sel.replaceChildren(...O); sel.value = O.some(o => o.value === cur) ? cur : "";
+  sel.replaceChildren(...O); sel.value = O.some(o => o.value === cur) ? cur : ""; LOOP.listed = true;
 }
-function loopResume() { let id = ""; try { id = localStorage.getItem("cvs_loop") || "" } catch (e) { } loopList().then(() => { if (id && [...$("lpsel").options].some(o => o.value === id)) { $("lpsel").value = id; loopSelect(id, false) } }) }
+function loopWant(id) { // boucle demandée par des réglages rechargés (scène, fichier importé)
+  if (id === LOOP.id) return; const sel = $("lpsel");
+  if (!id) { sel.value = ""; loopSelect("", false); return }
+  if ([...sel.options].some(o => o.value === id)) { sel.value = id; loopSelect(id, false); return }
+  if (LOOP.listed) $("lpmsg").textContent = "Boucle « " + id.slice(2).replace(/^.*\//, "") + " » absente de cet appareil : importez-la, ou ajoutez-la au dossier « boucles » du site.";
+}
+$("lpid").addEventListener("change", () => loopWant($("lpid").value));
+function loopResume() { let id = $("lpid").value; if (!id) try { id = localStorage.getItem("cvs_loop") || "" } catch (e) { } loopList().then(() => { if (id) loopWant(id) }) }
 $("lpsel").addEventListener("change", () => { startAudio(); loopSelect($("lpsel").value, true) });
 $("lpfile").addEventListener("change", async e => {
   const f = e.target.files[0]; e.target.value = ""; if (!f) return; startAudio();
@@ -2680,7 +2687,7 @@ $("qsub").addEventListener("change", () => { QT0 = -1 });
     });
 
     /* ---------- Préférences mémorisées ---------- */
-    const PREF_KEY = "cerf-volant-prefs-v4", PREF_OLD = "cerf-volant-prefs-v3", PREF_IDS = ["ninst", "qsub", "qbpm", "qamt", "qswg", "lis", "seed", "kw", "kh", "fov", "tonic", "scale", "lpsync", "lpbars", "lpvol", "lpplace", "hon", "hprog", "hsrc", "hmod", "hdur", "hcoh", "tfgt", "tfgta", "tcw", "tcwa", "tshape", "tmvv", "tstab", "tprov", "tres", "tdz", "tdm", "tdn", "tdp", "tdl", "tdb", "tdk", ...INS_PREF];
+    const PREF_KEY = "cerf-volant-prefs-v4", PREF_OLD = "cerf-volant-prefs-v3", PREF_IDS = ["ninst", "qsub", "qbpm", "qamt", "qswg", "lis", "seed", "kw", "kh", "fov", "tonic", "scale", "lpid", "lpsync", "lpbars", "lpvol", "lpplace", "hon", "hprog", "hsrc", "hmod", "hdur", "hcoh", "tfgt", "tfgta", "tcw", "tcwa", "tshape", "tmvv", "tstab", "tprov", "tres", "tdz", "tdm", "tdn", "tdp", "tdl", "tdb", "tdk", ...INS_PREF];
     let prefT = null, DEF = null; // DEF : valeurs d’usine de cette version, relevées avant de recharger quoi que ce soit
     const MAPF = { src: v => SRC.some(([k]) => k === v) ? v : null, inv: v => typeof v === "boolean" ? v : null, base: v => typeof v === "number" && v >= 0 && v <= 1 ? v : null, amt: v => typeof v === "number" && v >= 0 && v <= 2 ? v : null };
     function okVal(el, v) { // valeur rechargée acceptable pour ce réglage, sinon null
