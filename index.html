@@ -4,7 +4,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Cerf-volant sonore v5.38</title>
+  <title>Cerf-volant sonore v5.39</title>
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap"
     rel="stylesheet">
   <style>
@@ -312,7 +312,7 @@
 
 <body>
   <main>
-    <h1>Cerf-volant sonore <small style="font-size:.5em;font-weight:400;opacity:.6">v5.38</small></h1>
+    <h1>Cerf-volant sonore <small style="font-size:.5em;font-weight:400;opacity:.6">v5.39</small></h1>
     <p class="sub">Choisissez une source, cliquez les sommets du cerf-volant pour l’identifier, puis écoutez-le jouer.</p>
 
     <div class="layout">
@@ -1672,15 +1672,17 @@ function audStart(key, btn) {
   if (audBusy()) { say("Écoute de la plage : possible seulement à l’arrêt (vidéo en pause, pas de caméra en direct, de capteur ni d’enregistrement)."); return }
   startAudio(); if (!ac) return; const I = INS.find(J => key.startsWith(J.p)); if (!I) return;
   if (!I.on) { say("Cet instrument n’est pas actif."); return }
-  if (AUD) audStop(); const g = gridInfo(), bars = /_(phr|sil)$/.test(key) ? 4 : 2, M = MAP[key], r0 = MAP[I.p + "rate"] ? cl(MAP[I.p + "rate"].base + (key === I.p + "rate" ? -.5 * M.amt : 0)) : .5; // au moins 3 notes au palier le plus lent
-  const per = Math.max(90, 3200 - 2900 * r0) * 3, bar = g.bar * 1000, ms = Math.min(12000, Math.max(bars * bar, Math.ceil(per / bar) * bar));
-  AUD = { I, key, btn, t0: performance.now(), step: -1, v: 0, ms }; btn.classList.add("on"); loopGate();
+  if (AUD) audStop(); const g = gridInfo(), M = MAP[key], r0 = MAP[I.p + "rate"] ? cl(MAP[I.p + "rate"].base + (key === I.p + "rate" ? -.5 * M.amt : 0)) : .5, barMs = g.bar * 1000;
+  const per = Math.max(90, 3200 - 2900 * r0) * (MUL[EL(I, "mode").value] || 1) * 2.5; // 2 ou 3 notes au palier le plus lent ; en mélodie calée, une mesure suffit
+  const phrase = isPerc(I) || (EL(I, "q").value === "grid" && EL(I, "mode").value === "melody"), bars = /_phr$/.test(key) ? 4 : /_sil$/.test(key) ? 2 : phrase ? 1 : Math.min(3, Math.max(1, Math.ceil(per / barMs)));
+  const tb = g.t0 + (Math.floor((ac.currentTime - g.t0) / g.bar) + 1) * g.bar; let lead = (tb - ac.currentTime - .35) * 1000; if (lead < 0) lead += barMs; // paliers calés sur les mesures (décidés juste avant le plan de la mesure)
+  AUD = { I, key, btn, t0: performance.now() + lead, step: -1, v: 0, ms: bars * barMs }; btn.classList.add("on"); loopGate();
   INS.forEach(J => { J.Q = []; J.schedBar = null; if (J !== I) midiPanic(J) });
 }
 function audTick(now) {
   const busy = audBusy(); if (busy !== audBusyWas) { audBusyWas = busy; document.querySelectorAll("button[data-aud]").forEach(b => b.disabled = busy) } // boutons grisés pendant le jeu
   if (!AUD) return; if (busy) { audStop(); return } // la vidéo, la caméra ou un enregistrement démarre : on rend la main tout de suite
-  const st = Math.floor((now - AUD.t0) / AUD.ms); if (st > 2) { audStop(); return }
+  const st = Math.max(0, Math.floor((now - AUD.t0) / AUD.ms)); if (st > 2) { audStop(); return }
   if (st !== AUD.step) { AUD.step = st; AUD.v = st / 2; AUD.btn.textContent = "■ " + AUD_LBL[st]; const I = AUD.I; I.deg = null; I.tpPrev = null; I.motif = null; I.Q = []; I.schedBar = null; I.acc = 1e9 } // chaque palier repart de la hauteur demandée (sinon la mélodie n’y arrive que peu à peu)
 }
 document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("button[data-aud]"); if (!b) return; if (AUD && AUD.btn === b) audStop(); else audStart(b.dataset.aud, b) });
