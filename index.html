@@ -4,7 +4,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Cerf-volant sonore v5.39</title>
+  <title>Cerf-volant sonore v5.40</title>
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap"
     rel="stylesheet">
   <style>
@@ -312,7 +312,7 @@
 
 <body>
   <main>
-    <h1>Cerf-volant sonore <small style="font-size:.5em;font-weight:400;opacity:.6">v5.39</small></h1>
+    <h1>Cerf-volant sonore <small style="font-size:.5em;font-weight:400;opacity:.6">v5.40</small></h1>
     <p class="sub">Choisissez une source, cliquez les sommets du cerf-volant pour l’identifier, puis écoutez-le jouer.</p>
 
     <div class="layout">
@@ -1674,15 +1674,22 @@ function audStart(key, btn) {
   if (!I.on) { say("Cet instrument n’est pas actif."); return }
   if (AUD) audStop(); const g = gridInfo(), M = MAP[key], r0 = MAP[I.p + "rate"] ? cl(MAP[I.p + "rate"].base + (key === I.p + "rate" ? -.5 * M.amt : 0)) : .5, barMs = g.bar * 1000;
   const per = Math.max(90, 3200 - 2900 * r0) * (MUL[EL(I, "mode").value] || 1) * 2.5; // 2 ou 3 notes au palier le plus lent ; en mélodie calée, une mesure suffit
-  const phrase = isPerc(I) || (EL(I, "q").value === "grid" && EL(I, "mode").value === "melody"), bars = /_phr$/.test(key) ? 4 : /_sil$/.test(key) ? 2 : phrase ? 1 : Math.min(3, Math.max(1, Math.ceil(per / barMs)));
-  const tb = g.t0 + (Math.floor((ac.currentTime - g.t0) / g.bar) + 1) * g.bar; let lead = (tb - ac.currentTime - .35) * 1000; if (lead < 0) lead += barMs; // paliers calés sur les mesures (décidés juste avant le plan de la mesure)
-  AUD = { I, key, btn, t0: performance.now() + lead, step: -1, v: 0, ms: bars * barMs }; btn.classList.add("on"); loopGate();
+  const phrase = isPerc(I) || (EL(I, "q").value === "grid" && EL(I, "mode").value === "melody"), bars = /_sil$/.test(key) ? 2 : phrase ? 1 : Math.min(3, Math.max(1, Math.ceil(per / barMs)));
+  const PB = [0, 1, 2].map(j => /_phr$/.test(key) ? Math.max(1, Math.min(4, 1 + Math.round(cl(M.base + (j / 2 - .5) * M.amt) * 3))) : bars); // longueur des phrases : chaque palier joue exactement une phrase
+  const tb = g.t0 + (Math.floor((ac.currentTime - g.t0) / g.bar) + 1) * g.bar; let st0 = performance.now() + (tb - ac.currentTime) * 1000; if (st0 - performance.now() < 360) st0 += barMs; // paliers calés sur les mesures (décidés juste avant le plan de la mesure)
+  const B = [st0]; PB.forEach(n => B.push(B[B.length - 1] + n * barMs)); // débuts des paliers (horloge de la page), puis fin
+  AUD = { I, key, btn, B, step: -1, v: 0 }; btn.classList.add("on"); loopGate();
   INS.forEach(J => { J.Q = []; J.schedBar = null; if (J !== I) midiPanic(J) });
+}
+function audGap(tA) { // silence d’environ 0,7 s en fin de chaque palier (et avant le premier)
+  if (!AUD) return false; const pt = performance.now() + (tA - ac.currentTime) * 1000; if (pt < AUD.B[0] - 20) return true;
+  for (let j = 1; j <= 3; j++) if (pt >= AUD.B[j] - 700 && pt < AUD.B[j]) return true; return pt >= AUD.B[3];
 }
 function audTick(now) {
   const busy = audBusy(); if (busy !== audBusyWas) { audBusyWas = busy; document.querySelectorAll("button[data-aud]").forEach(b => b.disabled = busy) } // boutons grisés pendant le jeu
   if (!AUD) return; if (busy) { audStop(); return } // la vidéo, la caméra ou un enregistrement démarre : on rend la main tout de suite
-  const st = Math.max(0, Math.floor((now - AUD.t0) / AUD.ms)); if (st > 2) { audStop(); return }
+  if (now >= AUD.B[3]) { audStop(); return } let st = 0; while (st < 2 && now >= AUD.B[st + 1] - 350) st++;
+  try { updateSound() } catch (e) { } // brillance, réverbération… (sans vidéo, rien d’autre ne les met à jour)
   if (st !== AUD.step) { AUD.step = st; AUD.v = st / 2; AUD.btn.textContent = "■ " + AUD_LBL[st]; const I = AUD.I; I.deg = null; I.tpPrev = null; I.motif = null; I.rest = 0; I.phLeft = 0; I.Q = []; I.schedBar = null; I.acc = 1e9 } // chaque palier repart de la hauteur demandée (sinon la mélodie n’y arrive que peu à peu)
 }
 document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("button[data-aud]"); if (!b) return; if (AUD && AUD.btn === b) audStop(); else audStart(b.dataset.aud, b) });
@@ -1980,7 +1987,7 @@ function phraseTick(I, perc, k) {
   const G = gridInfo(), now = ac.currentTime, cur = Math.floor((now - G.t0) / G.bar);
   if (!I.Q) I.Q = [];
   const early = e => !e.p && I.lastM != null && EL(I, "gap").value !== "leap" && Math.abs(melNote(I, k, e).m - I.lastM) >= 7; // grand écart annoncé : la note part plus tôt pour laisser la place à la fusée ou à l’arpège
-  while (I.Q.length && (I.Q[0].t - now < .12 || (I.Q[0].t - now < .24 && early(I.Q[0])))) { const e = I.Q.shift(); if (e.t > now - .05) (e.p ? percEmit : melEmit)(I, k, e) }
+  while (I.Q.length && (I.Q[0].t - now < .12 || (I.Q[0].t - now < .24 && early(I.Q[0])))) { const e = I.Q.shift(); if (e.t > now - .05 && !(AUD && audGap(e.t))) (e.p ? percEmit : melEmit)(I, k, e) }
   if (I.schedBar == null || I.schedBar < cur) I.schedBar = cur; // départ (ou retour) : on attend la mesure suivante
   const nb = I.schedBar + 1, tb = G.t0 + nb * G.bar; if (tb - now > .3) return;
   I.schedBar = nb; DIAG.lastOk = performance.now(); const lpf = LOOP.buf && !AUD ? +$("lpplace").value / 100 : 0; // mesure prise en charge (même silencieuse : respiration voulue)
@@ -2010,7 +2017,7 @@ function melodyBar(I, k, G, tb, pSil, lpf) {
   if (AUD) I.rest = 0; // pas de respiration pendant l’écoute d’une plage
   if (I.rest > 0) { I.rest--; EL(I, "st").textContent = "Mélodie : respiration"; return }
   const vr0 = k("var");
-  if (!(I.phLeft > 0)) { I.phLen = Math.max(1, Math.min(4, 1 + Math.round(k("phr") * 3) + (Math.random() < vr0 * .4 ? (Math.random() < .5 ? -1 : 1) : 0))); I.phLeft = I.phLen } // longueur décidée au début de la phrase, puis tenue
+  if (!(I.phLeft > 0)) { I.phLen = Math.max(1, Math.min(4, 1 + Math.round(k("phr") * 3) + (!AUD && Math.random() < vr0 * .4 ? (Math.random() < .5 ? -1 : 1) : 0))); I.phLeft = I.phLen } // longueur décidée au début de la phrase, puis tenue
   const phIdx = I.phLen - I.phLeft, last = I.phLeft === 1;
   const rate = k("rate") * (1 - .5 * lpf), lvl = rate < .25 ? 0 : rate < .5 ? 1 : rate < .75 ? 2 : 3, unit = G.beat / 4; // 16 doubles croches par mesure
   const L = noteList(+EL(I, "rlo").value, +EL(I, "rhi").value).length; if (!L) return;
@@ -2064,7 +2071,7 @@ function melEmit(I, k, e) {
     let fill = []; if (gk === "grace") { const g = d - dir; if (g >= 0 && g < L) fill = [g] } // note d’élan : appoggiature par le côté d’où l’on vient
     else { for (let i = 0; i < L; i++) if ((list[i] - pm) * dir > 0 && (m - list[i]) * dir > 0 && (gk === "run" || rest(i))) fill.push(i); if (dir < 0) fill.reverse(); const n = Math.min(fill.length, 5, Math.floor(avail / .03)); fill = [...Array(n)].map((_, j) => fill[Math.round((j + 1) * fill.length / (n + 1)) - 1] ?? fill[j]) }
     const sp = fill.length ? Math.min(gk === "grace" ? .08 : .06, avail / fill.length) : 0;
-    if (sp >= .025) fill.forEach((i, j) => playAt(I, e.t - (fill.length - j) * sp, list[i], vol * (gk === "grace" ? .6 : .45 + .1 * j), pan, sp * 1.3));
+    if (sp >= .025) fill.forEach((i, j) => !(AUD && audGap(e.t - (fill.length - j) * sp)) && playAt(I, e.t - (fill.length - j) * sp, list[i], vol * (gk === "grace" ? .6 : .45 + .1 * j), pan, sp * 1.3));
   }
   playAt(I, e.t, m, vol, pan, dur);
 }
@@ -2133,7 +2140,7 @@ function insTick(I, now, dt) {
   const pSil = Math.max(0, Math.min(.95, k("sil") + .5 * (AUD ? 0 : +EL(I, "sila").value / 100) * I.silE * Math.max(.3, k("sil") * 2) + .25 * lpf)); // + silences laissés à la boucle
   if (Math.random() < pSil) return; // cette note devient un silence
   QT = EL(I, "q").value === "grid" ? gridTime(ac.currentTime) : 0; // calage sur la grille commune (ou jeu libre)
-  try { insPlay(I, mode, ms, k) } finally { QT = 0 }
+  try { if (!(AUD && audGap(QT || ac.currentTime))) insPlay(I, mode, ms, k) } finally { QT = 0 }
 }
 function insPlay(I, mode, ms, k) {
   if (isPerc(I)) { // une frappe : la hauteur choisit la pièce, la variation la fait parfois glisser vers une voisine
