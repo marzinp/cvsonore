@@ -4,7 +4,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Cerf-volant sonore v5.43</title>
+  <title>Cerf-volant sonore v5.44</title>
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap"
     rel="stylesheet">
   <style>
@@ -312,7 +312,7 @@
 
 <body>
   <main>
-    <h1>Cerf-volant sonore <small style="font-size:.5em;font-weight:400;opacity:.6">v5.43</small></h1>
+    <h1>Cerf-volant sonore <small style="font-size:.5em;font-weight:400;opacity:.6">v5.44</small></h1>
     <p class="sub">Choisissez une source, cliquez les sommets du cerf-volant pour l’identifier, puis écoutez-le jouer.</p>
 
     <div class="layout">
@@ -1661,35 +1661,35 @@ function N(d) { const m = MAP[d]; if (!m) return d.endsWith("sil") ? 0 : .5; if 
 let AUD = null; const AUD_LBL = ["bas", "base", "haut"];
 const audBusy = () => !!(IMU.live || (!vid.paused && !vid.ended) || (typeof recM !== "undefined" && recM && recM.state === "recording")); // garde-fou spectacle : jamais pendant une vidéo qui tourne, la caméra en direct, le capteur ou un enregistrement
 let audBusyWas = null;
-function audStop() { if (!AUD) return; const b = AUD.btn, wasL = AUD.loop; AUD = null; if (wasL) loopStop(); b.classList.remove("on"); b.textContent = "▶"; loopGate() }
+function audStop() { if (!AUD) return; const b = AUD.btn, wasL = AUD.loop, pv = AUD.prev; AUD = null; if (wasL) loopStop(); b.classList.remove("on"); b.textContent = pv ? "▶ Écouter" : "▶"; loopGate() }
 function audStart(key, btn) {
   if (!document.body.classList.contains("audok")) return;
   if (audBusy()) { say("Écoute de la plage : possible seulement à l’arrêt (vidéo en pause, pas de caméra en direct, de capteur ni d’enregistrement)."); return }
   startAudio(); if (!ac) return;
   if (key.startsWith("lp_")) { // la boucle : trois paliers de 2,5 s, chacun suivi d’un court silence ; les instruments se taisent
-    if (!LOOP.buf) { say("Choisissez d’abord une boucle."); return } if (AUD) audStop(); const t0 = performance.now() + 150; AUD = { loop: true, pre: "lp_", key, btn, B: [0, 1, 2, 3].map(j => t0 + j * 2500), step: -1, v: 0 };
+    if (!LOOP.buf) { say("Choisissez d’abord une boucle."); return } if (AUD) audStop(); const t0 = performance.now() + 150; const prev = key === "lp___prev"; AUD = { loop: true, pre: "lp_", key, btn, prev, B: prev ? [t0, t0 + Math.min(16000, Math.max(5000, LOOP.buf.duration * 1000 + 300))] : [0, 1, 2, 3].map(j => t0 + j * 2500), step: -1, v: 0 };
     btn.classList.add("on"); INS.forEach(J => { J.Q = []; J.schedBar = null; midiPanic(J) }); loopStop(); loopGate(); return }
   const I = INS.find(J => key.startsWith(J.p)); if (!I) return;
   if (!I.on) { say("Cet instrument n’est pas actif."); return }
   if (AUD) audStop(); const g = gridInfo(), M = MAP[key], r0 = MAP[I.p + "rate"] ? cl(MAP[I.p + "rate"].base + (key === I.p + "rate" ? -.5 * M.amt : 0)) : .5, barMs = g.bar * 1000;
   const per = Math.max(90, 3200 - 2900 * r0) * (MUL[EL(I, "mode").value] || 1) * (EL(I, "mode").value === "arp" ? 5 : 2.5) + 700; // arpège : 4 ou 5 notes pour entendre le motif ; + le silence de fin // 2 ou 3 notes au palier le plus lent ; en mélodie calée, une mesure suffit
   const gridArp = EL(I, "q").value === "grid" && EL(I, "mode").value === "arp", phrase = isPerc(I) || (EL(I, "q").value === "grid" && EL(I, "mode").value === "melody"), bars = /_sil$/.test(key) || gridArp ? 2 : phrase ? 1 : Math.min(3, Math.max(1, Math.ceil(per / barMs)));
-  const PB = [0, 1, 2].map(j => /_phr$/.test(key) ? Math.max(1, Math.min(4, 1 + Math.round(cl(M.base + (j / 2 - .5) * M.amt) * 3))) : bars); // longueur des phrases : chaque palier joue exactement une phrase
+  const prev = key.endsWith("__prev"), PB = prev ? [Math.max(4, bars)] : [0, 1, 2].map(j => /_phr$/.test(key) ? Math.max(1, Math.min(4, 1 + Math.round(cl(M.base + (j / 2 - .5) * M.amt) * 3))) : bars); // longueur des phrases : chaque palier joue exactement une phrase
   const tb = g.t0 + (Math.floor((ac.currentTime - g.t0) / g.bar) + 1) * g.bar; let st0 = performance.now() + (tb - ac.currentTime) * 1000; if (st0 - performance.now() < 360) st0 += barMs; // paliers calés sur les mesures (décidés juste avant le plan de la mesure)
   const B = [st0]; PB.forEach(n => B.push(B[B.length - 1] + n * barMs)); // débuts des paliers (horloge de la page), puis fin
-  AUD = { I, pre: I.p, key, btn, B, step: -1, v: 0 }; btn.classList.add("on"); loopGate();
+  AUD = { I, pre: I.p, key, btn, B, prev, step: -1, v: 0 }; btn.classList.add("on"); loopGate();
   INS.forEach(J => { J.Q = []; J.schedBar = null; if (J !== I) midiPanic(J) });
 }
 function audGap(tA) { // silence d’environ 0,7 s en fin de chaque palier (et avant le premier)
   if (!AUD) return false; const pt = performance.now() + (tA - ac.currentTime) * 1000; if (pt < AUD.B[0] - 20) return true;
-  for (let j = 1; j <= 3; j++) if (pt >= AUD.B[j] - 700 && pt < AUD.B[j]) return true; return pt >= AUD.B[3];
+  const nS = AUD.B.length - 1; if (AUD.prev) return pt >= AUD.B[nS]; for (let j = 1; j <= nS; j++) if (pt >= AUD.B[j] - 700 && pt < AUD.B[j]) return true; return pt >= AUD.B[nS];
 }
 function audTick(now) {
   const busy = audBusy(); if (busy !== audBusyWas) { audBusyWas = busy; document.querySelectorAll("button[data-aud]").forEach(b => b.disabled = busy) } // boutons grisés pendant le jeu
   if (!AUD) return; if (busy) { audStop(); return } // la vidéo, la caméra ou un enregistrement démarre : on rend la main tout de suite
-  if (now >= AUD.B[3]) { audStop(); return } let st = 0; while (st < 2 && now >= AUD.B[st + 1] - 350) st++;
+  const nS = AUD.B.length - 1; if (now >= AUD.B[nS]) { audStop(); return } let st = 0; while (st < nS - 1 && now >= AUD.B[st + 1] - 350) st++;
   try { updateSound() } catch (e) { } // brillance, réverbération… (sans vidéo, rien d’autre ne les met à jour)
-  if (st !== AUD.step) { AUD.step = st; AUD.v = st / 2; AUD.btn.textContent = "■ " + AUD_LBL[st]; const I = AUD.I; if (I) { I.deg = null; I.tpPrev = null; I.motif = null; I.rest = 0; I.phLeft = 0; } I.Q = []; I.schedBar = null; I.acc = 1e9 } // chaque palier repart de la hauteur demandée (sinon la mélodie n’y arrive que peu à peu)
+  if (st !== AUD.step) { AUD.step = st; AUD.v = st / 2; AUD.btn.textContent = AUD.prev ? "■ Arrêter" : "■ " + AUD_LBL[st]; const I = AUD.I; if (I) { I.deg = null; I.tpPrev = null; I.motif = null; I.rest = 0; I.phLeft = 0; } I.Q = []; I.schedBar = null; I.acc = 1e9 } // chaque palier repart de la hauteur demandée (sinon la mélodie n’y arrive que peu à peu)
 }
 document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("button[data-aud]"); if (!b) return; if (AUD && AUD.btn === b) audStop(); else audStart(b.dataset.aud, b) });
 function mapRows(list, box) {
@@ -1771,7 +1771,7 @@ function panelHTML(n) {
   return `
   <details class="sec isec" data-isec="son" open><summary><h2 style="font-size:.95rem">Son</h2></summary><div class="mrow">
     <div style="display:flex;justify-content:flex-end"><button id="${p}rm" title="Retirer cet instrument" aria-label="Retirer cet instrument" style="padding:3px 8px;line-height:1;display:inline-flex;align-items:center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v6M14 11v6"/></svg></button></div>
-    <div class="mh" title="Charge d’un coup le son, le jeu, le registre et les interactions de cet instrument (les autres instruments ne changent pas)."><b>Preset</b><select id="${p}ipre" aria-label="Preset de l’instrument ${n}"></select><input type="hidden" id="${p}ipn" value=""><button id="${p}ipsave" title="Enregistre cet instrument (son, jeu, registre, interactions) comme preset. Même nom : le preset est mis à jour (y compris les modèles fournis) ; nouveau nom : un nouveau preset.">Enregistrer…</button><button id="${p}ipdel" title="Supprime le preset choisi dans le menu">Supprimer</button></div>
+    <div class="mh" title="Charge d’un coup le son, le jeu, le registre et les interactions de cet instrument (les autres instruments ne changent pas)."><b>Preset</b><select id="${p}ipre" aria-label="Preset de l’instrument ${n}"></select><input type="hidden" id="${p}ipn" value=""><button id="${p}ipsave" title="Enregistre cet instrument (son, jeu, registre, interactions) comme preset. Même nom : le preset est mis à jour (y compris les modèles fournis) ; nouveau nom : un nouveau preset.">Enregistrer…</button><button id="${p}ipdel" title="Supprime le preset choisi dans le menu">Supprimer</button><button class="aud" data-aud="${p}__prev" title="Écouter cet instrument seul, quelques mesures, avec ses réglages actuels (interactions sur leur base), sans cerf-volant. Un changement de preset ou de son pendant l’écoute s’entend aussitôt. Seulement à l’arrêt. Second appui : arrêt.">▶ Écouter</button></div>
     <div class="mh"><b>Son</b><select id="${p}snd" aria-label="Son de l’instrument ${n}"></select></div>
     <div id="${p}midibox" style="display:none;margin-top:8px">
       <div class="mh"><label>Sortie <select id="${p}midiOut" aria-label="Sortie MIDI"></select></label><label>Canal <select id="${p}midiCh" aria-label="Canal MIDI"></select></label><button id="${p}midiTest">Note test</button></div>
@@ -1819,20 +1819,20 @@ function panelHTML(n) {
   </div>
   </details>
   <details class="sec isec" data-isec="interactions" open><summary><h2 style="font-size:.95rem">Interactions avec les mesures</h2></summary>
-  <div style="display:flex;gap:14px;font-size:.8rem;color:var(--mute);margin:2px 0 6px"><label class="mapall" title="Les interactions sans mesure n’affichent que leur base. Choisir une mesure dans leur menu les déplie."><input type="checkbox"> Tout déplier</label><label class="audall" title="Atelier de presets : ajoute un bouton ▶ à chaque interaction liée, pour entendre l’instrument seul avec ce paramètre en bas, à la base puis en haut de sa plage. Désactivé par défaut : rien à toucher par erreur pendant un spectacle. Même activé, l’écoute n’est possible qu’à l’arrêt."><input type="checkbox"> Écoute des plages</label></div>
+  <div style="display:flex;gap:14px;font-size:.8rem;color:var(--mute);margin:2px 0 6px"><label class="mapall" title="Les interactions sans mesure n’affichent que leur base. Choisir une mesure dans leur menu les déplie."><input type="checkbox"> Tout déplier</label><label class="audall" title="Atelier de presets : ajoute un bouton « ▶ Écouter » à côté du preset (l’instrument ou la boucle seuls, avec leurs réglages) et un bouton ▶ à chaque interaction liée, pour entendre l’instrument seul avec ce paramètre en bas, à la base puis en haut de sa plage. Désactivé par défaut : rien à toucher par erreur pendant un spectacle. Même activé, l’écoute n’est possible qu’à l’arrêt."><input type="checkbox"> Boutons d’écoute</label></div>
   <div id="${p}map" class="mapbox"></div>
   </details>`;
 }
 $("tabbar").innerHTML = `<button role="tab" id="tabL" aria-controls="panelL" aria-selected="false" title="La boucle de fond : un instrument à part, qui donne le tempo et la tonalité">Boucle</button>` + INS.map(I => `<button role="tab" id="tab${I.n}" aria-controls="panel${I.n}" aria-selected="${I.n === 1}">Instrument ${I.n}</button>`).join("") + `<button id="addins" aria-label="Ajouter un instrument">+ Ajouter</button>`;
 $("panels").innerHTML = INS.map(I => `<div role="tabpanel" id="panel${I.n}" aria-labelledby="tab${I.n}"${I.n === 1 ? "" : " hidden"}>${panelHTML(I.n)}</div>`).join("") + `<div role="tabpanel" id="panelL" aria-labelledby="tabL" hidden>
-  <div class="mrow"><div class="mh" title="Charge d’un coup la boucle, son calage, son volume, la place laissée aux instruments et ses interactions."><b>Preset</b><select id="lpre" aria-label="Preset de boucle"></select><input type="hidden" id="lpn" value=""><button id="lpsave" title="Enregistre la boucle et ses réglages (calage, volume, place, interactions) comme preset. Même nom : mis à jour ; nouveau nom : un nouveau preset.">Enregistrer…</button><button id="lpdel" title="Supprime le preset choisi dans le menu">Supprimer</button></div></div>
+  <div class="mrow"><div class="mh" title="Charge d’un coup la boucle, son calage, son volume, la place laissée aux instruments et ses interactions."><b>Preset</b><select id="lpre" aria-label="Preset de boucle"></select><input type="hidden" id="lpn" value=""><button id="lpsave" title="Enregistre la boucle et ses réglages (calage, volume, place, interactions) comme preset. Même nom : mis à jour ; nouveau nom : un nouveau preset.">Enregistrer…</button><button id="lpdel" title="Supprime le preset choisi dans le menu">Supprimer</button><button class="aud" data-aud="lp___prev" title="Écouter la boucle seule, avec ses réglages actuels (interactions sur leur base). Seulement à l’arrêt. Second appui : arrêt.">▶ Écouter</button></div></div>
     <div class="mrow"><div class="mh"><b>Boucle</b><label>Boucle <select id="lpsel" aria-label="Boucle de fond"><option value="">aucune</option></select></label><input type="hidden" id="lpid" value=""><label class="btn">Importer<input type="file" id="lpfile" accept="audio/*"></label><button id="lpx" title="Efface de cet appareil la boucle importée choisie">Retirer</button></div>
       <div class="mh" style="margin-top:8px"><label title="La mesure (tempo, premier temps) et la tonalité des instruments se calent sur la boucle : le tempo vient de sa durée et de son nombre de mesures, la tonalité de ses notes.">Caler mesure et tonalité <select id="lpsync"><option value="1" selected>oui</option><option value="0">non</option></select></label><label title="Nombre de mesures (4 temps) dans la boucle. Auto : estimé d’après ses attaques ; à corriger si le tempo trouvé est double ou moitié.">Mesures <select id="lpbars"><option value="0" selected>auto</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="6">6</option><option value="8">8</option><option value="12">12</option><option value="16">16</option><option value="32">32</option></select></label></div>
       <div class="sl"><span>Volume</span><input type="range" id="lpvol" min="0" max="100" value="60"><output id="lpvolo">60</output></div>
       <div class="sl" title="Pendant que la boucle joue, les instruments jouent moins de notes (jusqu’à 3 fois moins à 100 %) et plus de silences, pour la laisser respirer. Le cerf-volant garde la main : un passage rapide donne toujours plus de notes qu’un vol calme. Sans boucle, aucun effet."><span>Place à la boucle</span><input type="range" id="lpplace" min="0" max="100" value="50"><output id="lpplaceo">50 %</output></div>
       <p class="sub" id="lpmsg" style="margin:6px 0 0;font-size:.8rem">Aucune boucle. Importez un fichier audio (mp3, wav, ogg, m4a) : il est mémorisé sur cet appareil.</p></div>
   <details class="sec isec" data-isec="interactions" open><summary><h2 style="font-size:.95rem">Interactions avec les mesures</h2></summary>
-  <div style="display:flex;gap:14px;font-size:.8rem;color:var(--mute);margin:2px 0 6px"><label class="mapall" title="Les interactions sans mesure n’affichent que leur base. Choisir une mesure dans leur menu les déplie."><input type="checkbox"> Tout déplier</label><label class="audall" title="Atelier de presets : ajoute un bouton ▶ à chaque interaction liée, pour entendre la boucle seule avec ce paramètre en bas, à la base puis en haut de sa plage. Même activé, l’écoute n’est possible qu’à l’arrêt."><input type="checkbox"> Écoute des plages</label></div>
+  <div style="display:flex;gap:14px;font-size:.8rem;color:var(--mute);margin:2px 0 6px"><label class="mapall" title="Les interactions sans mesure n’affichent que leur base. Choisir une mesure dans leur menu les déplie."><input type="checkbox"> Tout déplier</label><label class="audall" title="Atelier de presets : ajoute un bouton « ▶ Écouter » à côté du preset (l’instrument ou la boucle seuls, avec leurs réglages) et un bouton ▶ à chaque interaction liée, pour entendre la boucle seule avec ce paramètre en bas, à la base puis en haut de sa plage. Même activé, l’écoute n’est possible qu’à l’arrêt."><input type="checkbox"> Boutons d’écoute</label></div>
   <div id="lpmap" class="mapbox"></div>
   </details>
 </div>`;
