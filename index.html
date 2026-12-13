@@ -4,7 +4,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Cerf-volant sonore v5.36</title>
+  <title>Cerf-volant sonore v5.37</title>
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap"
     rel="stylesheet">
   <style>
@@ -126,6 +126,9 @@
       cursor: pointer
     }
 
+    .mh .aud { margin-left: auto; padding: 0 .55em; font-size: .8rem; min-width: 2.2em; white-space: nowrap }
+    .mh .aud.on { background: #cdeccd; border-color: #8cc98c; color: #1d5c1d }
+    .maprow.unl .aud, body:not(.audok) .aud { display: none }
     .maprow.unl { display: grid; grid-template-columns: minmax(0, 1fr) 7.5em minmax(70px, 1fr); align-items: center; column-gap: 8px; padding-top: 4px; padding-bottom: 4px }
     .maprow.unl .mh { display: contents }
     .maprow.unl .mh b { font-size: .85rem; font-weight: 500 }
@@ -309,7 +312,7 @@
 
 <body>
   <main>
-    <h1>Cerf-volant sonore <small style="font-size:.5em;font-weight:400;opacity:.6">v5.36</small></h1>
+    <h1>Cerf-volant sonore <small style="font-size:.5em;font-weight:400;opacity:.6">v5.37</small></h1>
     <p class="sub">Choisissez une source, cliquez les sommets du cerf-volant pour l’identifier, puis écoutez-le jouer.</p>
 
     <div class="layout">
@@ -1658,15 +1661,38 @@ $("meas").innerHTML = SRC.slice(1).map(([k, l]) => `<div class="bar">${l}${k ===
 
 /* ---------- Correspondances mesure → paramètre ---------- */
 const MAP = {};
-function N(d) { const m = MAP[d]; if (!m) return d.endsWith("sil") ? 0 : .5; let v = m.src === "none" ? .5 : srcVal(m.src); if (m.inv) v = 1 - v; return cl(m.base + (v - .5) * m.amt) }
+function N(d) { const m = MAP[d]; if (!m) return d.endsWith("sil") ? 0 : .5; if (AUD && d.startsWith(AUD.I.p)) return cl(m.base + (d === AUD.key ? AUD.v - .5 : 0) * m.amt); let v = m.src === "none" ? .5 : srcVal(m.src); if (m.inv) v = 1 - v; return cl(m.base + (v - .5) * m.amt) }
+/* Écoute de la plage d’un paramètre (atelier de presets) : l’instrument seul, paramètre en bas, à la base, en haut */
+let AUD = null; const AUD_LBL = ["bas", "base", "haut"];
+const audBusy = () => !!(IMU.live || (!vid.paused && !vid.ended) || (typeof recM !== "undefined" && recM && recM.state === "recording")); // garde-fou spectacle : jamais pendant une vidéo qui tourne, la caméra en direct, le capteur ou un enregistrement
+let audBusyWas = null;
+function audStop() { if (!AUD) return; const b = AUD.btn; AUD = null; b.classList.remove("on"); b.textContent = "▶"; loopGate() }
+function audStart(key, btn) {
+  if (!document.body.classList.contains("audok")) return;
+  if (audBusy()) { say("Écoute de la plage : possible seulement à l’arrêt (vidéo en pause, pas de caméra en direct, de capteur ni d’enregistrement)."); return }
+  startAudio(); if (!ac) return; const I = INS.find(J => key.startsWith(J.p)); if (!I) return;
+  if (!I.on) { say("Cet instrument n’est pas actif."); return }
+  if (AUD) audStop(); const g = gridInfo(), bars = /_(phr|sil)$/.test(key) ? 4 : 2, M = MAP[key], r0 = MAP[I.p + "rate"] ? cl(MAP[I.p + "rate"].base + (key === I.p + "rate" ? -.5 * M.amt : 0)) : .5; // au moins 3 notes au palier le plus lent
+  const per = Math.max(90, 3200 - 2900 * r0) * 3, bar = g.bar * 1000, ms = Math.min(12000, Math.max(bars * bar, Math.ceil(per / bar) * bar));
+  AUD = { I, key, btn, t0: performance.now(), step: -1, v: 0, ms }; btn.classList.add("on"); loopGate();
+  INS.forEach(J => { J.Q = []; J.schedBar = null; if (J !== I) midiPanic(J) });
+}
+function audTick(now) {
+  const busy = audBusy(); if (busy !== audBusyWas) { audBusyWas = busy; document.querySelectorAll("button[data-aud]").forEach(b => b.disabled = busy) } // boutons grisés pendant le jeu
+  if (!AUD) return; if (busy) { audStop(); return } // la vidéo, la caméra ou un enregistrement démarre : on rend la main tout de suite
+  const st = Math.floor((now - AUD.t0) / AUD.ms); if (st > 2) { audStop(); return }
+  if (st !== AUD.step) { AUD.step = st; AUD.v = st / 2; AUD.btn.textContent = "■ " + AUD_LBL[st]; const I = AUD.I; I.deg = null; I.motif = null; I.Q = []; I.schedBar = null; I.acc = 1e9 } // chaque palier repart de la hauteur demandée (sinon la mélodie n’y arrive que peu à peu)
+}
+document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("button[data-aud]"); if (!b) return; if (AUD && AUD.btn === b) audStop(); else audStart(b.dataset.aud, b) });
 function mapRows(list, box) {
   box.insertAdjacentHTML("beforeend", list.map(([id, l, s, inv, b, a]) => {
     MAP[id] = { src: s, inv: !!inv, base: b, amt: a };
-    return `<div class="mrow maprow${s === "none" ? " unl" : ""}"><div class="mh"><b>${l}</b><select data-k="${id}" data-f="src" aria-label="Mesure pour ${l}">${SRC.map(([k, n]) => `<option value="${k}"${k === s ? " selected" : ""}>${n}</option>`).join("")}</select><label><input type="checkbox" data-k="${id}" data-f="inv"${inv ? " checked" : ""}>inversé</label></div><div class="mr"><span>Base<input type="range" min="0" max="100" value="${b * 100}" data-k="${id}" data-f="base"></span><span>Amplitude<input type="range" min="0" max="200" value="${a * 100}" data-k="${id}" data-f="amt"></span></div></div>`;
+    return `<div class="mrow maprow${s === "none" ? " unl" : ""}"><div class="mh"><b>${l}</b><select data-k="${id}" data-f="src" aria-label="Mesure pour ${l}">${SRC.map(([k, n]) => `<option value="${k}"${k === s ? " selected" : ""}>${n}</option>`).join("")}</select><label><input type="checkbox" data-k="${id}" data-f="inv"${inv ? " checked" : ""}>inversé</label>${/^i\d_/.test(id) ? `<button class="aud" data-aud="${id}" title="Écouter la plage : l’instrument joue seul, sans cerf-volant, avec ce paramètre en bas de sa plage (base − amplitude/2), puis à la base, puis en haut (base + amplitude/2). Ses autres paramètres restent sur leur base. Pour construire des presets ; possible seulement à l’arrêt (grisé pendant une vidéo qui tourne, la caméra en direct, le capteur ou un enregistrement). Second appui : arrêt.">▶</button>` : ""}</div><div class="mr"><span>Base<input type="range" min="0" max="100" value="${b * 100}" data-k="${id}" data-f="base"></span><span>Amplitude<input type="range" min="0" max="200" value="${a * 100}" data-k="${id}" data-f="amt"></span></div></div>`;
   }).join(""));
 }
 document.addEventListener("input", e => { const t = e.target, m = t.dataset && MAP[t.dataset.k]; if (!m) return; const f = t.dataset.f; m[f] = f === "src" ? t.value : f === "inv" ? t.checked : t.value / 100; if (f === "src") mapCompact() });
 function mapCompact() { document.querySelectorAll('select[data-f="src"]').forEach(sel => { const r = sel.closest(".maprow"); if (r) r.classList.toggle("unl", sel.value === "none") }) } // interaction sans mesure : ligne compacte (base seule)
+function audAll(on) { document.querySelectorAll(".audall input").forEach(c => c.checked = on); document.body.classList.toggle("audok", on); if (!on) audStop(); try { localStorage.setItem("cvs_audall", on ? "1" : "0") } catch (e) { } }
 function mapAll(on) { document.querySelectorAll(".mapall input").forEach(c => c.checked = on); document.querySelectorAll(".mapbox").forEach(b => b.classList.toggle("showall", on)); try { localStorage.setItem("cvs_mapall", on ? "1" : "0") } catch (e) { } }
 
 /* ---------- Gamme, notes, utilitaires ---------- */
@@ -1784,7 +1810,7 @@ function panelHTML(n) {
   </div>
   </details>
   <details class="sec isec" data-isec="interactions" open><summary><h2 style="font-size:.95rem">Interactions avec les mesures</h2></summary>
-  <label class="mapall" style="display:block;font-size:.8rem;color:var(--mute);margin:2px 0 6px" title="Les interactions sans mesure n’affichent que leur base. Choisir une mesure dans leur menu les déplie."><input type="checkbox"> Tout déplier</label>
+  <div style="display:flex;gap:14px;font-size:.8rem;color:var(--mute);margin:2px 0 6px"><label class="mapall" title="Les interactions sans mesure n’affichent que leur base. Choisir une mesure dans leur menu les déplie."><input type="checkbox"> Tout déplier</label><label class="audall" title="Atelier de presets : ajoute un bouton ▶ à chaque interaction liée, pour entendre l’instrument seul avec ce paramètre en bas, à la base puis en haut de sa plage. Désactivé par défaut : rien à toucher par erreur pendant un spectacle. Même activé, l’écoute n’est possible qu’à l’arrêt."><input type="checkbox"> Écoute des plages</label></div>
   <div id="${p}map" class="mapbox"></div>
   </details>`;
 }
@@ -1951,8 +1977,8 @@ function phraseTick(I, perc, k) {
   while (I.Q.length && I.Q[0].t - now < .12) { const e = I.Q.shift(); if (e.t > now - .05) (e.p ? percEmit : melEmit)(I, k, e) }
   if (I.schedBar == null || I.schedBar < cur) I.schedBar = cur; // départ (ou retour) : on attend la mesure suivante
   const nb = I.schedBar + 1, tb = G.t0 + nb * G.bar; if (tb - now > .3) return;
-  I.schedBar = nb; DIAG.lastOk = performance.now(); const lpf = LOOP.buf ? +$("lpplace").value / 100 : 0; // mesure prise en charge (même silencieuse : respiration voulue)
-  const pSil = Math.max(0, Math.min(.95, k("sil") + .5 * (+EL(I, "sila").value / 100) * (I.silE || 0) * Math.max(.3, k("sil") * 2) + .25 * lpf));
+  I.schedBar = nb; DIAG.lastOk = performance.now(); const lpf = LOOP.buf && !AUD ? +$("lpplace").value / 100 : 0; // mesure prise en charge (même silencieuse : respiration voulue)
+  const pSil = Math.max(0, Math.min(.95, k("sil") + .5 * (AUD ? 0 : +EL(I, "sila").value / 100) * (I.silE || 0) * Math.max(.3, k("sil") * 2) + .25 * lpf));
   if (!I.silT || performance.now() > I.silT) { I.silD = Math.random() * 2 - 1; I.silT = performance.now() + 2000 + Math.random() * 4000 } I.silE = (I.silE ?? 0) + ((I.silD || 0) - (I.silE ?? 0)) * .3;
   if (perc) percBar(I, k, G, tb, pSil, lpf); else melodyBar(I, k, G, tb, pSil, lpf);
   I.Q.sort((x, y) => x.t - y.t);
@@ -2061,15 +2087,16 @@ function insTick(I, now, dt) {
   if (!I.filt || !I.on || !musicReady()) return;
   const perc = isPerc(I), k = s => N(I.p + s), mode = perc ? "note" : insMode(I, now), txt = perc ? "" : EL(I, "mode").value === "auto" ? "Mode actuel : " + I3MN[mode] + I.txt : "";
   if (!(perc || (mode === "melody" && EL(I, "q").value === "grid")) && txt !== I.shown) { I.shown = txt; EL(I, "st").textContent = txt } // sinon l’état du motif ou de la phrase s’affiche
-  const lpf = LOOP.buf ? +$("lpplace").value / 100 : 0, ms = Math.max(90, (3200 - 2900 * k("rate")) * MUL[mode]) * (1 + 2 * lpf); I.msCur = ms; // boucle de fond : notes plus espacées
+  const lpf = LOOP.buf && !AUD ? +$("lpplace").value / 100 : 0, ms = Math.max(90, (3200 - 2900 * k("rate")) * MUL[mode]) * (1 + 2 * lpf); I.msCur = ms; // boucle de fond : notes plus espacées
   if (mode !== I.prev0) { I.prev0 = mode; I.acc = ms; I.arp = -1 }
-  if (!(tr.found || IMU.live) || muted || (vid.paused && !IMU.live)) { I.acc = ms; I.schedBar = null; I.Q = []; return }
+  const aud = !!AUD && AUD.I === I;
+  if (AUD ? !aud : (!(tr.found || IMU.live) || muted || (vid.paused && !IMU.live))) { I.acc = ms; I.schedBar = null; I.Q = []; return }
   if (perc || (EL(I, "q").value === "grid" && mode === "melody")) { phraseTick(I, perc, k); return } // motifs de percussion (toujours sur la mesure) et phrases mélodiques (si calé)
   I.acc += dt; if (I.acc < ms) return; I.acc = 0; DIAG.lastOk = performance.now(); // décision prise (note ou silence voulu) : le moteur tourne
   // silences : fréquence de base (interaction « Silences ») + aléa qui dérive lentement
   if (!I.silT || now > I.silT) { I.silD = Math.random() * 2 - 1; I.silT = now + 2000 + Math.random() * 4000 }
   I.silE = (I.silE ?? 0) + ((I.silD || 0) - (I.silE ?? 0)) * .15;
-  const pSil = Math.max(0, Math.min(.95, k("sil") + .5 * (+EL(I, "sila").value / 100) * I.silE * Math.max(.3, k("sil") * 2) + .25 * lpf)); // + silences laissés à la boucle
+  const pSil = Math.max(0, Math.min(.95, k("sil") + .5 * (AUD ? 0 : +EL(I, "sila").value / 100) * I.silE * Math.max(.3, k("sil") * 2) + .25 * lpf)); // + silences laissés à la boucle
   if (Math.random() < pSil) return; // cette note devient un silence
   QT = EL(I, "q").value === "grid" ? gridTime(ac.currentTime) : 0; // calage sur la grille commune (ou jeu libre)
   try { insPlay(I, mode, ms, k) } finally { QT = 0 }
@@ -2191,6 +2218,7 @@ setInterval(() => {
   if (DIAG.lastTick) { const g = now - DIAG.lastTick; if (g > DIAG.gap || now - DIAG.gapAt > 10000) { DIAG.gap = g; DIAG.gapAt = now } } DIAG.lastTick = now;
   if (ac.state !== "running" && now - tickR > 1000 && (!navigator.userActivation || navigator.userActivation.hasBeenActive)) { tickR = now; ac.resume().catch(() => { }) }
   const dt = Math.min(200, now - (insTick.last || now)); insTick.last = now;
+  try { audTick(now) } catch (e) { diagErr(e, "écoute") }
   try { harmonyTick(now) } catch (e) { diagErr(e, "harmonie") }
   INS.forEach(I => { try { insTick(I, now, dt) } catch (e) { diagErr(e, "instrument " + I.p) } });
   diagWatch(now)
@@ -2510,7 +2538,7 @@ function loopApplySync(announce) { // tempo, tonalité ; progression coupée la 
 }
 function loopStop() { if (LOOP.src) { try { LOOP.src.stop() } catch (e) { } LOOP.src.disconnect(); LOOP.src = null } }
 function loopGate() { // la boucle démarre avec les instruments (premier cerf-volant suivi), continue pendant les pertes passagères, s’arrête avec la vidéo, la caméra ou le son
-  const live = IMU.live || (!vid.paused && !vid.ended), want = !!(ac && LOOP.buf) && !muted && live && (!!LOOP.src || tr.found || IMU.live);
+  const live = IMU.live || (!vid.paused && !vid.ended), want = !!(ac && LOOP.buf) && !AUD && !muted && live && (!!LOOP.src || tr.found || IMU.live);
   if (want && !LOOP.src) loopPlay(); else if (!want && LOOP.src) loopStop();
 }
 function loopPlay() {
@@ -2657,6 +2685,7 @@ INS.forEach(I => {
 });
 mapRows([["reverb", "Réverbération (commune)", "s", 0, .5, 1]], $("mx"));
 INS.forEach(ipWire); ipFill();
+document.querySelectorAll(".audall input").forEach(c => c.addEventListener("change", () => audAll(c.checked))); { let on = false; try { on = localStorage.getItem("cvs_audall") === "1" } catch (e) { } audAll(on) }
 document.querySelectorAll(".mapall input").forEach(c => c.addEventListener("change", () => mapAll(c.checked))); { let on = false; try { on = localStorage.getItem("cvs_mapall") === "1" } catch (e) { } mapAll(on) } mapCompact();
 
 /* ---------- Commandes générales ---------- */
