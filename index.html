@@ -4,7 +4,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Cerf-volant sonore v5.37</title>
+  <title>Cerf-volant sonore v5.38</title>
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap"
     rel="stylesheet">
   <style>
@@ -312,7 +312,7 @@
 
 <body>
   <main>
-    <h1>Cerf-volant sonore <small style="font-size:.5em;font-weight:400;opacity:.6">v5.37</small></h1>
+    <h1>Cerf-volant sonore <small style="font-size:.5em;font-weight:400;opacity:.6">v5.38</small></h1>
     <p class="sub">Choisissez une source, cliquez les sommets du cerf-volant pour l’identifier, puis écoutez-le jouer.</p>
 
     <div class="layout">
@@ -1681,7 +1681,7 @@ function audTick(now) {
   const busy = audBusy(); if (busy !== audBusyWas) { audBusyWas = busy; document.querySelectorAll("button[data-aud]").forEach(b => b.disabled = busy) } // boutons grisés pendant le jeu
   if (!AUD) return; if (busy) { audStop(); return } // la vidéo, la caméra ou un enregistrement démarre : on rend la main tout de suite
   const st = Math.floor((now - AUD.t0) / AUD.ms); if (st > 2) { audStop(); return }
-  if (st !== AUD.step) { AUD.step = st; AUD.v = st / 2; AUD.btn.textContent = "■ " + AUD_LBL[st]; const I = AUD.I; I.deg = null; I.motif = null; I.Q = []; I.schedBar = null; I.acc = 1e9 } // chaque palier repart de la hauteur demandée (sinon la mélodie n’y arrive que peu à peu)
+  if (st !== AUD.step) { AUD.step = st; AUD.v = st / 2; AUD.btn.textContent = "■ " + AUD_LBL[st]; const I = AUD.I; I.deg = null; I.tpPrev = null; I.motif = null; I.Q = []; I.schedBar = null; I.acc = 1e9 } // chaque palier repart de la hauteur demandée (sinon la mélodie n’y arrive que peu à peu)
 }
 document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("button[data-aud]"); if (!b) return; if (AUD && AUD.btn === b) audStop(); else audStart(b.dataset.aud, b) });
 function mapRows(list, box) {
@@ -1752,7 +1752,7 @@ const GM = [["Pianos", "Acoustic Grand Piano|Bright Acoustic Piano|Electric Gran
     ["Bruitages", "Guitar Fret Noise|Breath Noise|Seashore|Bird Tweet|Telephone Ring|Helicopter|Applause|Gunshot"]];
 const INS = [1, 2, 3, 4, 5, 6].map(n => ({ n, on: false, p: "i" + n + "_", acc: 0, cur: "note", next: 0, hi: false, since: 0, prev0: "", txt: "", shown: "", arp: -1, pat: 0, deg: 0, vol: null, filt: null, wasMidi: false }));
 const EL = (I, k) => $(I.p + k);
-const INS_PREF = INS.flatMap(I => ["snd", "mode", "auto", "modes", "dur", "src", "th", "mlo", "mhi", "rlo", "rhi", "vol", "pan", "q", "sila", "midiCh", "midiProg", "root", "sfkey", "perc", "ipn"].map(k => I.p + k));
+const INS_PREF = INS.flatMap(I => ["snd", "mode", "auto", "modes", "dur", "src", "th", "mlo", "mhi", "rlo", "rhi", "vol", "pan", "q", "sila", "midiCh", "midiProg", "root", "sfkey", "perc", "ipn", "gap"].map(k => I.p + k));
 
 /* ---------- Interface : un onglet par instrument ---------- */
 const noteOpts = Array.from({ length: 97 }, (_, i) => `<option value="${12 + i}">${nn(12 + i)}</option>`).join("");
@@ -1807,6 +1807,7 @@ function panelHTML(n) {
         <div class="mr"><span>Seuil : <output id="${p}tho">35 %</output><input type="range" id="${p}th" min="0" max="100" value="35"></span></div>
       </div>
     </div>
+    <div class="mh" id="${p}gapbox" style="margin-top:8px"><label title="Mélodie calée sur la mesure : quand le cerf-volant fait bouger la hauteur d’une quinte ou plus d’une note à l’autre, manière de franchir l’écart. Saut : directement. Glissando : la note glisse depuis la précédente (sons tenus ; pas en MIDI). Fusée : gamme rapide juste avant. Arpège : notes de l’accord, rapides. Note d’élan : une appoggiature juste avant. Varié : selon le son (tenu ou pincé) et la vivacité du geste. Environ 3 écarts sur 4 sont ornés, pour que ça reste vivant.">Grands écarts <select id="${p}gap" aria-label="Manière de franchir les grands écarts"><option value="var">varié (selon le son et le geste)</option><option value="leap">saut</option><option value="gliss">glissando</option><option value="run">fusée</option><option value="arp">arpège rapide</option><option value="grace">note d’élan</option></select></label></div>
   </div>
   </details>
   <details class="sec isec" data-isec="interactions" open><summary><h2 style="font-size:.95rem">Interactions avec les mesures</h2></summary>
@@ -1864,12 +1865,12 @@ function burst(f, dur, amp, dest) {
 }
     // --- Synthés ---
     function partial(dest, f, t, amp, decay, type = "sine", att = .004) {
-      const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.value = f;
+      const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.value = f; glide(o.detune, t);
       g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(Math.max(.0002, amp), t + att); g.gain.exponentialRampToValueAtTime(.0001, t + decay);
       o.connect(g); g.connect(dest); o.start(t); o.stop(t + decay + .1);
     }
     function sust(dest, f, t, d, amp, a, r, type = "sine", det = 0) {
-      const o = ac.createOscillator(), g = ac.createGain(), e = t + Math.max(d, a + .05); o.type = type; o.frequency.value = f; o.detune.value = det;
+      const o = ac.createOscillator(), g = ac.createGain(), e = t + Math.max(d, a + .05); o.type = type; o.frequency.value = f; o.detune.value = det; glide(o.detune, t, det);
       g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(amp, t + a); g.gain.setValueAtTime(amp, e); g.gain.setTargetAtTime(0, e, r / 3);
       o.connect(g); g.connect(dest); o.start(t); o.stop(e + r * 1.5); return o;
     }
@@ -1880,7 +1881,7 @@ function burst(f, dur, amp, dest) {
       for (let i = 0; i < n; i++)ring[i] /= mx || 1;
       for (let i = 0, k = 0; i < len; i++) { const q = (k + 1) % n; d[i] = ring[k]; ring[k] = damp * .5 * (ring[k] + ring[q]); k = q }
       const fade = Math.min(len, Math.round(sr * .08)); for (let i = 0; i < fade; i++)d[len - 1 - i] *= i / fade;
-      const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = b; s.playbackRate.value = (sr / n) / f; g.gain.value = .5 * v;
+      const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = b; s.playbackRate.value = (sr / n) / f; glide(s.detune, t); g.gain.value = .5 * v;
       s.connect(g); g.connect(dest); s.start(t);
     }
     const bank = (o, f, t, v, P, k = .22) => P.forEach(([r, a, dc]) => partial(o, f * r, t, k * a * v, dc));
@@ -1908,12 +1909,14 @@ function burst(f, dur, amp, dest) {
 
 function playSample(bank, f, t, dur, vol, p, loop) {
   const z = pick(bank, f), s = ac.createBufferSource(), g = ac.createGain(), e = t + Math.max(dur, .3), at = loop ? .05 : .005;
-  s.buffer = z.buf; s.playbackRate.value = f / mf(z.root);
+  s.buffer = z.buf; s.playbackRate.value = f / mf(z.root); glide(s.detune, t);
   if (loop) { s.loop = true; s.loopStart = z.buf.duration * .15; s.loopEnd = z.buf.duration * .9 }
   g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(.6 * vol, t + at); g.gain.setValueAtTime(.6 * vol, e); g.gain.setTargetAtTime(0, e, loop ? .15 : .25);
   s.connect(g); g.connect(p); s.start(t); s.stop(e + 1.5);
 }
 /* ---------- Mesure commune : grille de calage ---------- */
+var GLD = null; // glissando en cours : { st : écart de départ en demi-tons, d : durée }
+function glide(prm, t, base = 0) { if (GLD) { prm.setValueAtTime(base + GLD.st * 100, t); prm.linearRampToValueAtTime(base, t + GLD.d) } }
 let QT = 0, QT0 = -1; // QT : instant (horloge audio) où la note doit partir ; QT0 : origine de la grille
 const nowT = () => Math.max(ac.currentTime, QT || 0);
 function gridTime(t) { // instant de départ d’une note demandée à t, selon le calage (force) et le swing
@@ -1974,7 +1977,8 @@ function phraseTick(I, perc, k) {
   // avec la hauteur, le volume, le panoramique et la pièce lus au dernier moment : le son réagit tout de suite au cerf-volant
   const G = gridInfo(), now = ac.currentTime, cur = Math.floor((now - G.t0) / G.bar);
   if (!I.Q) I.Q = [];
-  while (I.Q.length && I.Q[0].t - now < .12) { const e = I.Q.shift(); if (e.t > now - .05) (e.p ? percEmit : melEmit)(I, k, e) }
+  const early = e => !e.p && I.lastM != null && EL(I, "gap").value !== "leap" && Math.abs(melNote(I, k, e).m - I.lastM) >= 7; // grand écart annoncé : la note part plus tôt pour laisser la place à la fusée ou à l’arpège
+  while (I.Q.length && (I.Q[0].t - now < .12 || (I.Q[0].t - now < .24 && early(I.Q[0])))) { const e = I.Q.shift(); if (e.t > now - .05) (e.p ? percEmit : melEmit)(I, k, e) }
   if (I.schedBar == null || I.schedBar < cur) I.schedBar = cur; // départ (ou retour) : on attend la mesure suivante
   const nb = I.schedBar + 1, tb = G.t0 + nb * G.bar; if (tb - now > .3) return;
   I.schedBar = nb; DIAG.lastOk = performance.now(); const lpf = LOOP.buf && !AUD ? +$("lpplace").value / 100 : 0; // mesure prise en charge (même silencieuse : respiration voulue)
@@ -2008,7 +2012,9 @@ function melodyBar(I, k, G, tb, pSil, lpf) {
   const rate = k("rate") * (1 - .5 * lpf), lvl = rate < .25 ? 0 : rate < .5 ? 1 : rate < .75 ? 2 : 3, unit = G.beat / 4; // 16 doubles croches par mesure
   const L = noteList(+EL(I, "rlo").value, +EL(I, "rhi").value).length; if (!L) return;
   const tgt = Math.round(k("pitch") * (L - 1)), vr = k("var");
-  if (I.deg == null || I.deg >= L) I.deg = tgt;
+  if (I.deg == null || I.deg >= L || I.tpPrev == null) I.deg = tgt; // départ (ou retour après un arrêt) : la phrase part de la hauteur demandée
+  else if (I.tpPrev != null && I.tpL === L) I.deg = Math.max(0, Math.min(L - 1, I.deg + tgt - I.tpPrev)); // la phrase repart de là où on l’entend (les notes ont suivi le cerf-volant), pas de là où elle était prévue
+  I.tpPrev = tgt; I.tpL = L;
   let rhythm, steps; const r = Math.random();
   const keep = phIdx > 0 ? (I.motif && I.motif.lvl === lvl && r < .7 - .3 * vr) : (I.motif && r < .6 - .3 * vr); // dans la phrase : la mesure répond à la précédente (si la densité n’a pas changé)
   if (keep) { // reprise du motif précédent : à l’identique, ou transposé (marche) vers la hauteur demandée
@@ -2026,16 +2032,41 @@ function melodyBar(I, k, G, tb, pSil, lpf) {
   I.deg = d; I.phLeft--; I.rest = last && Math.random() < .25 + .5 * pSil + .3 * lpf ? 1 + (Math.random() < .3 ? 1 : 0) : 0; // respiration d’une ou deux mesures, seulement en fin de phrase
   EL(I, "st").textContent = "Mélodie : phrase de " + I.phLen + " mesure(s), mesure " + (phIdx + 1) + (last && I.rest ? ", puis respiration" : "");
 }
-function melEmit(I, k, e) { // le contour prévu est décalé d’autant que la hauteur demandée a bougé depuis : la mélodie suit le cerf-volant sans perdre son dessin
-  const list = noteList(+EL(I, "rlo").value, +EL(I, "rhi").value), L = list.length; if (!L) return;
+function sustained(I) { // son tenu (le glissando s’y entend) ou pincé / frappé
+  const v = EL(I, "snd").value; if (v === "sf2") { const pg = +(EL(I, "sfkey").value.split(":")[1] || 0); return !(pg < 16 || (pg >= 24 && pg < 40) || (pg >= 45 && pg < 48) || pg >= 104) }
+  return ["flute", "orgue", "cordes", "cuivres", "synth", "shaku", "smp"].includes(v);
+}
+function gapPick(I) { // grands écarts : saut, glissando, fusée, arpège, note d’élan ; « varié » choisit selon le son et la vivacité du geste
+  const v = EL(I, "gap").value, midi = EL(I, "snd").value === "midi"; if (v === "leap" || Math.random() > .75) return null;
+  if (v !== "var") return v === "gliss" && midi ? null : v;
+  const fast = (RNG && rngN("spd") > .6) || (AUD && AUD.key === I.p + "pitch"), sus = sustained(I) && !midi;
+  const O = fast ? (sus ? ["gliss", "gliss", "run"] : ["run", "arp"]) : (sus ? [null, "grace", "gliss"] : [null, "grace", "arp"]); return O[Math.floor(Math.random() * O.length)];
+}
+function melNote(I, k, e) { // le contour prévu est décalé d’autant que la hauteur demandée a bougé depuis : la mélodie suit le cerf-volant sans perdre son dessin
+  const list = noteList(+EL(I, "rlo").value, +EL(I, "rhi").value), L = list.length; if (!L) return { m: null };
   const tl = Math.round(k("pitch") * (L - 1)), sc = (L - 1) / Math.max(1, e.L - 1);
   let d = Math.max(0, Math.min(L - 1, Math.round(e.dp * sc) + tl - Math.round(e.tp * sc)));
   const ton = (+$("tonic").value + (HA.on ? HA.shift : 0)) % 12, rest = i => { const pc = list[i] % 12; return HA.on && HA.tones ? HA.tones.has(pc) : [0, 7, 3, 4].includes((pc - ton + 12) % 12) }; // notes de repos (accord, ou tonique / quinte / tierce)
   if (e.cad && !rest(d)) { for (const o of [1, -1, 2, -2]) if (d + o >= 0 && d + o < L && rest(d + o)) { d += o; break } } // la phrase se pose sur une note de repos
-  playAt(I, e.t, list[d], liveVol(k) * e.acc, livePan(I, k), e.dur * (.6 + .5 * k("len")));
+  return { list, L, d, m: list[d], rest };
+}
+function melEmit(I, k, e) {
+  const { list, L, d, m: m0, rest } = melNote(I, k, e); if (m0 == null) return;
+  const m = m0, pm = I.lastM, vol = liveVol(k) * e.acc, pan = livePan(I, k), dur = e.dur * (.6 + .5 * k("len")), recent = I.lastT != null && e.t - I.lastT < 2.5;
+  I.lastM = m; I.lastT = e.t;
+  const gk = pm != null && recent && Math.abs(m - pm) >= 7 ? gapPick(I) : null; // grand écart (le cerf-volant a bougé) : manière de le franchir
+  if (gk === "gliss") { GLD = { st: pm - m, d: Math.min(.35, Math.max(.08, dur * .6)) }; try { playAt(I, e.t, m, vol, pan, dur) } finally { GLD = null } return }
+  if (gk === "run" || gk === "arp" || gk === "grace") {
+    const dir = Math.sign(m - pm), avail = e.t - ac.currentTime - .015;
+    let fill = []; if (gk === "grace") { const g = d - dir; if (g >= 0 && g < L) fill = [g] } // note d’élan : appoggiature par le côté d’où l’on vient
+    else { for (let i = 0; i < L; i++) if ((list[i] - pm) * dir > 0 && (m - list[i]) * dir > 0 && (gk === "run" || rest(i))) fill.push(i); if (dir < 0) fill.reverse(); const n = Math.min(fill.length, 5, Math.floor(avail / .03)); fill = [...Array(n)].map((_, j) => fill[Math.round((j + 1) * fill.length / (n + 1)) - 1] ?? fill[j]) }
+    const sp = fill.length ? Math.min(gk === "grace" ? .08 : .06, avail / fill.length) : 0;
+    if (sp >= .025) fill.forEach((i, j) => playAt(I, e.t - (fill.length - j) * sp, list[i], vol * (gk === "grace" ? .6 : .45 + .1 * j), pan, sp * 1.3));
+  }
+  playAt(I, e.t, m, vol, pan, dur);
 }
 /* ---------- Presets d’instrument : son, jeu, registre et interactions d’un instrument ---------- */
-const IP_UI = ["snd", "mode", "auto", "modes", "dur", "src", "th", "mlo", "mhi", "rlo", "rhi", "vol", "q", "sila", "midiProg", "root", "sfkey", "perc"]; // (canal MIDI et panoramique restent propres à l’instrument)
+const IP_UI = ["snd", "mode", "auto", "modes", "dur", "src", "th", "mlo", "mhi", "rlo", "rhi", "vol", "q", "sila", "midiProg", "root", "sfkey", "perc", "gap"]; // (canal MIDI et panoramique restent propres à l’instrument)
 const IP_MAP = ["pitch", "rate", "phr", "len", "vol", "pan", "bright", "var", "att", "vib", "sil"];
 const ipm = (src, inv, base, amt) => ({ src, inv: !!inv, base, amt: amt ?? 1 });
 const IP_BUILTIN = {
@@ -2081,7 +2112,7 @@ function percUI(I) { const on = isPerc(I); EL(I, "percbox").style.display = on ?
   hide(EL(I, "mode").closest(".mrow")); hide(EL(I, "rlo").closest(".mh"));
   const row = f => { const e = EL(I, "map").querySelector(`[data-k="${I.p + f}"]`); return e && e.closest(".mrow") }, show = (f, v) => { const r = row(f); if (r) r.style.display = v ? "" : "none" };
   const sf = EL(I, "snd").value === "sf2", md = EL(I, "mode").value;
-  show("len", !on); show("vib", sf && !on); show("att", sf); show("phr", !on && (md === "melody" || md === "auto")); // attaque et vibrato : SoundFont seulement ; longueur des phrases : mélodie seulement
+  show("len", !on); show("vib", sf && !on); show("att", sf); show("phr", !on && (md === "melody" || md === "auto")); { const gb = EL(I, "gapbox"); if (gb) gb.style.display = !on && (md === "melody" || md === "auto") ? "" : "none" } // attaque et vibrato : SoundFont seulement ; longueur des phrases : mélodie seulement
   const q = EL(I, "q"); q.disabled = on; q.title = on ? "Percussions : toujours sur la mesure" : ""; q.closest("label").style.opacity = on ? ".45" : ""; const S = new Set(EL(I, "perc").value.split(",").map(Number)); EL(I, "perck").querySelectorAll("input").forEach(c => c.checked = S.has(+c.value)) }
 function insTick(I, now, dt) {
   if (!I.filt || !I.on || !musicReady()) return;
@@ -2090,7 +2121,7 @@ function insTick(I, now, dt) {
   const lpf = LOOP.buf && !AUD ? +$("lpplace").value / 100 : 0, ms = Math.max(90, (3200 - 2900 * k("rate")) * MUL[mode]) * (1 + 2 * lpf); I.msCur = ms; // boucle de fond : notes plus espacées
   if (mode !== I.prev0) { I.prev0 = mode; I.acc = ms; I.arp = -1 }
   const aud = !!AUD && AUD.I === I;
-  if (AUD ? !aud : (!(tr.found || IMU.live) || muted || (vid.paused && !IMU.live))) { I.acc = ms; I.schedBar = null; I.Q = []; return }
+  if (AUD ? !aud : (!(tr.found || IMU.live) || muted || (vid.paused && !IMU.live))) { I.acc = ms; I.schedBar = null; I.Q = []; I.tpPrev = null; return }
   if (perc || (EL(I, "q").value === "grid" && mode === "melody")) { phraseTick(I, perc, k); return } // motifs de percussion (toujours sur la mesure) et phrases mélodiques (si calé)
   I.acc += dt; if (I.acc < ms) return; I.acc = 0; DIAG.lastOk = performance.now(); // décision prise (note ou silence voulu) : le moteur tourne
   // silences : fréquence de base (interaction « Silences ») + aléa qui dérive lentement
@@ -2397,7 +2428,7 @@ function playSF(I, m, vol, pan, dur, out) {
   for (const z of hit) {
     const S = z.s; if (!S) continue;
     const s = ac.createBufferSource(), env = ac.createGain(), rel = ac.createGain(), zp = ac.createStereoPanner();
-    s.buffer = S.buf; s.playbackRate.value = Math.pow(2, ((m - z.rk) * z.sc + z.cents) / 1200) * S.pr;
+    s.buffer = S.buf; s.playbackRate.value = Math.pow(2, ((m - z.rk) * z.sc + z.cents) / 1200) * S.pr; glide(s.detune, t);
     if (z.loop) {
       const a = (S.ls + z.lso) * S.spp, b = Math.min((S.le + z.leo) * S.spp, S.buf.duration);
       if (a >= 0 && b > a + 1e-3) { s.loop = true; s.loopStart = a; s.loopEnd = b }
