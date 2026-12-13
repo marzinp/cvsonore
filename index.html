@@ -4,7 +4,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Cerf-volant sonore v5.45</title>
+  <title>Cerf-volant sonore v5.46</title>
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap"
     rel="stylesheet">
   <style>
@@ -312,7 +312,7 @@
 
 <body>
   <main>
-    <h1>Cerf-volant sonore <small style="font-size:.5em;font-weight:400;opacity:.6">v5.45</small></h1>
+    <h1>Cerf-volant sonore <small style="font-size:.5em;font-weight:400;opacity:.6">v5.46</small></h1>
     <p class="sub">Choisissez une source, cliquez les sommets du cerf-volant pour l’identifier, puis écoutez-le jouer.</p>
 
     <div class="layout">
@@ -2800,9 +2800,11 @@ INS.forEach(I => {
   EL(I, "sfp").addEventListener("change", () => { EL(I, "sfkey").value = EL(I, "sfp").value; sfSelect(I); percUI(I) });
   EL(I, "sfkey").addEventListener("change", () => { if (SF) EL(I, "sfp").value = EL(I, "sfkey").value; sfSelect(I); percUI(I) });
   { // une note d’essai quand on choisit à la main (case « Boutons d’écoute », à l’arrêt seulement) : milieu de la tessiture, borne réglée, pièce de percussion cochée
-    const tryNote = (e, m) => { if (!e.isTrusted || !document.body.classList.contains("audok") || audBusy() || AUD) return; startAudio(); setTimeout(() => { try { if (I.vol) { QT = 0; play(I, m(), .8, +EL(I, "pan").value / 100, .9) } } catch (x) { } }, 180) };
+    const tryNote = (e, m) => { if (!e.isTrusted || !document.body.classList.contains("audok") || audBusy() || AUD) return; startAudio(); let n = 0;
+      const go = () => { if (/^Chargement/.test(EL(I, "sfst").textContent) && n++ < 40) { setTimeout(go, 100); return } try { if (I.vol) { QT = 0; play(I, m(), .8, +EL(I, "pan").value / 100, .9) } } catch (x) { } }; // patch de banque : on attend qu’il soit chargé
+      setTimeout(go, 180) };
     const mid = () => { const l = noteList(+EL(I, "rlo").value, +EL(I, "rhi").value); return l.length ? l[l.length >> 1] : 60 };
-    ["snd", "sfkey", "midiProg"].forEach(id => EL(I, id).addEventListener("change", e => tryNote(e, mid)));
+    ["snd", "sfkey", "sfp", "midiProg"].forEach(id => EL(I, id).addEventListener("change", e => tryNote(e, mid)));
     ["rlo", "rhi"].forEach(id => EL(I, id).addEventListener("change", e => tryNote(e, () => +EL(I, id).value)));
     EL(I, "perck").addEventListener("change", e => { const c = e.target; if (c && c.checked) tryNote(e, () => +c.value) });
   }
