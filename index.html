@@ -2058,7 +2058,7 @@ function arpEmit(I, k, e) {
   const at = arpNotes(I, k), rate = k("rate"), A = I.ar, n = A ? A.rh.length : 8, ratio = arpD(rate) / n;
   const strong = e.pos % e.beat === 0, vol = liveVol(k) * (e.pos === 0 ? 1 : strong ? .85 : .7), pan = livePan(I, k), lf = .25 + 1.6 * k("len");
   if (ratio < .6 && !strong && Math.random() < Math.min(1, (.6 - ratio) * 2.5 + .3)) return; // vol calme : les notes faibles sautent (jamais les temps)
-  if (ratio > 1.6 && e.len >= 2) { const h = e.len / 2 * e.unit; playAt(I, e.t, at(e.d), vol, pan, Math.max(.08, h * lf)); playAt(I, e.t + h, at(e.d2), vol * .8, pan, Math.max(.08, h * lf)); return } // vol vif : la note se dédouble
+  if (ratio > 1.6 && e.len >= 2) { const h = e.len / 2 * e.unit; playAt(I, e.t, at(e.d), vol, pan, Math.max(.08, h * lf)); if (!(AUD && audGap(e.t + h))) playAt(I, e.t + h, at(e.d2), vol * .8, pan, Math.max(.08, h * lf)); return } // vol vif : la note se dédouble
   playAt(I, e.t, at(e.d), vol, pan, Math.max(.1, e.len * e.unit * lf));
 }
 function melodyBar(I, k, G, tb, pSil, lpf) {
