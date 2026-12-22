@@ -4,7 +4,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Cerf-volant sonore v5.47</title>
+  <title>Cerf-volant sonore v5.48</title>
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap"
     rel="stylesheet">
   <style>
@@ -312,7 +312,7 @@
 
 <body>
   <main>
-    <h1>Cerf-volant sonore <small style="font-size:.5em;font-weight:400;opacity:.6">v5.47</small></h1>
+    <h1>Cerf-volant sonore <small style="font-size:.5em;font-weight:400;opacity:.6">v5.48</small></h1>
     <p class="sub">Choisissez une source, cliquez les sommets du cerf-volant pour l’identifier, puis écoutez-le jouer.</p>
 
     <div class="layout">
@@ -2194,6 +2194,7 @@ function percUI(I) { const on = isPerc(I); EL(I, "percbox").style.display = on ?
   const sf = EL(I, "snd").value === "sf2", md = EL(I, "mode").value;
   show("len", !on || ev); show("vib", sf && (!on || ev)); show("rate", !ev); show("sil", !ev); show("var", !ev); // événement : ni cadence, ni silences, ni variation
    show("att", sf); show("phr", !on && (md === "melody" || md === "auto")); { const gb = EL(I, "gapbox"); if (gb) gb.style.display = !on && (md === "melody" || md === "auto") ? "" : "none" } // attaque et vibrato : SoundFont seulement ; longueur des phrases : mélodie seulement
+  { const qr = EL(I, "q").closest(".mh"), sr = EL(I, "sila").closest(".sl"); if (qr) qr.style.display = ev ? "none" : ""; if (sr) sr.style.display = ev ? "none" : "" } // événement : jeu immédiat, pas d’aléa des silences
   const q = EL(I, "q"); q.disabled = on; q.title = on ? "Percussions : toujours sur la mesure" : ""; q.closest("label").style.opacity = on ? ".45" : ""; const S = new Set(EL(I, "perc").value.split(",").map(Number)); EL(I, "perck").querySelectorAll("input").forEach(c => c.checked = S.has(+c.value)) }
 /* ---------- Mode Événement : l’instrument joue quand une mesure franchit des seuils ----------
    n seuils répartis de « Seuils de » à « à » ; franchir le seuil i joue la note i (registre, gamme ou accord en cours ; percussions : pièces cochées).
