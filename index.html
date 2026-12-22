@@ -4,7 +4,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Cerf-volant sonore v5.48</title>
+  <title>Cerf-volant sonore v5.49</title>
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap"
     rel="stylesheet">
   <style>
@@ -296,6 +296,10 @@
       .vid{order:2;min-width:0;position:sticky;top:8px;max-height:calc(100vh - 16px);overflow-y:auto}
     }
     .stage{max-height:68vh}
+    .stage:fullscreen,.stage.fs{aspect-ratio:auto;max-height:none;width:100vw;height:100vh;border-radius:0;background:#000}
+    .stage.fs{position:fixed;inset:0;z-index:9999;height:100dvh}
+    #fsb{position:absolute;right:8px;top:8px;z-index:5;padding:4px 9px;font-size:1.05rem;line-height:1;opacity:.75;background:rgba(0,0,0,.45);color:#fff;border:1px solid rgba(255,255,255,.35)}
+    #fsb:hover{opacity:1}
     .sec{margin:0}
     .sec>summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:8px;user-select:none}
     .sec>summary::-webkit-details-marker{display:none}
@@ -312,7 +316,7 @@
 
 <body>
   <main>
-    <h1>Cerf-volant sonore <small style="font-size:.5em;font-weight:400;opacity:.6">v5.48</small></h1>
+    <h1>Cerf-volant sonore <small style="font-size:.5em;font-weight:400;opacity:.6">v5.49</small></h1>
     <p class="sub">Choisissez une source, cliquez les sommets du cerf-volant pour l’identifier, puis écoutez-le jouer.</p>
 
     <div class="layout">
@@ -375,6 +379,7 @@
       <div id="bgring" style="display:none;position:absolute;inset:0;border:4px solid transparent;border-radius:14px;pointer-events:none;z-index:2"></div>
       <div id="bgbadge" style="display:none;position:absolute;left:10px;top:10px;padding:3px 9px;border-radius:999px;font-size:.78rem;font-weight:600;color:#06231c;pointer-events:none;z-index:3"></div>
       <div id="msg">Choisissez une vidéo ou la caméra pour commencer.</div>
+      <button id="fsb" title="Plein écran : la vidéo avec le suivi. Même bouton (ou Échap) pour revenir.">⛶</button>
     </div>
     <div class="vbar" role="toolbar" aria-label="Contrôles vidéo" style="margin:6px 0">
       <div class="row" style="gap:6px"><button id="pp" disabled style="padding:12px 14px">Pause</button><button id="rec" style="padding:12px 14px" title="Enregistre la vidéo et le son généré dans un fichier (téléchargé à l’arrêt)">● Enregistrer</button></div>
@@ -3250,6 +3255,20 @@ $("tfgta").addEventListener("change", () => { const a = $("tfgta").value !== "0"
 $("tcw").addEventListener("input", () => $("tcwo").textContent = $("tcw").value);
 $("tcwa").addEventListener("change", () => { const a = $("tcwa").value !== "0"; $("tcw").disabled = a; if (!a) $("tcwo").textContent = $("tcw").value });
 $("tres").addEventListener("change", () => { if (REF) { REF = null; ref = null; wcall({ type: "unref" }); tr.found = false; if (mask) { vid.pause(); waitingTap = false; calExit(); say("Résolution d’analyse modifiée : recalibrez (manuel ou auto).") } } });
+/* ---------- Plein écran : la vidéo avec le suivi (plein écran du navigateur, sinon la zone vidéo occupe toute la fenêtre, ex. iPhone) ---------- */
+{
+  const st = document.querySelector(".stage"), b = $("fsb"), isFs = () => document.fullscreenElement === st || document.webkitFullscreenElement === st || st.classList.contains("fs");
+  const upd = () => { b.textContent = isFs() ? "✕" : "⛶"; b.title = isFs() ? "Quitter le plein écran" : "Plein écran : la vidéo avec le suivi. Même bouton (ou Échap) pour revenir." };
+  b.addEventListener("click", async e => { e.stopPropagation();
+    if (isFs()) { if (st.classList.contains("fs")) st.classList.remove("fs"); else (document.exitFullscreen || document.webkitExitFullscreen).call(document); upd(); return }
+    const rq = st.requestFullscreen || st.webkitRequestFullscreen; let ok = false;
+    if (rq) try { await rq.call(st); ok = true } catch (x) { }
+    if (!ok) st.classList.add("fs"); // repli : la zone vidéo remplit la fenêtre
+    try { const c = $("c"); if (ok && c.width > c.height && screen.orientation && screen.orientation.lock) await screen.orientation.lock("landscape") } catch (x) { }
+    upd() });
+  ["fullscreenchange", "webkitfullscreenchange"].forEach(ev => document.addEventListener(ev, upd));
+  document.addEventListener("keydown", e => { if (e.key === "Escape" && st.classList.contains("fs")) { st.classList.remove("fs"); upd() } });
+}
 function musicReady() { return true }
 try { startAudio() } catch (e) { diagErr(e, "init audio") }
 </script>
