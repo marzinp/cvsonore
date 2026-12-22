@@ -4,7 +4,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Cerf-volant sonore v5.55</title>
+  <title>Cerf-volant sonore v5.56</title>
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap"
     rel="stylesheet">
   <style>
@@ -319,7 +319,7 @@
 
 <body>
   <main>
-    <h1>Cerf-volant sonore <small style="font-size:.5em;font-weight:400;opacity:.6">v5.55</small></h1>
+    <h1>Cerf-volant sonore <small style="font-size:.5em;font-weight:400;opacity:.6">v5.56</small></h1>
     <p class="sub">Choisissez une source, cliquez les sommets du cerf-volant pour l’identifier, puis écoutez-le jouer.</p>
 
     <div class="layout">
@@ -1894,7 +1894,7 @@ $("panels").innerHTML = INS.map(I => `<div role="tabpanel" id="panel${I.n}" aria
   all().forEach(d => { if (st[d.dataset.isec] === false) d.open = false; d.addEventListener("toggle", () => { if (st[d.dataset.isec] === d.open) return; st[d.dataset.isec] = d.open; all().forEach(o => { if (o.dataset.isec === d.dataset.isec && o.open !== d.open) o.open = d.open }); try { localStorage.setItem("cvs_isec", JSON.stringify(st)) } catch (e) { } }) });
 }
 const insNo = I => Math.max(1, INS.filter(J => J.on).indexOf(I) + 1); // numéro affiché : 1 à n parmi les instruments présents
-function tabLabel(I) { const k = EL(I, "snd").value; $("tab" + I.n).textContent = (INS.filter(J => J.on).length > 2 ? "" : "Instrument ") + insNo(I) + " · " + (k === "midi" ? "MIDI" : k === "sf2" && I.sfName ? I.sfName : (SNDN[k] || "").replace(/ \(.*\)/, "")) }
+function tabLabel(I) { const k = EL(I, "snd").value; $("tab" + I.n).textContent = (INS.filter(J => J.on).length > 2 ? "" : "Instrument ") + insNo(I) + " · " + (k === "midi" ? "MIDI" : k === "sf2" && I.sfName ? I.sfName : (SNDN[k] || "").replace(/ \(.*\)/, "")); if (typeof twOpts === "function") twOpts() }
 function showTab(n) { INS.forEach(I => { $("panel" + I.n).hidden = I.n !== n; $("tab" + I.n).setAttribute("aria-selected", I.n === n) }); $("panelL").hidden = n !== "L"; $("tabL").setAttribute("aria-selected", n === "L") }
 $("tabL").addEventListener("click", () => showTab("L"));
 INS.forEach(I => $("tab" + I.n).addEventListener("click", () => showTab(I.n)));
@@ -2003,8 +2003,9 @@ function gridTime(t) { // instant de départ d’une note demandée à t, selon 
    Intervalle (unisson, octaves, ou tierce / quinte prises dans la gamme), replié dans le registre du double ; décalage rythmique (écho, canon) ; proportion de notes doublées. */
 let TWIN_IN = false;
 const twGhost = I => !!(AUD && AUD.I && AUD.I !== I && AUD.I.tw === I.n); // on écoute le double de I : I calcule ses notes sans les jouer
+const insName = J => { const k = EL(J, "snd").value, nm = k === "midi" ? "MIDI" : k === "sf2" && J.sfName ? J.sfName : (SNDN[k] || "").replace(/ \(.*\)/, ""); return insNo(J) + " · " + nm }; // comme sur les onglets
 function twOpts() { INS.forEach(B => { const sel = EL(B, "twsrc"); if (!sel) return; const v = sel.value || sel.dataset.v || ""; const O = INS.filter(J => J.on && J !== B);
-  sel.replaceChildren(...O.map(J => new Option("l’instrument " + insNo(J), J.n))); if (O.some(J => String(J.n) === String(v))) sel.value = v; else if (O.length) sel.value = O[0].n; sel.dataset.v = sel.value;
+  sel.replaceChildren(...O.map(J => new Option(insName(J), J.n))); if (O.some(J => String(J.n) === String(v))) sel.value = v; else if (O.length) sel.value = O[0].n; sel.dataset.v = sel.value;
   B.tw = B.on && EL(B, "mode").value === "twin" ? +sel.value : 0 }) }
 function twinPlay(A, m, vol, dur) {
   const tA = Math.max(ac.currentTime, QT || 0), kA = s => N(A.p + s);
@@ -2018,7 +2019,7 @@ function twinPlay(A, m, vol, dur) {
     m2 = Math.max(0, Math.min(127, m2)); // l’intervalle décide (le registre du double ne sert pas dans ce mode)
     const v2 = vol / Math.max(.05, liveVol(kA)) * liveVol(kB), d2 = dur * (.6 + .5 * kB("len")) / (.6 + .5 * kA("len")), t2 = tA + +EL(B, "twdl").value * gridInfo().bar;
     TWIN_IN = true; try { playAt(B, t2, m2, v2, livePan(B, kB), d2) } finally { TWIN_IN = false }
-    if (EL(B, "st").textContent.slice(0, 6) !== "Double") EL(B, "st").textContent = "Double l’instrument " + insNo(A);
+    if (EL(B, "st").textContent.slice(0, 6) !== "Double") EL(B, "st").textContent = "Double " + insName(A);
   }
 }
 function play(I, m, vol, pan, dur) {
