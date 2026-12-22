@@ -4,7 +4,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Cerf-volant sonore v5.52</title>
+  <title>Cerf-volant sonore v5.53</title>
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap"
     rel="stylesheet">
   <style>
@@ -319,7 +319,7 @@
 
 <body>
   <main>
-    <h1>Cerf-volant sonore <small style="font-size:.5em;font-weight:400;opacity:.6">v5.52</small></h1>
+    <h1>Cerf-volant sonore <small style="font-size:.5em;font-weight:400;opacity:.6">v5.53</small></h1>
     <p class="sub">Choisissez une source, cliquez les sommets du cerf-volant pour l’identifier, puis écoutez-le jouer.</p>
 
     <div class="layout">
@@ -401,7 +401,6 @@
 </details>
     <details class="sec" data-sec="mesures" open><summary><h2>Mesures</h2></summary>
     <div class="bars" id="meas"></div>
-    <div class="sl" title="Axel : de combien de degrés le cerf-volant a tourné pendant cette durée, en restant sur place (dans une zone d’environ 2 largeurs de cerf-volant ; une boucle ou un virage large ne compte pas). 0 % = 0°, 100 % = 360°."><span>Fenêtre de l’Axel</span><input type="range" id="axwin" min="2" max="20" value="5"><output id="axwino">0,5 s</output></div>
     <div class="row"><button id="calN">Proche = taille actuelle</button><button id="calF">Loin = taille
         actuelle</button><button id="calA">Distance auto</button></div>
     <p class="sub" style="margin:0;font-size:.85rem">La distance est estimée à partir de la taille apparente, en tenant
@@ -1633,19 +1632,23 @@ function rotTick() { const now = performance.now(), dt = ROTS.t ? Math.min(.5, (
    compté pleinement si le cerf-volant reste dans une zone de 2 largeurs de cerf-volant, plus du tout au-delà de 3 (boucles, virages larges).
    Bornes fixes : 0 = 0°, 1 = 360°. Presque pas de lissage ; anticipation de la latence du suivi d’après la vitesse de rotation du moment. */
 const AX = { h: [], u: 0, a: null, v: 0, lost: 0 };
-function axTick() {
-  const now = performance.now(), ok = tr.found && !tr.prov, win = Math.max(200, +$("axwin").value * 100);
+function axTick() { // historique commun (2 s) : angle déroulé, position, largeur du cerf-volant ; chaque usage en tire sa propre fenêtre et sa zone
+  const now = performance.now(), ok = tr.found && !tr.prov;
   if (!ok) { if (!AX.lost) AX.lost = now; AX.v *= .9; return } // perdu : la mesure retombe
   if (AX.lost) { if (now - AX.lost > 400) AX.h = []; AX.a = null; AX.lost = 0 } // reprise : pas de saut d’angle ; au-delà de 0,4 s de perte, on repart de zéro
   const a = tr.ang || 0; if (AX.a !== null) { let d = a - AX.a; d = Math.atan2(Math.sin(d), Math.cos(d)); AX.u += d } AX.a = a;
-  const W = cv.width || 1, H = cv.height || 1; AX.h.push([now, AX.u, tr.x * W, tr.y * H]); while (AX.h.length > 2 && now - AX.h[1][0] > win) AX.h.shift();
-  const o = AX.h[0], turned = AX.u - o[1]; let w = 0; for (let j = AX.h.length - 1; j >= 0; j--) if (now - AX.h[j][0] >= 100) { w = (AX.u - AX.h[j][1]) / ((now - AX.h[j][0]) / 1000); break } // vitesse de rotation (rad/s) sur ~0,1 s
-  let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (const q of AX.h) { x0 = Math.min(x0, q[2]); x1 = Math.max(x1, q[2]); y0 = Math.min(y0, q[3]); y1 = Math.max(y1, q[3]) }
-  const kw = Math.max(4, (tr.size || .05) * W), zone = Math.max(x1 - x0, y1 - y0) / kw, inPlace = cl(3 - zone); // 1 jusqu’à 2 largeurs, 0 à partir de 3
-  const lat = Math.min(.25, Math.max(.05, window.LATV || .15)), ahead = Math.sign(w) === Math.sign(turned) ? Math.abs(w) * lat : 0;
-  AX.v = cl((Math.abs(turned) + ahead) / (2 * Math.PI)) * inPlace;
+  const W = cv.width || 1, H = cv.height || 1; AX.h.push([now, AX.u, tr.x * W, tr.y * H, Math.max(4, (tr.size || .05) * W)]); while (AX.h.length > 2 && now - AX.h[1][0] > 2000) AX.h.shift();
+  AX.v = axCalc(500, 2, -1);
 }
-$("axwin").addEventListener("input", () => { $("axwino").textContent = (+$("axwin").value / 10).toLocaleString("fr") + " s" });
+function axCalc(win, zoneW, antMs) { // angle tourné sur la fenêtre (0 → 1 = 0 → 360°), compté pleinement dans la zone (en largeurs de cerf-volant), plus du tout une largeur au-delà ; anticipation (ms, -1 = latence estimée)
+  if (AX.lost || AX.h.length < 2) return AX.lost ? AX.v : 0; const now = performance.now(), last = AX.h[AX.h.length - 1];
+  let i0 = AX.h.length - 1; while (i0 > 0 && now - AX.h[i0 - 1][0] <= win) i0--; const o = AX.h[i0], turned = last[1] - o[1];
+  let w = 0; for (let j = AX.h.length - 1; j >= 0; j--) if (now - AX.h[j][0] >= 100) { w = (last[1] - AX.h[j][1]) / ((now - AX.h[j][0]) / 1000); break } // vitesse de rotation (rad/s) sur ~0,1 s
+  let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (let j = i0; j < AX.h.length; j++) { const q = AX.h[j]; x0 = Math.min(x0, q[2]); x1 = Math.max(x1, q[2]); y0 = Math.min(y0, q[3]); y1 = Math.max(y1, q[3]) }
+  const zone = Math.max(x1 - x0, y1 - y0) / last[4], inPlace = cl(zoneW + 1 - zone);
+  const lat = antMs < 0 ? Math.min(.25, Math.max(.05, window.LATV || .15)) : antMs / 1000, ahead = Math.sign(w) === Math.sign(turned) ? Math.abs(w) * lat : 0;
+  return cl((Math.abs(turned) + ahead) / (2 * Math.PI)) * inPlace;
+}
 const distN = () => DIST.hi > DIST.lo ? cl((DIST.d - DIST.lo) / (DIST.hi - DIST.lo)) : .5;
 /* Bornes des mesures : estimations de départ (un peu étroites), élargies dès qu’une valeur confirmée les dépasse (médiane des 0,3 dernière seconde, hors 0,8 s qui suit une reprise),
    jamais resserrées avant le prochain calibrage : un passage calme reste calme. Plafonds physiques (cap) : un emballement du suivi ne peut pas écraser toute la plage. Mesures d’énergie (vitesses, rotation) en échelle logarithmique au-dessus d’un plancher
@@ -1787,7 +1790,7 @@ const GM = [["Pianos", "Acoustic Grand Piano|Bright Acoustic Piano|Electric Gran
     ["Bruitages", "Guitar Fret Noise|Breath Noise|Seashore|Bird Tweet|Telephone Ring|Helicopter|Applause|Gunshot"]];
 const INS = [1, 2, 3, 4, 5, 6].map(n => ({ n, on: false, p: "i" + n + "_", acc: 0, cur: "note", next: 0, hi: false, since: 0, prev0: "", txt: "", shown: "", arp: -1, pat: 0, deg: 0, vol: null, filt: null, wasMidi: false }));
 const EL = (I, k) => $(I.p + k);
-const INS_PREF = INS.flatMap(I => ["snd", "mode", "auto", "modes", "dur", "src", "th", "mlo", "mhi", "rlo", "rhi", "vol", "pan", "q", "sila", "midiCh", "midiProg", "root", "sfkey", "perc", "ipn", "gap", "evsrc", "evdir", "evlo", "evhi", "evn", "evdead"].map(k => I.p + k));
+const INS_PREF = INS.flatMap(I => ["snd", "mode", "auto", "modes", "dur", "src", "th", "mlo", "mhi", "rlo", "rhi", "vol", "pan", "q", "sila", "midiCh", "midiProg", "root", "sfkey", "perc", "ipn", "gap", "evsrc", "evdir", "evlo", "evhi", "evn", "evdead", "evaxw", "evaxz", "evaxa", "evhy", "evnu"].map(k => I.p + k));
 
 /* ---------- Interface : un onglet par instrument ---------- */
 const noteOpts = Array.from({ length: 97 }, (_, i) => `<option value="${12 + i}">${nn(12 + i)}</option>`).join("");
@@ -1845,10 +1848,17 @@ function panelHTML(n) {
     <div id="${p}evbox" style="display:none;margin-top:8px">
       <div class="mh"><label title="L’instrument ne joue que lorsque cette mesure franchit un des seuils (un gong quand le cerf-volant part en vrille, un carillon qui monte avec la vitesse…).">Mesure <select id="${p}evsrc" aria-label="Mesure surveillée">${SRC.slice(1).map(([k, n]) => `<option value="${k}"${k === "ax" ? " selected" : ""}>${n}</option>`).join("")}</select></label>
         <label title="À la montée : quand la mesure dépasse un seuil. À la descente : quand elle repasse dessous. Les deux : dans les deux sens.">Sens <select id="${p}evdir"><option value="up">à la montée</option><option value="down">à la descente</option><option value="both">les deux</option></select></label></div>
+      <div id="${p}evax">
+        <div class="sl" title="Axel : durée pendant laquelle on mesure l’angle tourné. Courte : seules les rotations vives comptent."><span>Durée</span><input type="range" id="${p}evaxw" min="2" max="20" value="5"><output id="${p}evaxwo">0,5 s</output></div>
+        <div class="sl" title="Axel : la rotation compte pleinement si le cerf-volant reste dans une zone de cette taille (en largeurs de cerf-volant), de moins en moins au-delà, plus du tout une largeur plus loin. Écarte les boucles et virages larges."><span>Zone</span><input type="range" id="${p}evaxz" min="10" max="50" value="20"><output id="${p}evaxzo">2 larg.</output></div>
+        <div class="sl" title="Axel : on ajoute l’angle que le cerf-volant va tourner pendant ce temps, d’après sa vitesse de rotation, pour compenser le retard du suivi. Tout à gauche : auto (latence estimée)."><span>Anticipation</span><input type="range" id="${p}evaxa" min="-1" max="25" value="-1"><output id="${p}evaxao">auto</output></div>
+      </div>
       <div class="sl" title="Plage des seuils, en % de la plage de la mesure. Avec une seule note, le seuil est le bas de la plage."><span>Seuils de</span><input type="range" id="${p}evlo" min="0" max="100" value="33"><output id="${p}evloo">120°</output></div>
       <div class="sl"><span>à</span><input type="range" id="${p}evhi" min="0" max="100" value="100"><output id="${p}evhio">360°</output></div>
       <div class="sl" title="Nombre de seuils répartis dans la plage : franchir le seuil n joue la note n (notes réparties sur le registre, dans la gamme ou sur l’accord en cours ; pour un set de percussions, les pièces cochées dans l’ordre)."><span>Notes</span><input type="range" id="${p}evn" min="1" max="12" value="1"><output id="${p}evno">1</output></div>
       <div class="sl" title="Temps minimum entre deux événements : évite qu’un tremblement autour d’un seuil ne fasse sonner en rafale. (Un seuil ne se réarme en plus qu’après être repassé nettement de l’autre côté.)"><span>Temps mort</span><input type="range" id="${p}evdead" min="0" max="40" value="5"><output id="${p}evdeado">0,5 s</output></div>
+      <div class="sl" title="Après un déclenchement, un seuil ne se réarme qu’une fois la mesure repassée de ce pourcentage (de la plage des seuils) de l’autre côté : un tremblement autour du seuil ne refait pas sonner."><span>Réarmement</span><input type="range" id="${p}evhy" min="1" max="30" value="5"><output id="${p}evhyo">5 %</output></div>
+      <div class="sl" title="À quel point la vivacité du franchissement change le volume : 0 % = volume fixe ; plus haut, un geste brusque sonne plus fort qu’un passage lent."><span>Nuance selon le geste</span><input type="range" id="${p}evnu" min="0" max="100" value="45"><output id="${p}evnuo">45 %</output></div>
       <div id="${p}evbar" title="Valeur de la mesure en direct (trait) et seuils (repères)" style="position:relative;height:16px;margin:6px 2px 2px;border-radius:8px;background:var(--line,#ddd);overflow:hidden"><div class="evr" style="position:absolute;top:0;bottom:0;background:rgba(15,120,110,.18)"></div><div class="evt"></div><div class="evm" style="position:absolute;top:0;bottom:0;width:3px;margin-left:-1px;background:#c0392b;left:0"></div></div>
     </div>
     <div class="mh" id="${p}gapbox" style="margin-top:8px;gap:4px 12px;flex-wrap:wrap"><b style="font-weight:400" title="Mélodie calée sur la mesure : quand le cerf-volant fait bouger la hauteur d’une quinte ou plus d’une note à l’autre, une manière de franchir l’écart est tirée au hasard parmi celles cochées. Saut : directement (sans ornement). Glissando : port de voix court vers la note (sons échantillonnés et synthèse ; pas en MIDI). Fusée : gamme rapide juste avant. Arpège : notes de l’accord, rapides. Note d’élan : une appoggiature juste avant. Rien de coché : saut.">Grands écarts ⓘ</b><span id="${p}gapc" style="display:contents"></span><input type="hidden" id="${p}gap" value="leap,run,arp,grace"></div>
@@ -2171,7 +2181,7 @@ function melEmit(I, k, e) {
   playAt(I, e.t, m, vol, pan, dur);
 }
 /* ---------- Presets d’instrument : son, jeu, registre et interactions d’un instrument ---------- */
-const IP_UI = ["snd", "mode", "auto", "modes", "dur", "src", "th", "mlo", "mhi", "rlo", "rhi", "vol", "q", "sila", "midiProg", "root", "sfkey", "perc", "gap", "evsrc", "evdir", "evlo", "evhi", "evn", "evdead"]; // (canal MIDI et panoramique restent propres à l’instrument)
+const IP_UI = ["snd", "mode", "auto", "modes", "dur", "src", "th", "mlo", "mhi", "rlo", "rhi", "vol", "q", "sila", "midiProg", "root", "sfkey", "perc", "gap", "evsrc", "evdir", "evlo", "evhi", "evn", "evdead", "evaxw", "evaxz", "evaxa", "evhy", "evnu"]; // (canal MIDI et panoramique restent propres à l’instrument)
 const IP_MAP = ["pitch", "rate", "phr", "len", "vol", "pan", "bright", "var", "att", "vib", "sil"];
 const ipm = (src, inv, base, amt) => ({ src, inv: !!inv, base, amt: amt ?? 1 });
 const IP_BUILTIN = {
@@ -2226,9 +2236,10 @@ function percUI(I) { const on = isPerc(I); EL(I, "percbox").style.display = on ?
 /* ---------- Mode Événement : l’instrument joue quand une mesure franchit des seuils ----------
    n seuils répartis de « Seuils de » à « à » ; franchir le seuil i joue la note i (registre, gamme ou accord en cours ; percussions : pièces cochées).
    Garde-fous : réarmement après un retour net de l’autre côté (hystérésis), temps mort entre deux événements. Volume selon la vivacité du franchissement. Jeu immédiat (non calé). */
-function evTh(I) { let lo = +EL(I, "evlo").value / 100, hi = +EL(I, "evhi").value / 100; if (hi < lo) [lo, hi] = [hi, lo]; const n = +EL(I, "evn").value; return { lo, hi, n, th: [...Array(n)].map((_, i) => n === 1 ? lo : lo + i * (hi - lo) / (n - 1)), hy: Math.max(.02, .05 * (hi - lo || .4)) } }
+function evTh(I) { let lo = +EL(I, "evlo").value / 100, hi = +EL(I, "evhi").value / 100; if (hi < lo) [lo, hi] = [hi, lo]; const n = +EL(I, "evn").value; return { lo, hi, n, th: [...Array(n)].map((_, i) => n === 1 ? lo : lo + i * (hi - lo) / (n - 1)), hy: Math.max(.01, +EL(I, "evhy").value / 100 * (hi - lo || .4)) } }
 function evTicks(I) { const b = EL(I, "evbar"); if (!b) return; const T = evTh(I); b.querySelector(".evr").style.cssText += `;left:${T.lo * 100}%;width:${(T.hi - T.lo) * 100}%`; b.querySelector(".evt").innerHTML = T.th.map(t => `<div style="position:absolute;top:2px;bottom:2px;width:2px;margin-left:-1px;left:${t * 100}%;background:#0f786e"></div>`).join("") }
-function evBar(I) { const b = EL(I, "evbar"); if (!b || b.offsetParent === null) return; const now = performance.now(); if (now - (I.evBT || 0) < 80) return; I.evBT = now; b.querySelector(".evm").style.left = (cl(srcVal(EL(I, "evsrc").value)) * 100) + "%" }
+const evVal = I => EL(I, "evsrc").value === "ax" ? axCalc(+EL(I, "evaxw").value * 100, +EL(I, "evaxz").value / 10, +EL(I, "evaxa").value * 10) : srcVal(EL(I, "evsrc").value); // l’Axel avec les réglages de cet instrument
+function evBar(I) { const b = EL(I, "evbar"); if (!b || b.offsetParent === null) return; const now = performance.now(); if (now - (I.evBT || 0) < 80) return; I.evBT = now; b.querySelector(".evm").style.left = (cl(evVal(I)) * 100) + "%" }
 function evNotes(I, n) { // les n notes des seuils, du grave à l’aigu
   if (isPerc(I)) { const P = percList(I); return [...Array(n)].map((_, i) => P.length ? P[i % P.length] : 60) }
   const rlo = +EL(I, "rlo").value, rhi = +EL(I, "rhi").value; let list = noteList(rlo, rhi); if (HA.on && HA.mode !== "scale") { const lad = ladder(rlo, rhi); if (lad.length >= 2) list = lad }
@@ -2236,7 +2247,7 @@ function evNotes(I, n) { // les n notes des seuils, du grave à l’aigu
   return [...Array(n)].map((_, i) => list[Math.round(i * (L - 1) / (n - 1))]);
 }
 function evFire(I, k, idx, speed) { // un événement : une ou plusieurs notes (seuils franchis ensemble : égrenées rapidement)
-  const notes = evNotes(I, +EL(I, "evn").value), vol = liveVol(k) * (.55 + .45 * cl(speed / 1.5)), pan = livePan(I, k), dur = isPerc(I) ? .5 : .3 + 3 * k("len");
+  const notes = evNotes(I, +EL(I, "evn").value), nu = +EL(I, "evnu").value / 100, vol = liveVol(k) * (1 - nu + nu * cl(speed / 1.5)), pan = livePan(I, k), dur = isPerc(I) ? .5 : .3 + 3 * k("len");
   idx.forEach((i, j) => { const t = ac.currentTime + .005 + j * .07; QT = 0; playAt(I, t, notes[i], vol * (j ? .85 : 1), pan, dur) });
   I.evLast = performance.now(); DIAG.lastOk = I.evLast;
   EL(I, "st").textContent = "Événement : " + (idx.length > 1 ? idx.length + " seuils franchis" : "seuil " + (idx[0] + 1) + " franchi");
@@ -2244,7 +2255,7 @@ function evFire(I, k, idx, speed) { // un événement : une ou plusieurs notes (
 function evTick(I, k, now, aud) {
   const T = evTh(I), dir = EL(I, "evdir").value, dead = +EL(I, "evdead").value * 100;
   if (aud) { if (!I.evDemo || now > I.evDemo) { I.evDemo = now + 2600; evFire(I, k, dir === "down" ? T.th.map((_, i) => T.n - 1 - i) : T.th.map((_, i) => i), 1) } return } // écoute : balayage des seuils
-  const v = srcVal(EL(I, "evsrc").value), E = I.ev;
+  const v = evVal(I), E = I.ev;
   if (!E || E.n !== T.n || E.key !== T.lo + "/" + T.hi || now - E.t > 1000) { I.ev = { n: T.n, key: T.lo + "/" + T.hi, v, t: now, up: T.th.map(t => v < t), dn: T.th.map(t => v > t), sp: 0 }; return } // (re)départ : armement selon la position
   const dt = Math.max(.01, (now - E.t) / 1000); E.sp += (Math.abs(v - E.v) / dt - E.sp) * .3; const pv = E.v; E.v = v; E.t = now;
   const fire = [];
@@ -2859,8 +2870,9 @@ INS.forEach(I => {
   EL(I, "th").addEventListener("input", () => EL(I, "tho").textContent = EL(I, "th").value + " %");
   EL(I, "vol").addEventListener("input", () => { EL(I, "volo").textContent = EL(I, "vol").value; setVol(); midiVol(I) });
   EL(I, "sila").addEventListener("input", () => { EL(I, "silao").textContent = EL(I, "sila").value });
-  [["evlo", v => EL(I, "evsrc").value === "ax" ? Math.round(v * 3.6) + "°" : v + " %"], ["evhi", v => EL(I, "evsrc").value === "ax" ? Math.round(v * 3.6) + "°" : v + " %"], ["evn", v => v], ["evdead", v => (v / 10).toLocaleString("fr") + " s"]].forEach(([id, f]) => { const u = () => { EL(I, id + "o").textContent = f(+EL(I, id).value); evTicks(I); I.ev = null }; EL(I, id).addEventListener("input", u); u() });
-  ["evsrc", "evdir"].forEach(id => EL(I, id).addEventListener("change", () => { I.ev = null; ["evlo", "evhi"].forEach(x => EL(I, x).dispatchEvent(new Event("input"))) }));
+  [["evaxw", v => (v / 10).toLocaleString("fr") + " s"], ["evaxz", v => (v / 10).toLocaleString("fr") + " larg."], ["evaxa", v => v < 0 ? "auto" : v * 10 + " ms"], ["evhy", v => v + " %"], ["evnu", v => v + " %"], ["evlo", v => EL(I, "evsrc").value === "ax" ? Math.round(v * 3.6 / 5) * 5 + "°" : v + " %"], ["evhi", v => EL(I, "evsrc").value === "ax" ? Math.round(v * 3.6 / 5) * 5 + "°" : v + " %"], ["evn", v => v], ["evdead", v => (v / 10).toLocaleString("fr") + " s"]].forEach(([id, f]) => { const u = () => { EL(I, id + "o").textContent = f(+EL(I, id).value); evTicks(I); I.ev = null }; EL(I, id).addEventListener("input", u); u() });
+  ["evsrc", "evdir"].forEach(id => EL(I, id).addEventListener("change", () => { I.ev = null; ["evlo", "evhi"].forEach(x => EL(I, x).dispatchEvent(new Event("input"))); EL(I, "evax").style.display = EL(I, "evsrc").value === "ax" ? "" : "none" }));
+  EL(I, "evax").style.display = EL(I, "evsrc").value === "ax" ? "" : "none";
   if (D.free) EL(I, "q").value = "free";
   EL(I, "pan").addEventListener("input", () => EL(I, "pano").textContent = EL(I, "pan").value);
   EL(I, "snd").addEventListener("change", () => {
@@ -2965,7 +2977,7 @@ $("qsub").addEventListener("change", () => { QT0 = -1 });
     });
 
     /* ---------- Préférences mémorisées ---------- */
-    const PREF_KEY = "cerf-volant-prefs-v4", PREF_OLD = "cerf-volant-prefs-v3", PREF_IDS = ["ninst", "qsub", "qbpm", "qamt", "qswg", "lis", "seed", "kw", "kh", "fov", "tonic", "scale", "lpid", "lpsync", "lpbars", "lpvol", "lpplace", "lpn", "axwin", "hon", "hprog", "hsrc", "hmod", "hdur", "hcoh", "tfgt", "tfgta", "tcw", "tcwa", "tshape", "tmvv", "tstab", "tprov", "tres", "tdz", "tdm", "tdn", "tdp", "tdl", "tdb", "tdk", ...INS_PREF];
+    const PREF_KEY = "cerf-volant-prefs-v4", PREF_OLD = "cerf-volant-prefs-v3", PREF_IDS = ["ninst", "qsub", "qbpm", "qamt", "qswg", "lis", "seed", "kw", "kh", "fov", "tonic", "scale", "lpid", "lpsync", "lpbars", "lpvol", "lpplace", "lpn", "hon", "hprog", "hsrc", "hmod", "hdur", "hcoh", "tfgt", "tfgta", "tcw", "tcwa", "tshape", "tmvv", "tstab", "tprov", "tres", "tdz", "tdm", "tdn", "tdp", "tdl", "tdb", "tdk", ...INS_PREF];
     let prefT = null, DEF = null; // DEF : valeurs d’usine de cette version, relevées avant de recharger quoi que ce soit
     const MAPF = { src: v => SRC.some(([k]) => k === v) ? v : null, inv: v => typeof v === "boolean" ? v : null, base: v => typeof v === "number" && v >= 0 && v <= 1 ? v : null, amt: v => typeof v === "number" && v >= 0 && v <= 2 ? v : null };
     function okVal(el, v) { // valeur rechargée acceptable pour ce réglage, sinon null
