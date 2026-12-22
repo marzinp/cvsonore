@@ -4,7 +4,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Cerf-volant sonore v5.49</title>
+  <title>Cerf-volant sonore v5.50</title>
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap"
     rel="stylesheet">
   <style>
@@ -299,7 +299,10 @@
     .stage:fullscreen,.stage.fs{aspect-ratio:auto;max-height:none;width:100vw;height:100vh;border-radius:0;background:#000}
     .stage.fs{position:fixed;inset:0;z-index:9999;height:100dvh}
     #fsb{position:absolute;right:8px;top:8px;z-index:5;padding:4px 9px;font-size:1.05rem;line-height:1;opacity:.75;background:rgba(0,0,0,.45);color:#fff;border:1px solid rgba(255,255,255,.35)}
-    #fsb:hover{opacity:1}
+    #fsb:hover,#mkb:hover{opacity:1}
+    #mkb{position:absolute;right:52px;top:8px;z-index:5;padding:4px 9px;font-size:1.05rem;line-height:1;opacity:.75;background:rgba(0,0,0,.45);color:#fff;border:1px solid rgba(255,255,255,.35)}
+    #mkb.off{text-decoration:line-through;opacity:.55}
+    .stage.nomark:not(.cal) #msg,.stage.nomark:not(.cal) #bgbadge,.stage.nomark:not(.cal) #bgring{display:none!important}
     .sec{margin:0}
     .sec>summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:8px;user-select:none}
     .sec>summary::-webkit-details-marker{display:none}
@@ -316,7 +319,7 @@
 
 <body>
   <main>
-    <h1>Cerf-volant sonore <small style="font-size:.5em;font-weight:400;opacity:.6">v5.49</small></h1>
+    <h1>Cerf-volant sonore <small style="font-size:.5em;font-weight:400;opacity:.6">v5.50</small></h1>
     <p class="sub">Choisissez une source, cliquez les sommets du cerf-volant pour l’identifier, puis écoutez-le jouer.</p>
 
     <div class="layout">
@@ -335,8 +338,8 @@
           type="number" min="0" max="99999" value="1"
           style="width:5em;background:var(--panel);color:var(--ink);border:0;border-radius:8px;padding:8px"></label>
       <button id="reseed">Nouvelle graine</button>
-      <select id="recmode" aria-label="Contenu de l’enregistrement" title="Image brute = flux de la caméra ou de la vidéo, sans marquages. Image marquée = ce que vous voyez (cercle, trace, masque). Le son est celui généré par la page.">
-        <option value="raw">image brute + son</option><option value="ann" selected>image marquée + son</option><option value="silent">image brute, sans son</option></select>
+      <select id="recmode" aria-label="Son de l’enregistrement" title="L’enregistrement prend l’image telle qu’affichée : avec ou sans marquages selon le bouton ◎ sur la vidéo. Le son est celui généré par la page.">
+        <option value="ann" selected>avec son</option><option value="silent">sans son</option></select>
       <label id="recmp4l" style="display:flex;align-items:center;gap:6px;color:var(--mute);font-size:.9rem" title="Enregistrer en MP4 (H.264) au lieu de WebM. Dépend du navigateur."><input id="recmp4" type="checkbox"> MP4</label>
       <button id="imu">Capteur IMU</button>
       <button id="imusim">Test IMU</button>
@@ -379,6 +382,7 @@
       <div id="bgring" style="display:none;position:absolute;inset:0;border:4px solid transparent;border-radius:14px;pointer-events:none;z-index:2"></div>
       <div id="bgbadge" style="display:none;position:absolute;left:10px;top:10px;padding:3px 9px;border-radius:999px;font-size:.78rem;font-weight:600;color:#06231c;pointer-events:none;z-index:3"></div>
       <div id="msg">Choisissez une vidéo ou la caméra pour commencer.</div>
+      <button id="mkb" title="Marquages du suivi (contour, trace, masque, messages) : affichés ou masqués. Le suivi continue dans tous les cas. L’enregistrement prend l’image telle qu’affichée.">◎</button>
       <button id="fsb" title="Plein écran : la vidéo avec le suivi. Même bouton (ou Échap) pour revenir.">⛶</button>
     </div>
     <div class="vbar" role="toolbar" aria-label="Contrôles vidéo" style="margin:6px 0">
@@ -1602,7 +1606,7 @@
         AV.dim = anDims(); const d = grab(vid); AV.busy = true; AV.t0 = performance.now();
         wcall({ type: "frame", data: d, fgOn: $("tmvv").value === "1" }, [d]);
       }
-      drawTrack(cv.width, cv.height);
+      if (MARKS || CAL.on) drawTrack(cv.width, cv.height); // marquages masquables (le suivi continue)
     }
     requestAnimationFrame(loop);
 /* ---------- Écran maintenu allumé (sinon Android coupe l’écran et le son) ---------- */
@@ -2378,7 +2382,7 @@ setInterval(() => {
 
 /* ---------- Audio ---------- */
 const WEAK = (navigator.deviceMemory || 8) <= 3 || (navigator.hardwareConcurrency || 8) <= 4;
-let ac, master, bus, wet, dry, muted = false, REVIN = null;
+let ac, master, bus, wet, dry, muted = false, REVIN = null, MARKS = true;
 function startAudio() {
   keepAwake();
   if (ac) { ac.resume(); return }
@@ -3236,7 +3240,7 @@ $("rec").addEventListener("click", () => {
   const msg = $("recmsg"), mode = $("recmode").value;
   if (typeof MediaRecorder === "undefined") { msg.textContent = "Ce navigateur ne sait pas enregistrer (MediaRecorder absent)."; return }
   try { startAudio() } catch (e) { }
-  let vs = mode === "ann" ? $("c").captureStream(30) : vid.srcObject || (vid.captureStream ? vid.captureStream() : vid.mozCaptureStream ? vid.mozCaptureStream() : null);
+  let vs = $("c").captureStream ? $("c").captureStream(30) : null; // l’image affichée (avec ou sans marquages, bouton ◎)
   const vt = vs ? vs.getVideoTracks() : [];
   if (!vt.length) { msg.textContent = "Aucune vidéo à enregistrer : choisissez d’abord une source."; return }
   const tracks = [...vt]; if (mode !== "silent" && recDest) tracks.push(...recDest.stream.getAudioTracks());
@@ -3255,6 +3259,14 @@ $("tfgta").addEventListener("change", () => { const a = $("tfgta").value !== "0"
 $("tcw").addEventListener("input", () => $("tcwo").textContent = $("tcw").value);
 $("tcwa").addEventListener("change", () => { const a = $("tcwa").value !== "0"; $("tcw").disabled = a; if (!a) $("tcwo").textContent = $("tcw").value });
 $("tres").addEventListener("change", () => { if (REF) { REF = null; ref = null; wcall({ type: "unref" }); tr.found = false; if (mask) { vid.pause(); waitingTap = false; calExit(); say("Résolution d’analyse modifiée : recalibrez (manuel ou auto).") } } });
+/* ---------- Marquages affichés ou masqués (l’enregistrement prend l’image affichée) ---------- */
+{
+  const st = document.querySelector(".stage"), b = $("mkb");
+  const set = on => { MARKS = on; b.classList.toggle("off", !on); st.classList.toggle("nomark", !on); b.setAttribute("aria-pressed", on); try { localStorage.setItem("cvs_marks", on ? "1" : "0") } catch (e) { } };
+  let on = true; try { on = localStorage.getItem("cvs_marks") !== "0" } catch (e) { } set(on);
+  b.addEventListener("click", e => { e.stopPropagation(); set(!MARKS) });
+  setInterval(() => st.classList.toggle("cal", !!CAL.on), 300); // pendant un calibrage, tout reste visible
+}
 /* ---------- Plein écran : la vidéo avec le suivi (plein écran du navigateur, sinon la zone vidéo occupe toute la fenêtre, ex. iPhone) ---------- */
 {
   const st = document.querySelector(".stage"), b = $("fsb"), isFs = () => document.fullscreenElement === st || document.webkitFullscreenElement === st || st.classList.contains("fs");
