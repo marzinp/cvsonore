@@ -4,7 +4,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Cerf-volant sonore v5.46</title>
+  <title>Cerf-volant sonore v5.47</title>
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap"
     rel="stylesheet">
   <style>
@@ -312,7 +312,7 @@
 
 <body>
   <main>
-    <h1>Cerf-volant sonore <small style="font-size:.5em;font-weight:400;opacity:.6">v5.46</small></h1>
+    <h1>Cerf-volant sonore <small style="font-size:.5em;font-weight:400;opacity:.6">v5.47</small></h1>
     <p class="sub">Choisissez une source, cliquez les sommets du cerf-volant pour l’identifier, puis écoutez-le jouer.</p>
 
     <div class="layout">
@@ -1760,11 +1760,11 @@ const GM = [["Pianos", "Acoustic Grand Piano|Bright Acoustic Piano|Electric Gran
     ["Bruitages", "Guitar Fret Noise|Breath Noise|Seashore|Bird Tweet|Telephone Ring|Helicopter|Applause|Gunshot"]];
 const INS = [1, 2, 3, 4, 5, 6].map(n => ({ n, on: false, p: "i" + n + "_", acc: 0, cur: "note", next: 0, hi: false, since: 0, prev0: "", txt: "", shown: "", arp: -1, pat: 0, deg: 0, vol: null, filt: null, wasMidi: false }));
 const EL = (I, k) => $(I.p + k);
-const INS_PREF = INS.flatMap(I => ["snd", "mode", "auto", "modes", "dur", "src", "th", "mlo", "mhi", "rlo", "rhi", "vol", "pan", "q", "sila", "midiCh", "midiProg", "root", "sfkey", "perc", "ipn", "gap"].map(k => I.p + k));
+const INS_PREF = INS.flatMap(I => ["snd", "mode", "auto", "modes", "dur", "src", "th", "mlo", "mhi", "rlo", "rhi", "vol", "pan", "q", "sila", "midiCh", "midiProg", "root", "sfkey", "perc", "ipn", "gap", "evsrc", "evdir", "evlo", "evhi", "evn", "evdead"].map(k => I.p + k));
 
 /* ---------- Interface : un onglet par instrument ---------- */
 const noteOpts = Array.from({ length: 97 }, (_, i) => `<option value="${12 + i}">${nn(12 + i)}</option>`).join("");
-const modeOpts = I3M.map(([k, n]) => `<option value="${k}">${n}</option>`).join("");
+const modeOpts = I3M.map(([k, n]) => `<option value="${k}">${n}</option>`).join("") + `<option value="event">Événement (seuils d’une mesure)</option>`; I3MN.event = "Événement";
 const inl = "background:var(--bg);color:var(--ink);border:0;border-radius:8px;padding:6px";
 function panelHTML(n) {
   const p = "i" + n + "_";
@@ -1814,6 +1814,15 @@ function panelHTML(n) {
         <div class="mh" style="margin-top:6px"><label>En dessous <select id="${p}mlo" aria-label="Mode sous le seuil"></select></label><label>Au-dessus <select id="${p}mhi" aria-label="Mode au-dessus du seuil"></select></label></div>
         <div class="mr"><span>Seuil : <output id="${p}tho">35 %</output><input type="range" id="${p}th" min="0" max="100" value="35"></span></div>
       </div>
+    </div>
+    <div id="${p}evbox" style="display:none;margin-top:8px">
+      <div class="mh"><label title="L’instrument ne joue que lorsque cette mesure franchit un des seuils (un gong quand le cerf-volant part en vrille, un carillon qui monte avec la vitesse…).">Mesure <select id="${p}evsrc" aria-label="Mesure surveillée">${SRC.slice(1).map(([k, n]) => `<option value="${k}"${k === "rot" ? " selected" : ""}>${n}</option>`).join("")}</select></label>
+        <label title="À la montée : quand la mesure dépasse un seuil. À la descente : quand elle repasse dessous. Les deux : dans les deux sens.">Sens <select id="${p}evdir"><option value="up">à la montée</option><option value="down">à la descente</option><option value="both">les deux</option></select></label></div>
+      <div class="sl" title="Plage des seuils, en % de la plage de la mesure. Avec une seule note, le seuil est le bas de la plage."><span>Seuils de</span><input type="range" id="${p}evlo" min="0" max="100" value="60"><output id="${p}evloo">60 %</output></div>
+      <div class="sl"><span>à</span><input type="range" id="${p}evhi" min="0" max="100" value="90"><output id="${p}evhio">90 %</output></div>
+      <div class="sl" title="Nombre de seuils répartis dans la plage : franchir le seuil n joue la note n (notes réparties sur le registre, dans la gamme ou sur l’accord en cours ; pour un set de percussions, les pièces cochées dans l’ordre)."><span>Notes</span><input type="range" id="${p}evn" min="1" max="12" value="1"><output id="${p}evno">1</output></div>
+      <div class="sl" title="Temps minimum entre deux événements : évite qu’un tremblement autour d’un seuil ne fasse sonner en rafale. (Un seuil ne se réarme en plus qu’après être repassé nettement de l’autre côté.)"><span>Temps mort</span><input type="range" id="${p}evdead" min="0" max="40" value="5"><output id="${p}evdeado">0,5 s</output></div>
+      <div id="${p}evbar" title="Valeur de la mesure en direct (trait) et seuils (repères)" style="position:relative;height:16px;margin:6px 2px 2px;border-radius:8px;background:var(--line,#ddd);overflow:hidden"><div class="evr" style="position:absolute;top:0;bottom:0;background:rgba(15,120,110,.18)"></div><div class="evt"></div><div class="evm" style="position:absolute;top:0;bottom:0;width:3px;margin-left:-1px;background:#c0392b;left:0"></div></div>
     </div>
     <div class="mh" id="${p}gapbox" style="margin-top:8px;gap:4px 12px;flex-wrap:wrap"><b style="font-weight:400" title="Mélodie calée sur la mesure : quand le cerf-volant fait bouger la hauteur d’une quinte ou plus d’une note à l’autre, une manière de franchir l’écart est tirée au hasard parmi celles cochées. Saut : directement (sans ornement). Glissando : port de voix court vers la note (sons échantillonnés et synthèse ; pas en MIDI). Fusée : gamme rapide juste avant. Arpège : notes de l’accord, rapides. Note d’élan : une appoggiature juste avant. Rien de coché : saut.">Grands écarts ⓘ</b><span id="${p}gapc" style="display:contents"></span><input type="hidden" id="${p}gap" value="leap,run,arp,grace"></div>
   </div>
@@ -1977,7 +1986,7 @@ function insMode(I, now) {
   }
   return I.cur;
 }
-const MUL = { note: 1, chord: 1, arp: .3, melody: .55, pad: 1.4 };
+const MUL = { note: 1, chord: 1, arp: .3, melody: .55, pad: 1.4, event: 1 };
 /* ---------- Percussions : kit de batterie (banque 128 d’une SoundFont, ou canal MIDI 10) — chaque note est une pièce ---------- */
 const DRUMS = [[36, "Grosse caisse"], [41, "Tom basse"], [45, "Tom médium"], [48, "Tom aigu"], [64, "Conga grave"], [63, "Conga ouverte"], [62, "Conga étouffée"], [61, "Bongo grave"], [60, "Bongo aigu"], [66, "Timbale grave"], [65, "Timbale aiguë"], [38, "Caisse claire"], [37, "Rimshot"], [39, "Clap"], [56, "Cloche"], [77, "Wood-block grave"], [76, "Wood-block aigu"], [75, "Claves"], [54, "Tambourin"], [42, "Charley fermé"], [44, "Charley pédale"], [46, "Charley ouvert"], [82, "Shaker"], [70, "Maracas"], [69, "Cabasa"], [53, "Cloche de ride"], [51, "Ride"], [49, "Crash"], [52, "Cymbale chinoise"], [80, "Triangle étouffé"], [81, "Triangle"]]; // rangées de la plus grave à la plus aiguë
 const isPerc = I => (EL(I, "snd").value === "sf2" && /^128:/.test(EL(I, "sfkey").value)) || (EL(I, "snd").value === "midi" && +EL(I, "midiCh").value === 10);
@@ -2135,7 +2144,7 @@ function melEmit(I, k, e) {
   playAt(I, e.t, m, vol, pan, dur);
 }
 /* ---------- Presets d’instrument : son, jeu, registre et interactions d’un instrument ---------- */
-const IP_UI = ["snd", "mode", "auto", "modes", "dur", "src", "th", "mlo", "mhi", "rlo", "rhi", "vol", "q", "sila", "midiProg", "root", "sfkey", "perc", "gap"]; // (canal MIDI et panoramique restent propres à l’instrument)
+const IP_UI = ["snd", "mode", "auto", "modes", "dur", "src", "th", "mlo", "mhi", "rlo", "rhi", "vol", "q", "sila", "midiProg", "root", "sfkey", "perc", "gap", "evsrc", "evdir", "evlo", "evhi", "evn", "evdead"]; // (canal MIDI et panoramique restent propres à l’instrument)
 const IP_MAP = ["pitch", "rate", "phr", "len", "vol", "pan", "bright", "var", "att", "vib", "sil"];
 const ipm = (src, inv, base, amt) => ({ src, inv: !!inv, base, amt: amt ?? 1 });
 const IP_BUILTIN = {
@@ -2178,19 +2187,56 @@ function ipWire(I) {
 function percUI(I) { const on = isPerc(I); EL(I, "percbox").style.display = on ? "" : "none";
   // réglages sans effet sur un kit : masqués (jeu, registre, réactivité mélodie, durée et vibrato) ; rythme forcé sur la mesure
   const hide = el => { if (el) el.style.display = on ? "none" : "" };
-  hide(EL(I, "mode").closest(".mrow")); hide(EL(I, "rlo").closest(".mh"));
+  const ms = EL(I, "mode"), ev = ms.value === "event"; [...ms.options].forEach(o => { o.hidden = on && o.value !== "note" && o.value !== "event"; if (o.value === "note") o.textContent = on ? "Motifs de percussion" : "Note seule" }); // kit : motifs ou événements seulement
+  if (on && !ev && ms.value !== "note") ms.value = "note"; EL(I, "autobox").style.display = !on && ms.value === "auto" ? "" : "none"; EL(I, "evbox").style.display = ev ? "" : "none"; evTicks(I);
+  hide(EL(I, "rlo").closest(".mh"));
   const row = f => { const e = EL(I, "map").querySelector(`[data-k="${I.p + f}"]`); return e && e.closest(".mrow") }, show = (f, v) => { const r = row(f); if (r) r.style.display = v ? "" : "none" };
   const sf = EL(I, "snd").value === "sf2", md = EL(I, "mode").value;
-  show("len", !on); show("vib", sf && !on); show("att", sf); show("phr", !on && (md === "melody" || md === "auto")); { const gb = EL(I, "gapbox"); if (gb) gb.style.display = !on && (md === "melody" || md === "auto") ? "" : "none" } // attaque et vibrato : SoundFont seulement ; longueur des phrases : mélodie seulement
+  show("len", !on || ev); show("vib", sf && (!on || ev)); show("rate", !ev); show("sil", !ev); show("var", !ev); // événement : ni cadence, ni silences, ni variation
+   show("att", sf); show("phr", !on && (md === "melody" || md === "auto")); { const gb = EL(I, "gapbox"); if (gb) gb.style.display = !on && (md === "melody" || md === "auto") ? "" : "none" } // attaque et vibrato : SoundFont seulement ; longueur des phrases : mélodie seulement
   const q = EL(I, "q"); q.disabled = on; q.title = on ? "Percussions : toujours sur la mesure" : ""; q.closest("label").style.opacity = on ? ".45" : ""; const S = new Set(EL(I, "perc").value.split(",").map(Number)); EL(I, "perck").querySelectorAll("input").forEach(c => c.checked = S.has(+c.value)) }
+/* ---------- Mode Événement : l’instrument joue quand une mesure franchit des seuils ----------
+   n seuils répartis de « Seuils de » à « à » ; franchir le seuil i joue la note i (registre, gamme ou accord en cours ; percussions : pièces cochées).
+   Garde-fous : réarmement après un retour net de l’autre côté (hystérésis), temps mort entre deux événements. Volume selon la vivacité du franchissement. Jeu immédiat (non calé). */
+function evTh(I) { let lo = +EL(I, "evlo").value / 100, hi = +EL(I, "evhi").value / 100; if (hi < lo) [lo, hi] = [hi, lo]; const n = +EL(I, "evn").value; return { lo, hi, n, th: [...Array(n)].map((_, i) => n === 1 ? lo : lo + i * (hi - lo) / (n - 1)), hy: Math.max(.02, .05 * (hi - lo || .4)) } }
+function evTicks(I) { const b = EL(I, "evbar"); if (!b) return; const T = evTh(I); b.querySelector(".evr").style.cssText += `;left:${T.lo * 100}%;width:${(T.hi - T.lo) * 100}%`; b.querySelector(".evt").innerHTML = T.th.map(t => `<div style="position:absolute;top:2px;bottom:2px;width:2px;margin-left:-1px;left:${t * 100}%;background:#0f786e"></div>`).join("") }
+function evBar(I) { const b = EL(I, "evbar"); if (!b || b.offsetParent === null) return; const now = performance.now(); if (now - (I.evBT || 0) < 80) return; I.evBT = now; b.querySelector(".evm").style.left = (cl(srcVal(EL(I, "evsrc").value)) * 100) + "%" }
+function evNotes(I, n) { // les n notes des seuils, du grave à l’aigu
+  if (isPerc(I)) { const P = percList(I); return [...Array(n)].map((_, i) => P.length ? P[i % P.length] : 60) }
+  const rlo = +EL(I, "rlo").value, rhi = +EL(I, "rhi").value; let list = noteList(rlo, rhi); if (HA.on && HA.mode !== "scale") { const lad = ladder(rlo, rhi); if (lad.length >= 2) list = lad }
+  const L = list.length; if (!L) return Array(n).fill(60); if (n === 1) return [list[Math.min(L - 1, Math.floor(N(I.p + "pitch") * L))]];
+  return [...Array(n)].map((_, i) => list[Math.round(i * (L - 1) / (n - 1))]);
+}
+function evFire(I, k, idx, speed) { // un événement : une ou plusieurs notes (seuils franchis ensemble : égrenées rapidement)
+  const notes = evNotes(I, +EL(I, "evn").value), vol = liveVol(k) * (.55 + .45 * cl(speed / 1.5)), pan = livePan(I, k), dur = isPerc(I) ? .5 : .3 + 3 * k("len");
+  idx.forEach((i, j) => { const t = ac.currentTime + .005 + j * .07; QT = 0; playAt(I, t, notes[i], vol * (j ? .85 : 1), pan, dur) });
+  I.evLast = performance.now(); DIAG.lastOk = I.evLast;
+  EL(I, "st").textContent = "Événement : " + (idx.length > 1 ? idx.length + " seuils franchis" : "seuil " + (idx[0] + 1) + " franchi");
+}
+function evTick(I, k, now, aud) {
+  const T = evTh(I), dir = EL(I, "evdir").value, dead = +EL(I, "evdead").value * 100;
+  if (aud) { if (!I.evDemo || now > I.evDemo) { I.evDemo = now + 2600; evFire(I, k, dir === "down" ? T.th.map((_, i) => T.n - 1 - i) : T.th.map((_, i) => i), 1) } return } // écoute : balayage des seuils
+  const v = srcVal(EL(I, "evsrc").value), E = I.ev;
+  if (!E || E.n !== T.n || E.key !== T.lo + "/" + T.hi || now - E.t > 1000) { I.ev = { n: T.n, key: T.lo + "/" + T.hi, v, t: now, up: T.th.map(t => v < t), dn: T.th.map(t => v > t), sp: 0 }; return } // (re)départ : armement selon la position
+  const dt = Math.max(.01, (now - E.t) / 1000); E.sp += (Math.abs(v - E.v) / dt - E.sp) * .3; const pv = E.v; E.v = v; E.t = now;
+  const fire = [];
+  T.th.forEach((t, i) => {
+    if (v < t - T.hy) E.up[i] = true; if (v > t + T.hy) E.dn[i] = true; // réarmement après un retour net
+    if (dir !== "down" && E.up[i] && pv < t && v >= t) { E.up[i] = false; fire.push(i) }
+    if (dir !== "up" && E.dn[i] && pv > t && v <= t) { E.dn[i] = false; fire.push(i) }
+  });
+  if (fire.length && now - (I.evLast || 0) >= dead) evFire(I, k, v < pv ? fire.reverse() : fire, E.sp);
+}
 function insTick(I, now, dt) {
+  if (I.on && EL(I, "mode").value === "event") evBar(I);
   if (!I.filt || !I.on || !musicReady()) return;
-  const perc = isPerc(I), k = s => N(I.p + s), mode = perc ? "note" : insMode(I, now), txt = perc ? "" : EL(I, "mode").value === "auto" ? "Mode actuel : " + I3MN[mode] + I.txt : "";
+  const perc = isPerc(I), k = s => N(I.p + s), evm = EL(I, "mode").value === "event", mode = evm ? "event" : perc ? "note" : insMode(I, now), txt = perc ? "" : EL(I, "mode").value === "auto" ? "Mode actuel : " + I3MN[mode] + I.txt : "";
   if (!(perc || ((mode === "melody" || mode === "arp") && EL(I, "q").value === "grid")) && txt !== I.shown) { I.shown = txt; EL(I, "st").textContent = txt } // sinon l’état du motif ou de la phrase s’affiche
   const lpf = LOOP.buf && !AUD ? +$("lpplace").value / 100 : 0, ms = Math.max(90, (3200 - 2900 * k("rate")) * MUL[mode]) * (1 + 2 * lpf); I.msCur = ms; // boucle de fond : notes plus espacées
   if (mode !== I.prev0) { I.prev0 = mode; I.acc = ms; I.arp = -1 }
   const aud = !!AUD && AUD.I === I;
   if (AUD ? !aud : (!(tr.found || IMU.live) || muted || (vid.paused && !IMU.live))) { I.acc = ms; I.schedBar = null; I.Q = []; I.tpPrev = null; return }
+  if (evm) { evTick(I, k, now, aud); return } // événements : seuils d’une mesure
   if (perc || (EL(I, "q").value === "grid" && (mode === "melody" || mode === "arp"))) { phraseTick(I, perc, k, mode); return } // motifs de percussion (toujours sur la mesure) et phrases mélodiques (si calé)
   I.acc += dt; if (I.acc < ms) return; I.acc = 0; DIAG.lastOk = performance.now(); // décision prise (note ou silence voulu) : le moteur tourne
   // silences : fréquence de base (interaction « Silences ») + aléa qui dérive lentement
@@ -2785,6 +2831,8 @@ INS.forEach(I => {
   EL(I, "th").addEventListener("input", () => EL(I, "tho").textContent = EL(I, "th").value + " %");
   EL(I, "vol").addEventListener("input", () => { EL(I, "volo").textContent = EL(I, "vol").value; setVol(); midiVol(I) });
   EL(I, "sila").addEventListener("input", () => { EL(I, "silao").textContent = EL(I, "sila").value });
+  [["evlo", v => v + " %"], ["evhi", v => v + " %"], ["evn", v => v], ["evdead", v => (v / 10).toLocaleString("fr") + " s"]].forEach(([id, f]) => { const u = () => { EL(I, id + "o").textContent = f(+EL(I, id).value); evTicks(I); I.ev = null }; EL(I, id).addEventListener("input", u); u() });
+  ["evsrc", "evdir"].forEach(id => EL(I, id).addEventListener("change", () => { I.ev = null }));
   if (D.free) EL(I, "q").value = "free";
   EL(I, "pan").addEventListener("input", () => EL(I, "pano").textContent = EL(I, "pan").value);
   EL(I, "snd").addEventListener("change", () => {
