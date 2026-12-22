@@ -4,7 +4,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Cerf-volant sonore v5.53</title>
+  <title>Cerf-volant sonore v5.54</title>
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap"
     rel="stylesheet">
   <style>
@@ -319,7 +319,7 @@
 
 <body>
   <main>
-    <h1>Cerf-volant sonore <small style="font-size:.5em;font-weight:400;opacity:.6">v5.53</small></h1>
+    <h1>Cerf-volant sonore <small style="font-size:.5em;font-weight:400;opacity:.6">v5.54</small></h1>
     <p class="sub">Choisissez une source, cliquez les sommets du cerf-volant pour l’identifier, puis écoutez-le jouer.</p>
 
     <div class="layout">
@@ -1850,7 +1850,7 @@ function panelHTML(n) {
         <label title="À la montée : quand la mesure dépasse un seuil. À la descente : quand elle repasse dessous. Les deux : dans les deux sens.">Sens <select id="${p}evdir"><option value="up">à la montée</option><option value="down">à la descente</option><option value="both">les deux</option></select></label></div>
       <div id="${p}evax">
         <div class="sl" title="Axel : durée pendant laquelle on mesure l’angle tourné. Courte : seules les rotations vives comptent."><span>Durée</span><input type="range" id="${p}evaxw" min="2" max="20" value="5"><output id="${p}evaxwo">0,5 s</output></div>
-        <div class="sl" title="Axel : la rotation compte pleinement si le cerf-volant reste dans une zone de cette taille (en largeurs de cerf-volant), de moins en moins au-delà, plus du tout une largeur plus loin. Écarte les boucles et virages larges."><span>Zone</span><input type="range" id="${p}evaxz" min="10" max="50" value="20"><output id="${p}evaxzo">2 larg.</output></div>
+        <div class="sl" title="Axel : la rotation compte pleinement si le cerf-volant reste dans une zone de cette taille (en largeurs de cerf-volant), de moins en moins au-delà, plus du tout une largeur plus loin. Écarte les boucles et virages larges."><span>Zone (largeurs)</span><input type="range" id="${p}evaxz" min="10" max="50" value="20"><output id="${p}evaxzo">×2</output></div>
         <div class="sl" title="Axel : on ajoute l’angle que le cerf-volant va tourner pendant ce temps, d’après sa vitesse de rotation, pour compenser le retard du suivi. Tout à gauche : auto (latence estimée)."><span>Anticipation</span><input type="range" id="${p}evaxa" min="-1" max="25" value="-1"><output id="${p}evaxao">auto</output></div>
       </div>
       <div class="sl" title="Plage des seuils, en % de la plage de la mesure. Avec une seule note, le seuil est le bas de la plage."><span>Seuils de</span><input type="range" id="${p}evlo" min="0" max="100" value="33"><output id="${p}evloo">120°</output></div>
@@ -2870,7 +2870,7 @@ INS.forEach(I => {
   EL(I, "th").addEventListener("input", () => EL(I, "tho").textContent = EL(I, "th").value + " %");
   EL(I, "vol").addEventListener("input", () => { EL(I, "volo").textContent = EL(I, "vol").value; setVol(); midiVol(I) });
   EL(I, "sila").addEventListener("input", () => { EL(I, "silao").textContent = EL(I, "sila").value });
-  [["evaxw", v => (v / 10).toLocaleString("fr") + " s"], ["evaxz", v => (v / 10).toLocaleString("fr") + " larg."], ["evaxa", v => v < 0 ? "auto" : v * 10 + " ms"], ["evhy", v => v + " %"], ["evnu", v => v + " %"], ["evlo", v => EL(I, "evsrc").value === "ax" ? Math.round(v * 3.6 / 5) * 5 + "°" : v + " %"], ["evhi", v => EL(I, "evsrc").value === "ax" ? Math.round(v * 3.6 / 5) * 5 + "°" : v + " %"], ["evn", v => v], ["evdead", v => (v / 10).toLocaleString("fr") + " s"]].forEach(([id, f]) => { const u = () => { EL(I, id + "o").textContent = f(+EL(I, id).value); evTicks(I); I.ev = null }; EL(I, id).addEventListener("input", u); u() });
+  [["evaxw", v => (v / 10).toLocaleString("fr") + " s"], ["evaxz", v => "×" + (v / 10).toLocaleString("fr")], ["evaxa", v => v < 0 ? "auto" : v * 10 + " ms"], ["evhy", v => v + " %"], ["evnu", v => v + " %"], ["evlo", v => EL(I, "evsrc").value === "ax" ? Math.round(v * 3.6 / 5) * 5 + "°" : v + " %"], ["evhi", v => EL(I, "evsrc").value === "ax" ? Math.round(v * 3.6 / 5) * 5 + "°" : v + " %"], ["evn", v => v], ["evdead", v => (v / 10).toLocaleString("fr") + " s"]].forEach(([id, f]) => { const u = () => { EL(I, id + "o").textContent = f(+EL(I, id).value); evTicks(I); I.ev = null }; EL(I, id).addEventListener("input", u); u() });
   ["evsrc", "evdir"].forEach(id => EL(I, id).addEventListener("change", () => { I.ev = null; ["evlo", "evhi"].forEach(x => EL(I, x).dispatchEvent(new Event("input"))); EL(I, "evax").style.display = EL(I, "evsrc").value === "ax" ? "" : "none" }));
   EL(I, "evax").style.display = EL(I, "evsrc").value === "ax" ? "" : "none";
   if (D.free) EL(I, "q").value = "free";
@@ -3108,6 +3108,15 @@ Object.entries(TIPS).forEach(([id, tip]) => {
   b.addEventListener("click", e => { e.preventDefault(); e.stopPropagation(); if (tipBox.style.display === "block" && tipBox.dataset.k === id) hideTip(); else { tipBox.dataset.k = id; showTip(tip) } });
   host.insertAdjacentElement("afterend", b);
 });
+{ // réglages du mode Événement (instruments) : même icône ⓘ, placée dans le libellé
+  const mk = (tip, key) => { const b = document.createElement("button"); b.type = "button"; b.className = "tipbtn"; b.textContent = "ⓘ"; b.dataset.tip = "1"; b.setAttribute("aria-label", "Aide sur ce réglage");
+    b.style.cssText = "box-sizing:border-box;width:24px;min-width:24px;height:24px;min-height:24px;padding:0;margin:0 0 0 4px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:.85rem;line-height:1;vertical-align:middle";
+    b.addEventListener("click", e => { e.preventDefault(); e.stopPropagation(); if (tipBox.style.display === "block" && tipBox.dataset.k === key) hideTip(); else { tipBox.dataset.k = key; showTip(tip) } }); return b };
+  INS.forEach(I => EL(I, "evbox").querySelectorAll(".sl[title], label[title], #" + I.p + "evbar").forEach((el, j) => {
+    const tip = el.title, key = I.p + "ev" + j; if (!tip) return;
+    if (el.classList.contains("sl")) el.querySelector("span").appendChild(mk(tip, key)); else if (el.tagName === "LABEL") el.insertAdjacentElement("afterend", mk(tip, key));
+  }));
+}
 
 /* ---------- Capteur IMU (ESP32 → USB série, Web Serial) ----------
    Reçoit des lignes « ax,ay,az,gx,gy,gz » (g et °/s) et remplace le suivi vidéo :
