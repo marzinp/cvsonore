@@ -4,7 +4,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Cerf-volant sonore v5.57</title>
+  <title>Cerf-volant sonore v5.58</title>
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap"
     rel="stylesheet">
   <style>
@@ -319,7 +319,7 @@
 
 <body>
   <main>
-    <h1>Cerf-volant sonore <small style="font-size:.5em;font-weight:400;opacity:.6">v5.57</small></h1>
+    <h1>Cerf-volant sonore <small style="font-size:.5em;font-weight:400;opacity:.6">v5.58</small></h1>
     <p class="sub">Choisissez une source, cliquez les sommets du cerf-volant pour l’identifier, puis écoutez-le jouer.</p>
 
     <div class="layout">
@@ -1790,7 +1790,7 @@ const GM = [["Pianos", "Acoustic Grand Piano|Bright Acoustic Piano|Electric Gran
     ["Bruitages", "Guitar Fret Noise|Breath Noise|Seashore|Bird Tweet|Telephone Ring|Helicopter|Applause|Gunshot"]];
 const INS = [1, 2, 3, 4, 5, 6].map(n => ({ n, on: false, p: "i" + n + "_", acc: 0, cur: "note", next: 0, hi: false, since: 0, prev0: "", txt: "", shown: "", arp: -1, pat: 0, deg: 0, vol: null, filt: null, wasMidi: false }));
 const EL = (I, k) => $(I.p + k);
-const INS_PREF = INS.flatMap(I => ["snd", "mode", "auto", "modes", "dur", "src", "th", "mlo", "mhi", "rlo", "rhi", "vol", "pan", "q", "sila", "midiCh", "midiProg", "root", "sfkey", "perc", "ipn", "gap", "evsrc", "evdir", "evlo", "evhi", "evn", "evdead", "evaxw", "evaxz", "evaxa", "evhy", "evnu", "twsrc", "twiv", "twdl", "twpr"].map(k => I.p + k));
+const INS_PREF = INS.flatMap(I => ["snd", "mode", "auto", "modes", "dur", "src", "th", "mlo", "mhi", "rlo", "rhi", "vol", "pan", "q", "sila", "midiCh", "midiProg", "root", "sfkey", "perc", "ipn", "gap", "evsrc", "evdir", "evlo", "evhi", "evn", "evdead", "evaxw", "evaxz", "evaxa", "evhy", "evnu", "twsrc", "twiv", "twdl", "twpr", "smpraw"].map(k => I.p + k));
 
 /* ---------- Interface : un onglet par instrument ---------- */
 const noteOpts = Array.from({ length: 97 }, (_, i) => `<option value="${12 + i}">${nn(12 + i)}</option>`).join("");
@@ -1801,7 +1801,7 @@ function panelHTML(n) {
   return `
   <details class="sec isec" data-isec="son" open><summary><h2 style="font-size:.95rem">Son</h2></summary><div class="mrow">
     <div style="display:flex;justify-content:flex-end"><button id="${p}rm" title="Retirer cet instrument" aria-label="Retirer cet instrument" style="padding:3px 8px;line-height:1;display:inline-flex;align-items:center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v6M14 11v6"/></svg></button></div>
-    <div class="mh" title="Charge d’un coup le son, le jeu, le registre et les interactions de cet instrument (les autres instruments ne changent pas)."><b>Preset</b><select id="${p}ipre" aria-label="Preset de l’instrument ${n}"></select><input type="hidden" id="${p}ipn" value=""><button id="${p}ipsave" title="Enregistre cet instrument (son, jeu, registre, interactions) comme preset. Même nom : le preset est mis à jour (y compris les modèles fournis) ; nouveau nom : un nouveau preset.">Enregistrer…</button><button id="${p}ipdel" title="Supprime le preset choisi dans le menu">Supprimer</button><button class="aud" data-aud="${p}__prev" title="Écouter cet instrument seul, quelques mesures, avec ses réglages actuels (interactions sur leur base), sans cerf-volant. Un changement de preset ou de son pendant l’écoute s’entend aussitôt. Seulement à l’arrêt. Second appui : arrêt.">▶ Écouter</button></div>
+    <div class="mh" title="Charge d’un coup le son, le jeu, le registre et les interactions de cet instrument (les autres instruments ne changent pas)."><b>Preset</b><select id="${p}ipre" aria-label="Preset de l’instrument ${n}"></select><input type="hidden" id="${p}ipn" value=""><button id="${p}ipsave" title="Enregistre cet instrument (son, jeu, registre, interactions) comme preset. Même nom : le preset est mis à jour (y compris les modèles fournis) ; nouveau nom : un nouveau preset.">Enregistrer…</button><button id="${p}ipdel" title="Supprime le preset choisi dans le menu">Supprimer</button><button id="${p}ipexp" title="Exporte cet instrument dans un fichier (réglages et, s’il en joue, ses échantillons), pour le sauvegarder ou l’emporter sur un autre appareil.">Exporter</button><label class="btn" style="padding:4px 10px;font-weight:500" title="Importe un instrument exporté (fichier .json) : il rejoint la liste des presets et s’applique à cet instrument.">Importer<input type="file" id="${p}ipimp" accept=".json,application/json" hidden></label><button class="aud" data-aud="${p}__prev" title="Écouter cet instrument seul, quelques mesures, avec ses réglages actuels (interactions sur leur base), sans cerf-volant. Un changement de preset ou de son pendant l’écoute s’entend aussitôt. Seulement à l’arrêt. Second appui : arrêt.">▶ Écouter</button></div>
     <div class="mh"><b>Son</b><select id="${p}snd" aria-label="Son de l’instrument ${n}"></select></div>
     <div id="${p}midibox" style="display:none;margin-top:8px">
       <div class="mh"><label>Sortie <select id="${p}midiOut" aria-label="Sortie MIDI"></select></label><label>Canal <select id="${p}midiCh" aria-label="Canal MIDI"></select></label><button id="${p}midiTest">Note test</button></div>
@@ -1818,7 +1818,7 @@ function panelHTML(n) {
       <div class="mh" id="${p}perck" style="gap:4px 12px;font-size:.85rem"></div>
       <input type="hidden" id="${p}perc" value="64,63,61,60,54,82,81">
     </div>
-    <div class="mh" style="margin-top:8px"><b style="flex:1 1 120px;font-weight:400;color:var(--mute);font-size:.85rem">Échantillons</b><label class="btn">Charger<input type="file" id="${p}file" accept="audio/*" multiple></label><label>note <input id="${p}root" value="C4" style="width:3.4em;${inl}"></label><button id="${p}x">Retirer</button></div>
+    <div class="mh" style="margin-top:8px"><b style="flex:1 1 120px;font-weight:400;color:var(--mute);font-size:.85rem">Échantillons</b><label class="btn">Charger<input type="file" id="${p}file" accept="audio/*" multiple></label><label>note <input id="${p}root" value="C4" style="width:3.4em;${inl}"></label><select id="${p}smpraw" title="Transposés : chaque note jouée utilise l’échantillon le plus proche, transposé. Tels quels : chaque échantillon garde sa hauteur d’origine, la note choisit seulement l’échantillon le plus proche (gong, cloche, bruitages, « kit » maison)."><option value="0">transposés</option><option value="1">tels quels</option></select><button id="${p}x">Retirer</button></div>
   </div>
   </details>
   <details class="sec isec" data-isec="reglages" open><summary><h2 style="font-size:.95rem">Volume, rythme et registre</h2></summary><div class="mrow">
@@ -1979,9 +1979,9 @@ function burst(f, dur, amp, dest) {
       synth: (f, t, d, v, o) => { const l = lowp(o, 2600); sust(l, f, t, d, .05 * v, .01, .25, "square", -7); sust(l, f, t, d, .05 * v, .01, .25, "sawtooth", 7) }
     };
 
-function playSample(bank, f, t, dur, vol, p, loop) {
+function playSample(bank, f, t, dur, vol, p, loop, raw) {
   const z = pick(bank, f), s = ac.createBufferSource(), g = ac.createGain(), e = t + Math.max(dur, .3), at = loop ? .05 : .005;
-  s.buffer = z.buf; s.playbackRate.value = f / mf(z.root); glide(s.detune, t);
+  s.buffer = z.buf; s.playbackRate.value = raw ? 1 : f / mf(z.root); if (!raw) glide(s.detune, t); // tels quels : hauteur d’origine
   if (loop) { s.loop = true; s.loopStart = z.buf.duration * .15; s.loopEnd = z.buf.duration * .9 }
   g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(.6 * vol, t + at); g.gain.setValueAtTime(.6 * vol, e); g.gain.setTargetAtTime(0, e, loop ? .15 : .25);
   s.connect(g); g.connect(p); s.start(t); s.stop(e + 1.5);
@@ -2033,7 +2033,7 @@ function playInner(I, m, vol, pan, dur) {
   const f = mf(m), t = nowT(), p = ac.createStereoPanner(); p.pan.value = pan; p.connect(I.filt);
   if (sel === "sf2" && I.sfZ && I.sfZ.length) { playSF(I, m, vol, pan, dur, p); return }
   const bank = sel === "shaku" ? SMP.shaku : sel === "smp" ? SMP["i" + I.n] : null;
-  if (bank && bank.length) { playSample(bank, f, t, dur, vol, p, sel === "shaku"); return }
+  if (bank && bank.length) { playSample(bank, f, t, dur, vol, p, sel === "shaku", sel === "smp" && EL(I, "smpraw").value === "1"); return }
   (I3[sel] || I3.vibes)(f, t, dur, vol, p);
 }
 
@@ -2212,7 +2212,7 @@ function melEmit(I, k, e) {
   playAt(I, e.t, m, vol, pan, dur);
 }
 /* ---------- Presets d’instrument : son, jeu, registre et interactions d’un instrument ---------- */
-const IP_UI = ["snd", "mode", "auto", "modes", "dur", "src", "th", "mlo", "mhi", "rlo", "rhi", "vol", "q", "sila", "midiProg", "root", "sfkey", "perc", "gap", "evsrc", "evdir", "evlo", "evhi", "evn", "evdead", "evaxw", "evaxz", "evaxa", "evhy", "evnu", "twsrc", "twiv", "twdl", "twpr"]; // (canal MIDI et panoramique restent propres à l’instrument)
+const IP_UI = ["snd", "mode", "auto", "modes", "dur", "src", "th", "mlo", "mhi", "rlo", "rhi", "vol", "q", "sila", "midiProg", "root", "sfkey", "perc", "gap", "evsrc", "evdir", "evlo", "evhi", "evn", "evdead", "evaxw", "evaxz", "evaxa", "evhy", "evnu", "twsrc", "twiv", "twdl", "twpr", "smpraw"]; // (canal MIDI et panoramique restent propres à l’instrument)
 const IP_MAP = ["pitch", "rate", "phr", "len", "vol", "pan", "bright", "var", "att", "vib", "sil"];
 const ipm = (src, inv, base, amt) => ({ src, inv: !!inv, base, amt: amt ?? 1 });
 const IP_BUILTIN = {
@@ -2231,8 +2231,57 @@ const ipAll = () => { // une seule liste, entièrement modifiable : les modèles
   return U;
 };
 const ipStore = U => { try { localStorage.setItem(IP_KEY, JSON.stringify(U)) } catch (e) { } };
+/* ---------- Instruments à échantillons intégrés : un preset peut porter ses échantillons ----------
+   Rangés une fois dans la base de l’appareil (clé = empreinte du fichier) ; le preset ne garde que leurs notes et empreintes.
+   Instruments du dossier instruments/ du site : toujours disponibles (liste instruments/liste.json, refaite par une action GitHub). */
+let REPO_IP = {};
+const smpSig = L => (L || []).map(e => e.root + ":" + (e.id || e.url || "")).join("|");
+const ab2b64 = ab => { const u = new Uint8Array(ab); let s = ""; for (let i = 0; i < u.length; i += 32768) s += String.fromCharCode.apply(null, u.subarray(i, i + 32768)); return btoa(s) };
+const b64ab = b => { const s = atob(b), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u.buffer };
+async function hashBytes(ab) {
+  try { if (crypto.subtle) { const h = await crypto.subtle.digest("SHA-1", ab); return [...new Uint8Array(h)].slice(0, 12).map(b => b.toString(16).padStart(2, "0")).join("") } } catch (e) { }
+  const u = new Uint8Array(ab); let h1 = 2166136261, h2 = 7; for (let i = 0; i < u.length; i += 3) { h1 = Math.imul(h1 ^ u[i], 16777619); h2 = (h2 * 31 + u[i]) | 0 } return (h1 >>> 0).toString(16) + (h2 >>> 0).toString(16) + u.length.toString(16);
+}
+const slotRecs = async I => ((await idbDo("readonly", s => s.getAll()).catch(() => [])) || []).filter(r => r.kind === "i" + I.n).sort((a, b) => a.root - b.root);
+async function ipSmpSave(I) { const out = []; for (const r of await slotRecs(I)) { const id = await hashBytes(r.data); await idbDo("readwrite", s => s.put({ kind: "psmp", data: r.data }, "psmp:" + id)).catch(() => { }); out.push({ root: r.root, id }) } return out }
+async function ipSmpLoad(I, list) { // échantillons d’un preset → l’instrument (mémoire et appareil)
+  const kind = "i" + I.n, bank = [], recs = [];
+  for (const e of list) { let data = null;
+    try { if (e.url) { const r = await fetch(e.url.split("/").map(encodeURIComponent).join("/")); if (r.ok) data = await r.arrayBuffer() } else if (e.b64) data = b64ab(e.b64); else { const r = await idbDo("readonly", s => s.get("psmp:" + e.id)); data = r && r.data } } catch (x) { }
+    if (!data) continue; try { const buf = await ac.decodeAudioData(data.slice(0)); bank.push({ buf, root: e.root }); recs.push({ root: e.root, data }) } catch (x) { } }
+  if (!bank.length) return 0;
+  SMP[kind] = bank; await clearStored(kind); for (const r of recs) await idbDo("readwrite", s => s.put({ kind, root: r.root, data: r.data }, kind + ":" + r.root)).catch(() => { });
+  I.smpSig = smpSig(list); try { localStorage.setItem("cvs_smpsig_" + I.n, I.smpSig) } catch (x) { }
+  if (EL(I, "snd").value !== "smp") { EL(I, "snd").value = "smp"; EL(I, "snd").dispatchEvent(new Event("change")) } return bank.length;
+}
+function ipSmpSync() { // après une scène ou des préférences rechargées : chaque instrument retrouve les échantillons de son preset
+  INS.forEach(I => { if (!I.on || EL(I, "snd").value !== "smp") return; const n = EL(I, "ipn").value, P = n && (ipAll()[n] || REPO_IP[n]); if (!P || !P.smp) return;
+    let cur = I.smpSig; if (cur == null) try { cur = localStorage.getItem("cvs_smpsig_" + I.n) } catch (e) { } if (cur === smpSig(P.smp)) return;
+    if (!ac) { I.smpWant = P.smp; return } ipSmpLoad(I, P.smp) });
+}
+async function ipExport(I) {
+  let n = EL(I, "ipn").value; if (!n) n = (prompt("Nom de l’instrument exporté :", "") || "").trim(); if (!n) return;
+  const P = ipGet(I); if (EL(I, "snd").value === "smp") P.smp = (await slotRecs(I)).map(r => ({ root: r.root, b64: ab2b64(r.data) }));
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify({ format: "cvs-instrument", version: 1, name: n, preset: P })], { type: "application/json" }));
+  a.download = n.replace(/[\\/:*?"<>|]/g, "_") + ".json"; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove() }, 2000);
+  say("Instrument « " + n + " » exporté" + (P.smp ? " avec ses " + P.smp.length + " échantillon(s)." : "."));
+}
+async function ipImport(I, file) {
+  let d; try { d = JSON.parse(await file.text()) } catch (e) { say("Ce fichier n’est pas un instrument exporté."); return }
+  if (!d || d.format !== "cvs-instrument" || !d.preset) { say("Ce fichier n’est pas un instrument exporté (préférences ou scène ? utilisez « Scènes »)."); return }
+  const P = d.preset; let n = String(d.name || file.name.replace(/\.json$/i, "")).trim().slice(0, 40) || "importé"; const U = ipAll(); if (U[n] && !confirm("Le preset « " + n + " » existe déjà : le remplacer ?")) return;
+  if (P.smp) { const L = []; for (const e of P.smp) { if (!e.b64) continue; const data = b64ab(e.b64), id = await hashBytes(data); await idbDo("readwrite", s => s.put({ kind: "psmp", data }, "psmp:" + id)).catch(() => { }); L.push({ root: +e.root, id }) } P.smp = L }
+  U[n] = P; ipStore(U); ipFill(); ipApply(I, P, n);
+}
+async function repoInstruments() { // dossier instruments/ du site : un sous-dossier par instrument (fichiers audio nommés avec leur note, réglages facultatifs)
+  try { const r = await fetch("instruments/liste.json"); if (!r.ok) return; const L = await r.json(); const R = {};
+    for (const it of L || []) { if (!it || !it.dossier || !(it.fichiers || []).length) continue; let P = { ui: {}, map: {} };
+      if (it.reglages) try { const q = await fetch("instruments/" + it.dossier + "/" + it.reglages); if (q.ok) { const j = await q.json(); P = j.format === "cvs-instrument" ? j.preset : j } } catch (e) { }
+      P = { ui: { ...(P.ui || {}), snd: "smp" }, map: P.map || {} }; P.smp = it.fichiers.map(f => ({ root: parseName(f).note ?? 60, url: "instruments/" + it.dossier + "/" + f })); P.repo = 1; R[it.nom || it.dossier] = P }
+    REPO_IP = R; ipFill(); ipSmpSync() } catch (e) { }
+}
 const ipNames = U => Object.keys(U).filter(n => !n.startsWith("__")).sort((a, b) => a.localeCompare(b, "fr"));
-function ipFill() { const U = ipAll(), N = ipNames(U); INS.forEach(I => { const sel = EL(I, "ipre"); if (!sel) return; sel.replaceChildren(new Option("— choisir —", ""), ...N.map(n => new Option(n, n))); sel.value = EL(I, "ipn").value && U[EL(I, "ipn").value] ? EL(I, "ipn").value : "" }) }
+function ipFill() { const U = ipAll(), N = [...new Set([...ipNames(U), ...Object.keys(REPO_IP)])].sort((a, b) => a.localeCompare(b, "fr")), P = n => U[n] || REPO_IP[n]; INS.forEach(I => { const sel = EL(I, "ipre"); if (!sel) return; sel.replaceChildren(new Option("— choisir —", ""), ...N.map(n => new Option(n + (P(n).smp ? " ♪" : ""), n))); sel.value = EL(I, "ipn").value && P(EL(I, "ipn").value) ? EL(I, "ipn").value : "" }) } // ♪ : instrument à échantillons intégrés
 function ipGet(I) { const ui = {}, map = {}; IP_UI.forEach(k => { const e = EL(I, k); if (e) ui[k] = e.value }); IP_MAP.forEach(k => { const x = MAP[I.p + k]; if (x) map[k] = { src: x.src, inv: !!x.inv, base: x.base, amt: x.amt } }); return { ui, map } }
 function ipApply(I, P, name) {
   let bad = 0;
@@ -2240,17 +2289,21 @@ function ipApply(I, P, name) {
   IP_MAP.forEach(k => { const x = MAP[I.p + k]; if (!x) return; const o = (P.map || {})[k] || { src: "none", inv: false, base: k === "sil" || k === "phr" ? 0 : .5, amt: 1 }; for (const f in MAPF) if (f in o) { const v = MAPF[f](o[f]); if (v === null) bad++; else x[f] = v } }); // interaction absente du preset : sans mesure, base par défaut
   document.querySelectorAll(`[data-k^="${I.p}"]`).forEach(el => { const x = MAP[el.dataset.k], f = el.dataset.f; if (!x) return; if (f === "src") el.value = x.src; else if (f === "inv") el.checked = !!x.inv; else el.value = x[f] * 100 });
   ipSetName(I, name); mapCompact(); percUI(I); tabLabel(I); savePrefs();
+  if (P.smp && P.smp.length) { startAudio(); ipSmpLoad(I, P.smp).then(n => say("Instrument " + insNo(I) + " : « " + name + " » — " + (n ? n + " échantillon(s) chargé(s)." : "échantillons introuvables sur cet appareil (importez le fichier de l’instrument)."))); return }
   say("Instrument " + insNo(I) + " : preset « " + name + " » chargé" + (bad ? " (" + bad + " valeur(s) ignorée(s))" : "") + (P.ui && P.ui.snd === "sf2" && !SF ? " — il demande la banque de sons (SoundFont) : chargez-la dans « Sons »." : ". Pour le modifier : réglez l’instrument, puis « Enregistrer… » sous le même nom."));
 }
 function ipSetName(I, n) { const e = EL(I, "ipn"); e.value = n; e.dispatchEvent(new Event("input", { bubbles: true })) } // mémorisé avec les réglages : le menu montre le preset en cours, même après rechargement
 function ipWire(I) {
   EL(I, "ipn").addEventListener("change", ipFill);
-  EL(I, "ipre").addEventListener("change", () => { const n = EL(I, "ipre").value; if (!n) return; const P = ipAll()[n]; if (P) ipApply(I, P, n) });
+  EL(I, "ipre").addEventListener("change", () => { const n = EL(I, "ipre").value; if (!n) return; const P = ipAll()[n] || REPO_IP[n]; if (P) ipApply(I, P, n) });
   EL(I, "ipsave").addEventListener("click", () => { // même nom = mise à jour du preset ; nouveau nom = nouveau preset
     const n = (prompt("Nom du preset (son, jeu, registre et interactions de l’instrument " + insNo(I) + ").\nGarder le même nom remplace le preset ; un nouveau nom en crée un autre.", EL(I, "ipn").value || "") || "").trim().slice(0, 40); if (!n || n === "__init") return;
-    const U = ipAll(), upd = !!U[n]; U[n] = ipGet(I); ipStore(U); ipSetName(I, n); ipFill(); say("Preset « " + n + " » " + (upd ? "mis à jour." : "enregistré : disponible dans le menu Preset de chaque instrument."));
+    (async () => { const P = ipGet(I); if (EL(I, "snd").value === "smp") { P.smp = await ipSmpSave(I); if (!P.smp.length) { say("Aucun échantillon à enregistrer : chargez d’abord des fichiers (ligne « Échantillons »)."); return } I.smpSig = smpSig(P.smp); try { localStorage.setItem("cvs_smpsig_" + I.n, I.smpSig) } catch (e) { } }
+      const U = ipAll(), upd = !!U[n]; U[n] = P; ipStore(U); ipSetName(I, n); ipFill(); say("Preset « " + n + " » " + (upd ? "mis à jour" : "enregistré : disponible dans le menu Preset de chaque instrument") + (P.smp ? ", avec ses " + P.smp.length + " échantillon(s)." : ".")) })();
   });
-  EL(I, "ipdel").addEventListener("click", () => { const n = EL(I, "ipre").value || EL(I, "ipn").value; const U = ipAll(); if (!n || !U[n]) { say("Choisissez d’abord dans le menu le preset à supprimer."); return } if (!confirm("Supprimer le preset « " + n + " » ?")) return; delete U[n]; ipStore(U); INS.forEach(J => { if (EL(J, "ipn").value === n) ipSetName(J, "") }); ipFill(); say("Preset « " + n + " » supprimé.") });
+  EL(I, "ipexp").addEventListener("click", () => ipExport(I));
+  EL(I, "ipimp").addEventListener("change", e => { const f = e.target.files[0]; e.target.value = ""; if (f) ipImport(I, f) });
+  EL(I, "ipdel").addEventListener("click", () => { const n = EL(I, "ipre").value || EL(I, "ipn").value; const U = ipAll(); if (n && !U[n] && REPO_IP[n]) { say("« " + n + " » vient du dossier instruments/ du site : il ne se supprime pas ici."); return } if (!n || !U[n]) { say("Choisissez d’abord dans le menu le preset à supprimer."); return } if (!confirm("Supprimer le preset « " + n + " » ?")) return; delete U[n]; ipStore(U); INS.forEach(J => { if (EL(J, "ipn").value === n) ipSetName(J, "") }); ipFill(); say("Preset « " + n + " » supprimé.") });
 }
 function percUI(I) { const on = isPerc(I); EL(I, "percbox").style.display = on ? "" : "none";
   // réglages sans effet sur un kit : masqués (jeu, registre, réactivité mélodie, durée et vibrato) ; rythme forcé sur la mesure
@@ -2500,6 +2553,7 @@ async function loadBuiltin() {
     if (sfStored && !SF && !sfUserLoad) { try { await loadSF(sfStored.data, sfStored.name, false); $("sfmsg").textContent += " Restaurée depuis la mémoire de l’appareil." } catch (e) { $("sfmsg").textContent = "Banque mémorisée (" + sfStored.name + ") illisible : " + (e && e.message || e) + ". Rechargez-la avec le bouton ci-dessus." } }
     else if (!sfStored && !SF && !sfUserLoad) $("sfmsg").textContent += " [Aucune banque mémorisée pour l’adresse " + location.host + ".]";
     $("smsg").textContent = smsgTxt();
+    for (const I of INS) if (I.smpWant) { const L = I.smpWant; I.smpWant = null; await ipSmpLoad(I, L) }
   } catch (e) { }
 }
 function parseName(n) {
@@ -2519,7 +2573,7 @@ async function loadFiles(files, forced) {
       idbDo("readwrite", s => s.put({ kind, root: midi, data: copy }, kind + ":" + midi)).catch(() => { });
     } catch (e) { bad.push(file.name) }
   }
-  INS.forEach(I => { if (ok["i" + I.n]) { const s = EL(I, "snd"); s.value = "smp"; s.dispatchEvent(new Event("change")) } });
+  INS.forEach(I => { if (ok["i" + I.n]) { I.smpSig = ""; try { localStorage.setItem("cvs_smpsig_" + I.n, "") } catch (e) { } const s = EL(I, "snd"); s.value = "smp"; s.dispatchEvent(new Event("change")) } });
   $("smsg").textContent = "Chargés : " + INS.filter(I => I.on || ok["i" + I.n]).map(I => ok["i" + I.n] + " pour l’instrument " + I.n).join(", ") + ". " + smsgTxt() + (bad.length ? " Non reconnus ou illisibles : " + bad.join(", ") + " (nommez par ex. instrument1A3)." : "");
 }
 $("f_auto").addEventListener("change", e => { loadFiles([...e.target.files], null); e.target.value = "" });
@@ -2931,7 +2985,7 @@ INS.forEach(I => {
     EL(I, "perck").addEventListener("change", e => { const c = e.target; if (c && c.checked) tryNote(e, () => +c.value) });
   }
   EL(I, "x").addEventListener("click", () => {
-    SMP["i" + I.n] = []; clearStored("i" + I.n);
+    SMP["i" + I.n] = []; clearStored("i" + I.n); I.smpSig = ""; try { localStorage.setItem("cvs_smpsig_" + I.n, "") } catch (e) { }
     if (EL(I, "snd").value === "smp") { EL(I, "snd").value = D.snd; EL(I, "snd").dispatchEvent(new Event("change")) }
     $("smsg").textContent = "Échantillons de l’instrument " + I.n + " retirés."; 
   });
@@ -2940,7 +2994,7 @@ INS.forEach(I => {
 });
 mapRows([["reverb", "Réverbération (commune)", "s", 0, .5, 1]], $("mx"));
 mapRows([["lp_vol", "Volume (dynamique)", "none", 0, .5, 1], ["lp_bright", "Brillance (filtre)", "none", 0, 1, 1], ["lp_pan", "Panoramique", "none", 0, .5, 1], ["lp_rev", "Réverbération (envoi)", "none", 0, 0, 1]], $("lpmap")); // la boucle : volume ×0 à ×2 (×1 à la base 50 %), filtre fermé → ouvert, gauche → droite, envoi dans la réverbération commune
-INS.forEach(ipWire); ipFill();
+INS.forEach(ipWire); ipFill(); repoInstruments();
 document.querySelectorAll(".audall input").forEach(c => c.addEventListener("change", () => audAll(c.checked))); { let on = false; try { on = localStorage.getItem("cvs_audall") === "1" } catch (e) { } audAll(on) }
 document.querySelectorAll(".mapall input").forEach(c => c.addEventListener("change", () => mapAll(c.checked))); { let on = false; try { on = localStorage.getItem("cvs_mapall") === "1" } catch (e) { } mapAll(on) } mapCompact();
 
@@ -3050,7 +3104,7 @@ $("qsub").addEventListener("change", () => { QT0 = -1 });
       document.querySelectorAll("[data-k]").forEach(el => {
         const m = MAP[el.dataset.k], f = el.dataset.f; if (!m) return;
         if (f === "src") el.value = m.src; else if (f === "inv") el.checked = !!m.inv; else el.value = m[f] * 100;
-      }); mapCompact();
+      }); mapCompact(); setTimeout(() => { try { ipSmpSync() } catch (e) { } }, 0); // les instruments à échantillons retrouvent les leurs
       return bad;
     }
     function savePrefs() { // n’enregistre que ce qui diffère des valeurs d’usine : les nouveaux défauts d’une version s’appliquent à tout ce que l’utilisateur n’a pas touché
