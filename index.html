@@ -4,7 +4,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Cerf-volant sonore v5.56</title>
+  <title>Cerf-volant sonore v5.57</title>
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap"
     rel="stylesheet">
   <style>
@@ -319,7 +319,7 @@
 
 <body>
   <main>
-    <h1>Cerf-volant sonore <small style="font-size:.5em;font-weight:400;opacity:.6">v5.56</small></h1>
+    <h1>Cerf-volant sonore <small style="font-size:.5em;font-weight:400;opacity:.6">v5.57</small></h1>
     <p class="sub">Choisissez une source, cliquez les sommets du cerf-volant pour l’identifier, puis écoutez-le jouer.</p>
 
     <div class="layout">
@@ -2362,13 +2362,13 @@ const DG = { S: [], E: [], last: null, lastEv: {}, drawT: 0, pushT: 0 };
 const dgVT = () => vid.srcObject || !isFinite(vid.duration) ? null : vid.currentTime; // temps vidéo (fichier) ou null (caméra)
 function dgShot() { try { const c = $("c"), k = 320 / c.width, o = document.createElement("canvas"); o.width = 320; o.height = Math.round(c.height * k); o.getContext("2d").drawImage(c, 0, 0, o.width, o.height); return o.toDataURL("image/jpeg", .6) } catch (e) { return null } }
 function dgEvent(type, txt) {
-  const now = performance.now(); if (now - (DG.lastEv[type] || 0) < 1000) return; DG.lastEv[type] = now;
+  const now = performance.now(), key = type === "boucle" ? type + txt : type; if (now - (DG.lastEv[key] || 0) < 1000) return; DG.lastEv[key] = now; // (boucle : départs et arrêts comptés à part)
   const ev = { w: Math.round(now), vt: dgVT(), type, txt: txt || "", why: tr.why || "" }; if (DG.E.filter(e => e.img).length < 40) ev.img = dgShot();
   DG.E.push(ev); while (DG.E.length > 200) DG.E.shift();
 }
 function diagSample() {
   const now = performance.now(), st = tr.found ? (tr.prov ? 1 : 2) : 0, sel = (tr.bl || []).find(b => b[6]), kc = sel ? sel[3] : null;
-  const p = { w: Math.round(now), vt: dgVT(), st, x: +(tr.x || 0).toFixed(3), y: +(tr.y || 0).toFixed(3), sz: +(tr.size || 0).toFixed(3), why: tr.why || "", th: tr.th, cw: tr.cw, kc, lat: Math.round(now - (AV.t0 || now)), ms: Math.round(tr.ms || 0), aud: ac ? Math.round(((ac.baseLatency || 0) + (ac.outputLatency || 0)) * 1000) : null, bl: tr.bl || [] };
+  const p = { w: Math.round(now), vt: dgVT(), st, x: +(tr.x || 0).toFixed(3), y: +(tr.y || 0).toFixed(3), sz: +(tr.size || 0).toFixed(3), why: tr.why || "", th: tr.th, cw: tr.cw, kc, lat: Math.round(now - (AV.t0 || now)), ms: Math.round(tr.ms || 0), aud: ac ? Math.round(((ac.baseLatency || 0) + (ac.outputLatency || 0)) * 1000) : null, bl: tr.bl || [], lp: LOOP.buf ? (LOOP.src ? 1 : 0) : null, lpg: LOOP.gain ? +LOOP.gain.gain.value.toFixed(2) : null, lpf: LOOP.filt ? Math.round(LOOP.filt.frequency.value) : null, comp: COMP ? +COMP.reduction.toFixed(1) : null, acs: ac ? ac.state : null }; // boucle : jouée, niveau, filtre ; réduction du compresseur (dB) ; état de l’audio
   const q = DG.last;
   if (q) {
     if (q.st !== 2 && st === 2 && DG.lostT) { dgEvent("reprise", "cerf-volant retrouvé après " + ((now - DG.lostT) / 1000).toFixed(1) + " s"); DG.lostT = 0 }
@@ -2385,7 +2385,7 @@ function dgX(p, W, now) { const D = vid.duration; return p.vt !== null && p.vt !
 function dgDraw() {
   const c = $("dstrip"), W = c.clientWidth || 300, H = 22; if (c.width !== W) c.width = W; const g = c.getContext("2d"), now = performance.now(); g.clearRect(0, 0, W, H);
   const col = ["#dc2626", "#f59e0b", "#16a34a"]; for (const p of DG.S) { const x = dgX(p, W, now); if (x < 0) continue; g.fillStyle = col[p.st]; g.fillRect(x, 4, 2, H - 8) }
-  for (const e of DG.E) { const x = dgX(e, W, now); if (x < 0) continue; g.fillStyle = e.type === "saut" ? "#9333ea" : e.type === "son" ? "#f97316" : "transparent"; if (e.type === "saut") { g.beginPath(); g.moveTo(x, 0); g.lineTo(x - 4, 8); g.lineTo(x + 4, 8); g.fill() } else if (e.type === "son") { g.beginPath(); g.arc(x, H - 4, 3.5, 0, 7); g.fill() } }
+  for (const e of DG.E) { const x = dgX(e, W, now); if (x < 0) continue; g.fillStyle = e.type === "saut" ? "#9333ea" : e.type === "son" ? "#f97316" : "transparent"; if (e.type === "saut") { g.beginPath(); g.moveTo(x, 0); g.lineTo(x - 4, 8); g.lineTo(x + 4, 8); g.fill() } else if (e.type === "son") { g.beginPath(); g.arc(x, H - 4, 3.5, 0, 7); g.fill() } else if (e.type === "boucle") { g.fillStyle = /arrêtée/.test(e.txt) ? "#dc2626" : "#16a34a"; g.fillRect(x - 1, H - 10, 3, 10) } } // boucle : trait rouge = arrêt, vert = départ
   if (DG.S.length) { const D = vid.duration, vt = dgVT(); if (vt !== null && isFinite(D)) { g.fillStyle = "var(--ink)"; g.fillStyle = "#888"; g.fillRect(vt / D * W, 0, 1, H) } }
   const n = DG.S.length, f = DG.S.filter(p => p.st === 2).length, cnt = t => DG.E.filter(e => e.type === t).length;
   $("dsum").textContent = n ? "Suivi " + Math.round(100 * f / n) + " % du temps (3 dernières minutes) · pertes : " + cnt("perte") + " · reprises : " + cnt("reprise") + " · changements de cible suspects : " + cnt("saut") + " · alertes son : " + cnt("son") + " · traitement " + (DG.last ? DG.last.ms : 0) + " ms, retard image → résultat " + (DG.last ? DG.last.lat : 0) + " ms, sortie audio " + (DG.last && DG.last.aud !== null ? DG.last.aud : "?") + " ms" : "Rien encore : lancez une vidéo ou la caméra.";
@@ -2443,14 +2443,14 @@ setInterval(() => {
 
 /* ---------- Audio ---------- */
 const WEAK = (navigator.deviceMemory || 8) <= 3 || (navigator.hardwareConcurrency || 8) <= 4;
-let ac, master, bus, wet, dry, muted = false, REVIN = null, MARKS = true;
+let ac, master, bus, wet, dry, muted = false, REVIN = null, MARKS = true, COMP = null;
 function startAudio() {
   keepAwake();
   if (ac) { ac.resume(); return }
   ac = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: "balanced" }); // latence « équilibrée » pour tous : tranches audio plus longues, pas de craquements quand le processeur a un à-coup (quelques dizaines de ms de retard, imperceptible ici)
   ac.onstatechange = () => { dlog("audio " + ac.state); if (ac.state !== "running") ac.resume().catch(() => { }) };
   master = ac.createGain(); master.gain.value = .49;
-  const comp = ac.createDynamicsCompressor(); master.connect(comp); comp.connect(ac.destination); recDest = ac.createMediaStreamDestination(); comp.connect(recDest);
+  const comp = ac.createDynamicsCompressor(); COMP = comp; master.connect(comp); comp.connect(ac.destination); recDest = ac.createMediaStreamDestination(); comp.connect(recDest);
   bus = ac.createGain(); dry = ac.createGain(); wet = ac.createGain(); wet.gain.value = .4;
   const conv = ac.createConvolver(), len = Math.round(ac.sampleRate * (WEAK ? 1.2 : 2.4)), buf = ac.createBuffer(2, len, ac.sampleRate);
   for (let c = 0; c < 2; c++) { const ch = buf.getChannelData(c); for (let i = 0; i < len; i++)ch[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.5) }
@@ -2757,7 +2757,8 @@ function loopApplySync(announce) { // tempo, tonalité ; progression coupée la 
 function loopStop() { if (LOOP.src) { try { LOOP.src.stop() } catch (e) { } LOOP.src.disconnect(); LOOP.src = null } }
 function loopGate() { // la boucle démarre avec les instruments (premier cerf-volant suivi), continue pendant les pertes passagères, s’arrête avec la vidéo, la caméra ou le son
   const live = IMU.live || (!vid.paused && !vid.ended), want = !!(ac && LOOP.buf) && !muted && (AUD ? !!AUD.loop : live && (!!LOOP.src || tr.found || IMU.live));
-  if (want && !LOOP.src) loopPlay(); else if (!want && LOOP.src) loopStop();
+  if (want && !LOOP.src) { loopPlay(); if (typeof dgEvent === "function") dgEvent("boucle", "boucle démarrée" + (AUD ? " (écoute)" : "")) }
+  else if (!want && LOOP.src) { loopStop(); if (typeof dgEvent === "function") dgEvent("boucle", "boucle arrêtée : " + (muted ? "son coupé" : AUD ? "écoute en cours" : vid.ended ? "fin de la vidéo" : vid.paused ? "vidéo en pause" : !ac ? "audio inactif" : "autre")) }
 }
 function loopPlay() {
   if (!ac || !LOOP.buf) return; loopStop();
