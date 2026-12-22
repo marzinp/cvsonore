@@ -4,7 +4,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Cerf-volant sonore v5.54</title>
+  <title>Cerf-volant sonore v5.55</title>
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap"
     rel="stylesheet">
   <style>
@@ -319,7 +319,7 @@
 
 <body>
   <main>
-    <h1>Cerf-volant sonore <small style="font-size:.5em;font-weight:400;opacity:.6">v5.54</small></h1>
+    <h1>Cerf-volant sonore <small style="font-size:.5em;font-weight:400;opacity:.6">v5.55</small></h1>
     <p class="sub">Choisissez une source, cliquez les sommets du cerf-volant pour l’identifier, puis écoutez-le jouer.</p>
 
     <div class="layout">
@@ -1790,11 +1790,11 @@ const GM = [["Pianos", "Acoustic Grand Piano|Bright Acoustic Piano|Electric Gran
     ["Bruitages", "Guitar Fret Noise|Breath Noise|Seashore|Bird Tweet|Telephone Ring|Helicopter|Applause|Gunshot"]];
 const INS = [1, 2, 3, 4, 5, 6].map(n => ({ n, on: false, p: "i" + n + "_", acc: 0, cur: "note", next: 0, hi: false, since: 0, prev0: "", txt: "", shown: "", arp: -1, pat: 0, deg: 0, vol: null, filt: null, wasMidi: false }));
 const EL = (I, k) => $(I.p + k);
-const INS_PREF = INS.flatMap(I => ["snd", "mode", "auto", "modes", "dur", "src", "th", "mlo", "mhi", "rlo", "rhi", "vol", "pan", "q", "sila", "midiCh", "midiProg", "root", "sfkey", "perc", "ipn", "gap", "evsrc", "evdir", "evlo", "evhi", "evn", "evdead", "evaxw", "evaxz", "evaxa", "evhy", "evnu"].map(k => I.p + k));
+const INS_PREF = INS.flatMap(I => ["snd", "mode", "auto", "modes", "dur", "src", "th", "mlo", "mhi", "rlo", "rhi", "vol", "pan", "q", "sila", "midiCh", "midiProg", "root", "sfkey", "perc", "ipn", "gap", "evsrc", "evdir", "evlo", "evhi", "evn", "evdead", "evaxw", "evaxz", "evaxa", "evhy", "evnu", "twsrc", "twiv", "twdl", "twpr"].map(k => I.p + k));
 
 /* ---------- Interface : un onglet par instrument ---------- */
 const noteOpts = Array.from({ length: 97 }, (_, i) => `<option value="${12 + i}">${nn(12 + i)}</option>`).join("");
-const modeOpts = I3M.map(([k, n]) => `<option value="${k}">${n}</option>`).join("") + `<option value="event">Événement (seuils d’une mesure)</option>`; I3MN.event = "Événement";
+const modeOpts = I3M.map(([k, n]) => `<option value="${k}">${n}</option>`).join("") + `<option value="event">Événement (seuils d’une mesure)</option><option value="twin">Jumelé (double un autre instrument)</option>`; I3MN.event = "Événement"; I3MN.twin = "Jumelé";
 const inl = "background:var(--bg);color:var(--ink);border:0;border-radius:8px;padding:6px";
 function panelHTML(n) {
   const p = "i" + n + "_";
@@ -1844,6 +1844,12 @@ function panelHTML(n) {
         <div class="mh" style="margin-top:6px"><label>En dessous <select id="${p}mlo" aria-label="Mode sous le seuil"></select></label><label>Au-dessus <select id="${p}mhi" aria-label="Mode au-dessus du seuil"></select></label></div>
         <div class="mr"><span>Seuil : <output id="${p}tho">35 %</output><input type="range" id="${p}th" min="0" max="100" value="35"></span></div>
       </div>
+    </div>
+    <div id="${p}twbox" style="display:none;margin-top:8px">
+      <div class="mh"><label title="L’instrument joue chaque note de celui-ci, avec son propre son, volume, panoramique, brillance et durée (et ses propres interactions).">Double <select id="${p}twsrc" aria-label="Instrument doublé"></select></label>
+        <label title="Hauteur du double par rapport à la note d’origine. Tierce et quinte sont prises dans la gamme (doublure harmonisée). Le registre du double ne sert pas dans ce mode.">Intervalle <select id="${p}twiv"><option value="0">unisson</option><option value="12">octave au-dessus</option><option value="-12">octave au-dessous</option><option value="24">deux octaves au-dessus</option><option value="d2">tierce au-dessus</option><option value="d4">quinte au-dessus</option><option value="d-2">tierce au-dessous</option><option value="d-3">quarte au-dessous</option></select></label></div>
+      <div class="mh"><label title="Retard du double : un petit retard donne un écho, une noire ou une blanche un petit canon.">Décalage <select id="${p}twdl"><option value="0">aucun</option><option value=".0625">double croche</option><option value=".125">croche</option><option value=".1875">croche pointée</option><option value=".25">noire</option><option value=".5">blanche (demi-mesure)</option></select></label>
+        <label title="Quelles notes sont doublées : toutes, seulement celles des temps, ou une partie au hasard (doublure plus légère).">Notes doublées <select id="${p}twpr"><option value="all">toutes</option><option value="beat">temps forts</option><option value=".5">une sur deux (hasard)</option><option value=".33">une sur trois (hasard)</option></select></label></div>
     </div>
     <div id="${p}evbox" style="display:none;margin-top:8px">
       <div class="mh"><label title="L’instrument ne joue que lorsque cette mesure franchit un des seuils (un gong quand le cerf-volant part en vrille, un carillon qui monte avec la vitesse…).">Mesure <select id="${p}evsrc" aria-label="Mesure surveillée">${SRC.slice(1).map(([k, n]) => `<option value="${k}"${k === "ax" ? " selected" : ""}>${n}</option>`).join("")}</select></label>
@@ -1993,7 +1999,31 @@ function gridTime(t) { // instant de départ d’une note demandée à t, selon 
   if (tq < t) tq += g;
   return t + amt * (tq - t);
 }
+/* ---------- Mode Jumelé : un instrument joue chaque note d’un autre, avec son propre son, volume, panoramique, brillance, durée ----------
+   Intervalle (unisson, octaves, ou tierce / quinte prises dans la gamme), replié dans le registre du double ; décalage rythmique (écho, canon) ; proportion de notes doublées. */
+let TWIN_IN = false;
+const twGhost = I => !!(AUD && AUD.I && AUD.I !== I && AUD.I.tw === I.n); // on écoute le double de I : I calcule ses notes sans les jouer
+function twOpts() { INS.forEach(B => { const sel = EL(B, "twsrc"); if (!sel) return; const v = sel.value || sel.dataset.v || ""; const O = INS.filter(J => J.on && J !== B);
+  sel.replaceChildren(...O.map(J => new Option("l’instrument " + insNo(J), J.n))); if (O.some(J => String(J.n) === String(v))) sel.value = v; else if (O.length) sel.value = O[0].n; sel.dataset.v = sel.value;
+  B.tw = B.on && EL(B, "mode").value === "twin" ? +sel.value : 0 }) }
+function twinPlay(A, m, vol, dur) {
+  const tA = Math.max(ac.currentTime, QT || 0), kA = s => N(A.p + s);
+  for (const B of INS) {
+    if (!B.on || B === A || B.tw !== A.n || !B.filt) continue; if (AUD && AUD.I !== B && AUD.I !== A) continue; if (AUD && AUD.I === A) continue; // écoute de A seul : pas de double
+    if (!AUD && (muted || !(tr.found || IMU.live))) continue;
+    const pr = EL(B, "twpr").value; if (pr === "beat") { const G = gridInfo(), x = (tA - G.t0) / G.beat; if (Math.abs(x - Math.round(x)) > .06) continue } else if (pr !== "all" && Math.random() > +pr) continue;
+    const kB = s => N(B.p + s), iv = EL(B, "twiv").value; let m2 = m;
+    if (iv[0] === "d") { const tgt = m + ({ "2": 3.5, "4": 7, "-2": -3.5, "-3": -5 }[iv.slice(1)] || 0), L = noteList(0, 127).filter(x => x !== m); m2 = L.length ? L.reduce((b, x) => Math.abs(x - tgt) < Math.abs(b - tgt) ? x : b, L[0]) : Math.round(tgt) } // tierce, quinte… : la note de la gamme (ou de l’accord) la plus proche de l’intervalle
+    else m2 = m + +iv;
+    m2 = Math.max(0, Math.min(127, m2)); // l’intervalle décide (le registre du double ne sert pas dans ce mode)
+    const v2 = vol / Math.max(.05, liveVol(kA)) * liveVol(kB), d2 = dur * (.6 + .5 * kB("len")) / (.6 + .5 * kA("len")), t2 = tA + +EL(B, "twdl").value * gridInfo().bar;
+    TWIN_IN = true; try { playAt(B, t2, m2, v2, livePan(B, kB), d2) } finally { TWIN_IN = false }
+    if (EL(B, "st").textContent.slice(0, 6) !== "Double") EL(B, "st").textContent = "Double l’instrument " + insNo(A);
+  }
+}
 function play(I, m, vol, pan, dur) {
+  if (!TWIN_IN && INS.some(B => B.on && B !== I && B.tw === I.n)) twinPlay(I, m, vol, dur); // les instruments jumelés à celui-ci
+  if (twGhost(I)) return; // écoute d’un double : la source joue en silence
   const d0 = DIAG.dropped; playInner(I, m, vol, pan, dur);
   if (DIAG.dropped === d0) { DIAG.lastOk = performance.now(); DIAG.dropped0 = DIAG.dropped }
 }
@@ -2037,7 +2067,7 @@ function gridInfo() { // origine, durée d’un temps, d’une mesure
 }
 function euclid(k, n, rot) { const P = []; for (let i = 0; i < n; i++) P.push(Math.floor((i * k) / n) !== Math.floor(((i - 1) * k) / n) ? 1 : 0); return P.map((_, i) => P[((i - rot) % n + n) % n]) } // k frappes réparties au mieux sur n pas
 function swingT(t, unit, pos) { const sw = +$("qswg").value / 100; return t + (pos % 2 ? sw * unit * .5 : 0) } // swing sur les contretemps
-function playAt(I, t, m, vol, pan, dur) { QT = t; try { play(I, m, vol, pan, dur) } finally { QT = 0 } }
+function playAt(I, t, m, vol, pan, dur) { const q0 = QT; QT = t; try { play(I, m, vol, pan, dur) } finally { QT = q0 } }
 function phraseTick(I, perc, k, mode) {
   // le plan de la mesure (rythme, motif) est décidé ~0,3 s avant son début ; chaque note est jouée « juste à temps »,
   // avec la hauteur, le volume, le panoramique et la pièce lus au dernier moment : le son réagit tout de suite au cerf-volant
@@ -2181,7 +2211,7 @@ function melEmit(I, k, e) {
   playAt(I, e.t, m, vol, pan, dur);
 }
 /* ---------- Presets d’instrument : son, jeu, registre et interactions d’un instrument ---------- */
-const IP_UI = ["snd", "mode", "auto", "modes", "dur", "src", "th", "mlo", "mhi", "rlo", "rhi", "vol", "q", "sila", "midiProg", "root", "sfkey", "perc", "gap", "evsrc", "evdir", "evlo", "evhi", "evn", "evdead", "evaxw", "evaxz", "evaxa", "evhy", "evnu"]; // (canal MIDI et panoramique restent propres à l’instrument)
+const IP_UI = ["snd", "mode", "auto", "modes", "dur", "src", "th", "mlo", "mhi", "rlo", "rhi", "vol", "q", "sila", "midiProg", "root", "sfkey", "perc", "gap", "evsrc", "evdir", "evlo", "evhi", "evn", "evdead", "evaxw", "evaxz", "evaxa", "evhy", "evnu", "twsrc", "twiv", "twdl", "twpr"]; // (canal MIDI et panoramique restent propres à l’instrument)
 const IP_MAP = ["pitch", "rate", "phr", "len", "vol", "pan", "bright", "var", "att", "vib", "sil"];
 const ipm = (src, inv, base, amt) => ({ src, inv: !!inv, base, amt: amt ?? 1 });
 const IP_BUILTIN = {
@@ -2224,14 +2254,14 @@ function ipWire(I) {
 function percUI(I) { const on = isPerc(I); EL(I, "percbox").style.display = on ? "" : "none";
   // réglages sans effet sur un kit : masqués (jeu, registre, réactivité mélodie, durée et vibrato) ; rythme forcé sur la mesure
   const hide = el => { if (el) el.style.display = on ? "none" : "" };
-  const ms = EL(I, "mode"), ev = ms.value === "event"; [...ms.options].forEach(o => { o.hidden = on && o.value !== "note" && o.value !== "event"; if (o.value === "note") o.textContent = on ? "Motifs de percussion" : "Note seule" }); // kit : motifs ou événements seulement
-  if (on && !ev && ms.value !== "note") ms.value = "note"; EL(I, "autobox").style.display = !on && ms.value === "auto" ? "" : "none"; EL(I, "evbox").style.display = ev ? "" : "none"; evTicks(I);
-  hide(EL(I, "rlo").closest(".mh"));
+  const ms = EL(I, "mode"), ev = ms.value === "event"; const tw = ms.value === "twin"; [...ms.options].forEach(o => { o.hidden = on && o.value !== "note" && o.value !== "event" && o.value !== "twin"; if (o.value === "note") o.textContent = on ? "Motifs de percussion" : "Note seule" }); // kit : motifs ou événements seulement
+  if (on && !ev && !tw && ms.value !== "note") ms.value = "note"; EL(I, "twbox").style.display = tw ? "" : "none"; twOpts(); EL(I, "autobox").style.display = !on && ms.value === "auto" ? "" : "none"; EL(I, "evbox").style.display = ev ? "" : "none"; evTicks(I);
+  hide(EL(I, "rlo").closest(".mh")); if (tw) { const r = EL(I, "rlo").closest(".mh"); if (r) r.style.display = "none" }
   const row = f => { const e = EL(I, "map").querySelector(`[data-k="${I.p + f}"]`); return e && e.closest(".mrow") }, show = (f, v) => { const r = row(f); if (r) r.style.display = v ? "" : "none" };
   const sf = EL(I, "snd").value === "sf2", md = EL(I, "mode").value;
-  show("len", !on || ev); show("vib", sf && (!on || ev)); show("rate", !ev); show("sil", !ev); show("var", !ev); // événement : ni cadence, ni silences, ni variation
+  show("len", !on || ev); show("vib", sf && (!on || ev)); show("rate", !ev && !tw); show("sil", !ev && !tw); show("var", !ev && !tw); if (tw) { show("pitch", false); show("phr", false) } else if (!on) show("pitch", true); // événement : ni cadence, ni silences, ni variation
    show("att", sf); show("phr", !on && (md === "melody" || md === "auto")); { const gb = EL(I, "gapbox"); if (gb) gb.style.display = !on && (md === "melody" || md === "auto") ? "" : "none" } // attaque et vibrato : SoundFont seulement ; longueur des phrases : mélodie seulement
-  { const qr = EL(I, "q").closest(".mh"), sr = EL(I, "sila").closest(".sl"); if (qr) qr.style.display = ev ? "none" : ""; if (sr) sr.style.display = ev ? "none" : "" } // événement : jeu immédiat, pas d’aléa des silences
+  { const qr = EL(I, "q").closest(".mh"), sr = EL(I, "sila").closest(".sl"); if (qr) qr.style.display = ev || tw ? "none" : ""; if (sr) sr.style.display = ev || tw ? "none" : "" } // événement : jeu immédiat, pas d’aléa des silences
   const q = EL(I, "q"); q.disabled = on; q.title = on ? "Percussions : toujours sur la mesure" : ""; q.closest("label").style.opacity = on ? ".45" : ""; const S = new Set(EL(I, "perc").value.split(",").map(Number)); EL(I, "perck").querySelectorAll("input").forEach(c => c.checked = S.has(+c.value)) }
 /* ---------- Mode Événement : l’instrument joue quand une mesure franchit des seuils ----------
    n seuils répartis de « Seuils de » à « à » ; franchir le seuil i joue la note i (registre, gamme ou accord en cours ; percussions : pièces cochées).
@@ -2273,9 +2303,10 @@ function insTick(I, now, dt) {
   if (!(perc || ((mode === "melody" || mode === "arp") && EL(I, "q").value === "grid")) && txt !== I.shown) { I.shown = txt; EL(I, "st").textContent = txt } // sinon l’état du motif ou de la phrase s’affiche
   const lpf = LOOP.buf && !AUD ? +$("lpplace").value / 100 : 0, ms = Math.max(90, (3200 - 2900 * k("rate")) * MUL[mode]) * (1 + 2 * lpf); I.msCur = ms; // boucle de fond : notes plus espacées
   if (mode !== I.prev0) { I.prev0 = mode; I.acc = ms; I.arp = -1 }
-  const aud = !!AUD && AUD.I === I;
+  const aud = !!AUD && (AUD.I === I || twGhost(I));
   if (AUD ? !aud : (!(tr.found || IMU.live) || muted || (vid.paused && !IMU.live))) { I.acc = ms; I.schedBar = null; I.Q = []; I.tpPrev = null; return }
   if (evm) { evTick(I, k, now, aud); return } // événements : seuils d’une mesure
+  if (EL(I, "mode").value === "twin") return; // jumelé : ne joue que les notes de l’instrument doublé (voir twinPlay)
   if (perc || (EL(I, "q").value === "grid" && (mode === "melody" || mode === "arp"))) { phraseTick(I, perc, k, mode); return } // motifs de percussion (toujours sur la mesure) et phrases mélodiques (si calé)
   I.acc += dt; if (I.acc < ms) return; I.acc = 0; DIAG.lastOk = performance.now(); // décision prise (note ou silence voulu) : le moteur tourne
   // silences : fréquence de base (interaction « Silences ») + aléa qui dérive lentement
@@ -2871,6 +2902,7 @@ INS.forEach(I => {
   EL(I, "vol").addEventListener("input", () => { EL(I, "volo").textContent = EL(I, "vol").value; setVol(); midiVol(I) });
   EL(I, "sila").addEventListener("input", () => { EL(I, "silao").textContent = EL(I, "sila").value });
   [["evaxw", v => (v / 10).toLocaleString("fr") + " s"], ["evaxz", v => "×" + (v / 10).toLocaleString("fr")], ["evaxa", v => v < 0 ? "auto" : v * 10 + " ms"], ["evhy", v => v + " %"], ["evnu", v => v + " %"], ["evlo", v => EL(I, "evsrc").value === "ax" ? Math.round(v * 3.6 / 5) * 5 + "°" : v + " %"], ["evhi", v => EL(I, "evsrc").value === "ax" ? Math.round(v * 3.6 / 5) * 5 + "°" : v + " %"], ["evn", v => v], ["evdead", v => (v / 10).toLocaleString("fr") + " s"]].forEach(([id, f]) => { const u = () => { EL(I, id + "o").textContent = f(+EL(I, id).value); evTicks(I); I.ev = null }; EL(I, id).addEventListener("input", u); u() });
+  EL(I, "twsrc").addEventListener("change", () => { EL(I, "twsrc").dataset.v = EL(I, "twsrc").value; twOpts() });
   ["evsrc", "evdir"].forEach(id => EL(I, id).addEventListener("change", () => { I.ev = null; ["evlo", "evhi"].forEach(x => EL(I, x).dispatchEvent(new Event("input"))); EL(I, "evax").style.display = EL(I, "evsrc").value === "ax" ? "" : "none" }));
   EL(I, "evax").style.display = EL(I, "evsrc").value === "ax" ? "" : "none";
   if (D.free) EL(I, "q").value = "free";
@@ -3047,7 +3079,7 @@ $("qsub").addEventListener("change", () => { QT0 = -1 });
         else if (!was && EL(I, "snd").value === "midi") { try { midiProgram(I) } catch (e) { } }
       });
       $("addins").style.display = on.length >= INS.length ? "none" : "";
-      INS.forEach(tabLabel);
+      INS.forEach(tabLabel); twOpts();
       if (!$("panelL").hidden) { showTab("L"); return } const vis = INS.find(I => I.on && !$("panel" + I.n).hidden) || INS.find(I => I.on); showTab(vis.n);
     }
     const setIns = l => { $("ninst").value = l.join(","); $("ninst").dispatchEvent(new Event("change", { bubbles: true })) };
@@ -3112,7 +3144,7 @@ Object.entries(TIPS).forEach(([id, tip]) => {
   const mk = (tip, key) => { const b = document.createElement("button"); b.type = "button"; b.className = "tipbtn"; b.textContent = "ⓘ"; b.dataset.tip = "1"; b.setAttribute("aria-label", "Aide sur ce réglage");
     b.style.cssText = "box-sizing:border-box;width:24px;min-width:24px;height:24px;min-height:24px;padding:0;margin:0 0 0 4px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:.85rem;line-height:1;vertical-align:middle";
     b.addEventListener("click", e => { e.preventDefault(); e.stopPropagation(); if (tipBox.style.display === "block" && tipBox.dataset.k === key) hideTip(); else { tipBox.dataset.k = key; showTip(tip) } }); return b };
-  INS.forEach(I => EL(I, "evbox").querySelectorAll(".sl[title], label[title], #" + I.p + "evbar").forEach((el, j) => {
+  INS.forEach(I => [...EL(I, "evbox").querySelectorAll(".sl[title], label[title], #" + I.p + "evbar"), ...EL(I, "twbox").querySelectorAll("label[title]")].forEach((el, j) => {
     const tip = el.title, key = I.p + "ev" + j; if (!tip) return;
     if (el.classList.contains("sl")) el.querySelector("span").appendChild(mk(tip, key)); else if (el.tagName === "LABEL") el.insertAdjacentElement("afterend", mk(tip, key));
   }));
