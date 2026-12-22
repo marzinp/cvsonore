@@ -4,7 +4,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Cerf-volant sonore v5.51</title>
+  <title>Cerf-volant sonore v5.52</title>
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap"
     rel="stylesheet">
   <style>
@@ -319,7 +319,7 @@
 
 <body>
   <main>
-    <h1>Cerf-volant sonore <small style="font-size:.5em;font-weight:400;opacity:.6">v5.51</small></h1>
+    <h1>Cerf-volant sonore <small style="font-size:.5em;font-weight:400;opacity:.6">v5.52</small></h1>
     <p class="sub">Choisissez une source, cliquez les sommets du cerf-volant pour l’identifier, puis écoutez-le jouer.</p>
 
     <div class="layout">
@@ -401,6 +401,7 @@
 </details>
     <details class="sec" data-sec="mesures" open><summary><h2>Mesures</h2></summary>
     <div class="bars" id="meas"></div>
+    <div class="sl" title="Axel : de combien de degrés le cerf-volant a tourné pendant cette durée, en restant sur place (dans une zone d’environ 2 largeurs de cerf-volant ; une boucle ou un virage large ne compte pas). 0 % = 0°, 100 % = 360°."><span>Fenêtre de l’Axel</span><input type="range" id="axwin" min="2" max="20" value="5"><output id="axwino">0,5 s</output></div>
     <div class="row"><button id="calN">Proche = taille actuelle</button><button id="calF">Loin = taille
         actuelle</button><button id="calA">Distance auto</button></div>
     <p class="sub" style="margin:0;font-size:.85rem">La distance est estimée à partir de la taille apparente, en tenant
@@ -1615,7 +1616,7 @@ async function keepAwake() { try { if (navigator.wakeLock && document.visibility
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") { keepAwake(); if (ac && ac.state !== "running") ac.resume().catch(() => { }) } });
 
 /* ---------- Mesures ---------- */
-const SRC = [["none", "Aucune"], ["x", "Position X"], ["y", "Hauteur dans l’image (bas → haut)"], ["s", "Distance"], ["spd", "Vitesse"], ["vx", "Déplacement gauche ↔ droite"], ["vy", "Descente ↔ montée"], ["ang", "Orientation (nez en haut → en bas)"], ["rot", "Rotation (intensité)"], ["ax", "Axel (angle tourné en 1 s)"], ["tilt", "Inclinaison"]];
+const SRC = [["none", "Aucune"], ["x", "Position X"], ["y", "Hauteur dans l’image (bas → haut)"], ["s", "Distance"], ["spd", "Vitesse"], ["vx", "Déplacement gauche ↔ droite"], ["vy", "Descente ↔ montée"], ["ang", "Orientation (nez en haut → en bas)"], ["rot", "Rotation (intensité)"], ["ax", "Axel (rotation sur place)"], ["tilt", "Inclinaison"]];
 const cl = v => Math.min(1, Math.max(0, v));
 const DIST = { h: [], r: [], lo: 0, hi: 0, t: 0, d: 0 }; // distance : 0 = au plus près, 1 = au plus loin, d’après le vol des 60 dernières secondes
 function distTick() { // la taille apparente est bruitée (flou, bord, morceau caché) : médiane glissante, puis bornes sur les 10–90 % du vol récent, en échelle logarithmique
@@ -1628,19 +1629,23 @@ function distTick() { // la taille apparente est bruitée (flou, bord, morceau c
 }
 const ROTS = { v: 0, s: 0, t: 0 }; // intensité de rotation : roulis lissé AVEC son signe (le bruit image par image change de signe et s’annule, une vraie vrille garde son sens), puis enveloppe
 function rotTick() { const now = performance.now(), dt = ROTS.t ? Math.min(.5, (now - ROTS.t) / 1000) : 0; ROTS.t = now; ROTS.s += ((tr.found ? tr.rot || 0 : 0) - ROTS.s) * Math.min(1, dt / .3); const r = Math.abs(ROTS.s); ROTS.v += (r - ROTS.v) * Math.min(1, dt / (r > ROTS.v ? .1 : .4)) } // monte vite, retombe en douceur
-/* Axel : de combien de degrés le cerf-volant a tourné pendant la dernière seconde (orientation du nez suivie en continu, quel que soit le sens).
-   Bornes fixes : 0 = 0°, 1 = 360°. Presque pas de lissage ; anticipation de la latence du suivi d’après la vitesse de rotation du moment (une rotation est un mouvement régulier). */
-const AX = { h: [], u: 0, a: null, v: 0, was: false };
+/* Axel : rotation rapide sur place. Angle tourné (orientation du nez suivie en continu, quel que soit le sens) pendant la fenêtre réglable (0,2 à 2 s),
+   compté pleinement si le cerf-volant reste dans une zone de 2 largeurs de cerf-volant, plus du tout au-delà de 3 (boucles, virages larges).
+   Bornes fixes : 0 = 0°, 1 = 360°. Presque pas de lissage ; anticipation de la latence du suivi d’après la vitesse de rotation du moment. */
+const AX = { h: [], u: 0, a: null, v: 0, lost: 0 };
 function axTick() {
-  const now = performance.now(), ok = tr.found && !tr.prov;
+  const now = performance.now(), ok = tr.found && !tr.prov, win = Math.max(200, +$("axwin").value * 100);
   if (!ok) { if (!AX.lost) AX.lost = now; AX.v *= .9; return } // perdu : la mesure retombe
   if (AX.lost) { if (now - AX.lost > 400) AX.h = []; AX.a = null; AX.lost = 0 } // reprise : pas de saut d’angle ; au-delà de 0,4 s de perte, on repart de zéro
   const a = tr.ang || 0; if (AX.a !== null) { let d = a - AX.a; d = Math.atan2(Math.sin(d), Math.cos(d)); AX.u += d } AX.a = a;
-  AX.h.push([now, AX.u]); while (AX.h.length > 2 && now - AX.h[1][0] > 1000) AX.h.shift();
-  const o = AX.h[0], turned = AX.u - o[1]; let w = 0; for (let j = AX.h.length - 1; j >= 0; j--) if (now - AX.h[j][0] >= 120) { w = (AX.u - AX.h[j][1]) / ((now - AX.h[j][0]) / 1000); break } // vitesse de rotation (rad/s) sur ~0,12 s
+  const W = cv.width || 1, H = cv.height || 1; AX.h.push([now, AX.u, tr.x * W, tr.y * H]); while (AX.h.length > 2 && now - AX.h[1][0] > win) AX.h.shift();
+  const o = AX.h[0], turned = AX.u - o[1]; let w = 0; for (let j = AX.h.length - 1; j >= 0; j--) if (now - AX.h[j][0] >= 100) { w = (AX.u - AX.h[j][1]) / ((now - AX.h[j][0]) / 1000); break } // vitesse de rotation (rad/s) sur ~0,1 s
+  let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (const q of AX.h) { x0 = Math.min(x0, q[2]); x1 = Math.max(x1, q[2]); y0 = Math.min(y0, q[3]); y1 = Math.max(y1, q[3]) }
+  const kw = Math.max(4, (tr.size || .05) * W), zone = Math.max(x1 - x0, y1 - y0) / kw, inPlace = cl(3 - zone); // 1 jusqu’à 2 largeurs, 0 à partir de 3
   const lat = Math.min(.25, Math.max(.05, window.LATV || .15)), ahead = Math.sign(w) === Math.sign(turned) ? Math.abs(w) * lat : 0;
-  AX.v = cl((Math.abs(turned) + ahead) / (2 * Math.PI));
+  AX.v = cl((Math.abs(turned) + ahead) / (2 * Math.PI)) * inPlace;
 }
+$("axwin").addEventListener("input", () => { $("axwino").textContent = (+$("axwin").value / 10).toLocaleString("fr") + " s" });
 const distN = () => DIST.hi > DIST.lo ? cl((DIST.d - DIST.lo) / (DIST.hi - DIST.lo)) : .5;
 /* Bornes des mesures : estimations de départ (un peu étroites), élargies dès qu’une valeur confirmée les dépasse (médiane des 0,3 dernière seconde, hors 0,8 s qui suit une reprise),
    jamais resserrées avant le prochain calibrage : un passage calme reste calme. Plafonds physiques (cap) : un emballement du suivi ne peut pas écraser toute la plage. Mesures d’énergie (vitesses, rotation) en échelle logarithmique au-dessus d’un plancher
@@ -1838,10 +1843,10 @@ function panelHTML(n) {
       </div>
     </div>
     <div id="${p}evbox" style="display:none;margin-top:8px">
-      <div class="mh"><label title="L’instrument ne joue que lorsque cette mesure franchit un des seuils (un gong quand le cerf-volant part en vrille, un carillon qui monte avec la vitesse…).">Mesure <select id="${p}evsrc" aria-label="Mesure surveillée">${SRC.slice(1).map(([k, n]) => `<option value="${k}"${k === "rot" ? " selected" : ""}>${n}</option>`).join("")}</select></label>
+      <div class="mh"><label title="L’instrument ne joue que lorsque cette mesure franchit un des seuils (un gong quand le cerf-volant part en vrille, un carillon qui monte avec la vitesse…).">Mesure <select id="${p}evsrc" aria-label="Mesure surveillée">${SRC.slice(1).map(([k, n]) => `<option value="${k}"${k === "ax" ? " selected" : ""}>${n}</option>`).join("")}</select></label>
         <label title="À la montée : quand la mesure dépasse un seuil. À la descente : quand elle repasse dessous. Les deux : dans les deux sens.">Sens <select id="${p}evdir"><option value="up">à la montée</option><option value="down">à la descente</option><option value="both">les deux</option></select></label></div>
-      <div class="sl" title="Plage des seuils, en % de la plage de la mesure. Avec une seule note, le seuil est le bas de la plage."><span>Seuils de</span><input type="range" id="${p}evlo" min="0" max="100" value="60"><output id="${p}evloo">60 %</output></div>
-      <div class="sl"><span>à</span><input type="range" id="${p}evhi" min="0" max="100" value="90"><output id="${p}evhio">90 %</output></div>
+      <div class="sl" title="Plage des seuils, en % de la plage de la mesure. Avec une seule note, le seuil est le bas de la plage."><span>Seuils de</span><input type="range" id="${p}evlo" min="0" max="100" value="33"><output id="${p}evloo">120°</output></div>
+      <div class="sl"><span>à</span><input type="range" id="${p}evhi" min="0" max="100" value="100"><output id="${p}evhio">360°</output></div>
       <div class="sl" title="Nombre de seuils répartis dans la plage : franchir le seuil n joue la note n (notes réparties sur le registre, dans la gamme ou sur l’accord en cours ; pour un set de percussions, les pièces cochées dans l’ordre)."><span>Notes</span><input type="range" id="${p}evn" min="1" max="12" value="1"><output id="${p}evno">1</output></div>
       <div class="sl" title="Temps minimum entre deux événements : évite qu’un tremblement autour d’un seuil ne fasse sonner en rafale. (Un seuil ne se réarme en plus qu’après être repassé nettement de l’autre côté.)"><span>Temps mort</span><input type="range" id="${p}evdead" min="0" max="40" value="5"><output id="${p}evdeado">0,5 s</output></div>
       <div id="${p}evbar" title="Valeur de la mesure en direct (trait) et seuils (repères)" style="position:relative;height:16px;margin:6px 2px 2px;border-radius:8px;background:var(--line,#ddd);overflow:hidden"><div class="evr" style="position:absolute;top:0;bottom:0;background:rgba(15,120,110,.18)"></div><div class="evt"></div><div class="evm" style="position:absolute;top:0;bottom:0;width:3px;margin-left:-1px;background:#c0392b;left:0"></div></div>
@@ -2960,7 +2965,7 @@ $("qsub").addEventListener("change", () => { QT0 = -1 });
     });
 
     /* ---------- Préférences mémorisées ---------- */
-    const PREF_KEY = "cerf-volant-prefs-v4", PREF_OLD = "cerf-volant-prefs-v3", PREF_IDS = ["ninst", "qsub", "qbpm", "qamt", "qswg", "lis", "seed", "kw", "kh", "fov", "tonic", "scale", "lpid", "lpsync", "lpbars", "lpvol", "lpplace", "lpn", "hon", "hprog", "hsrc", "hmod", "hdur", "hcoh", "tfgt", "tfgta", "tcw", "tcwa", "tshape", "tmvv", "tstab", "tprov", "tres", "tdz", "tdm", "tdn", "tdp", "tdl", "tdb", "tdk", ...INS_PREF];
+    const PREF_KEY = "cerf-volant-prefs-v4", PREF_OLD = "cerf-volant-prefs-v3", PREF_IDS = ["ninst", "qsub", "qbpm", "qamt", "qswg", "lis", "seed", "kw", "kh", "fov", "tonic", "scale", "lpid", "lpsync", "lpbars", "lpvol", "lpplace", "lpn", "axwin", "hon", "hprog", "hsrc", "hmod", "hdur", "hcoh", "tfgt", "tfgta", "tcw", "tcwa", "tshape", "tmvv", "tstab", "tprov", "tres", "tdz", "tdm", "tdn", "tdp", "tdl", "tdb", "tdk", ...INS_PREF];
     let prefT = null, DEF = null; // DEF : valeurs d’usine de cette version, relevées avant de recharger quoi que ce soit
     const MAPF = { src: v => SRC.some(([k]) => k === v) ? v : null, inv: v => typeof v === "boolean" ? v : null, base: v => typeof v === "number" && v >= 0 && v <= 1 ? v : null, amt: v => typeof v === "number" && v >= 0 && v <= 2 ? v : null };
     function okVal(el, v) { // valeur rechargée acceptable pour ce réglage, sinon null
