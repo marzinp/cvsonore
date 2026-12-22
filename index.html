@@ -4,7 +4,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Cerf-volant sonore v5.50</title>
+  <title>Cerf-volant sonore v5.51</title>
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap"
     rel="stylesheet">
   <style>
@@ -319,7 +319,7 @@
 
 <body>
   <main>
-    <h1>Cerf-volant sonore <small style="font-size:.5em;font-weight:400;opacity:.6">v5.50</small></h1>
+    <h1>Cerf-volant sonore <small style="font-size:.5em;font-weight:400;opacity:.6">v5.51</small></h1>
     <p class="sub">Choisissez une source, cliquez les sommets du cerf-volant pour l’identifier, puis écoutez-le jouer.</p>
 
     <div class="layout">
@@ -1615,7 +1615,7 @@ async function keepAwake() { try { if (navigator.wakeLock && document.visibility
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") { keepAwake(); if (ac && ac.state !== "running") ac.resume().catch(() => { }) } });
 
 /* ---------- Mesures ---------- */
-const SRC = [["none", "Aucune"], ["x", "Position X"], ["y", "Hauteur dans l’image (bas → haut)"], ["s", "Distance"], ["spd", "Vitesse"], ["vx", "Déplacement gauche ↔ droite"], ["vy", "Descente ↔ montée"], ["ang", "Orientation (nez en haut → en bas)"], ["rot", "Rotation (intensité)"], ["tilt", "Inclinaison"]];
+const SRC = [["none", "Aucune"], ["x", "Position X"], ["y", "Hauteur dans l’image (bas → haut)"], ["s", "Distance"], ["spd", "Vitesse"], ["vx", "Déplacement gauche ↔ droite"], ["vy", "Descente ↔ montée"], ["ang", "Orientation (nez en haut → en bas)"], ["rot", "Rotation (intensité)"], ["ax", "Axel (angle tourné en 1 s)"], ["tilt", "Inclinaison"]];
 const cl = v => Math.min(1, Math.max(0, v));
 const DIST = { h: [], r: [], lo: 0, hi: 0, t: 0, d: 0 }; // distance : 0 = au plus près, 1 = au plus loin, d’après le vol des 60 dernières secondes
 function distTick() { // la taille apparente est bruitée (flou, bord, morceau caché) : médiane glissante, puis bornes sur les 10–90 % du vol récent, en échelle logarithmique
@@ -1628,6 +1628,19 @@ function distTick() { // la taille apparente est bruitée (flou, bord, morceau c
 }
 const ROTS = { v: 0, s: 0, t: 0 }; // intensité de rotation : roulis lissé AVEC son signe (le bruit image par image change de signe et s’annule, une vraie vrille garde son sens), puis enveloppe
 function rotTick() { const now = performance.now(), dt = ROTS.t ? Math.min(.5, (now - ROTS.t) / 1000) : 0; ROTS.t = now; ROTS.s += ((tr.found ? tr.rot || 0 : 0) - ROTS.s) * Math.min(1, dt / .3); const r = Math.abs(ROTS.s); ROTS.v += (r - ROTS.v) * Math.min(1, dt / (r > ROTS.v ? .1 : .4)) } // monte vite, retombe en douceur
+/* Axel : de combien de degrés le cerf-volant a tourné pendant la dernière seconde (orientation du nez suivie en continu, quel que soit le sens).
+   Bornes fixes : 0 = 0°, 1 = 360°. Presque pas de lissage ; anticipation de la latence du suivi d’après la vitesse de rotation du moment (une rotation est un mouvement régulier). */
+const AX = { h: [], u: 0, a: null, v: 0, was: false };
+function axTick() {
+  const now = performance.now(), ok = tr.found && !tr.prov;
+  if (!ok) { if (!AX.lost) AX.lost = now; AX.v *= .9; return } // perdu : la mesure retombe
+  if (AX.lost) { if (now - AX.lost > 400) AX.h = []; AX.a = null; AX.lost = 0 } // reprise : pas de saut d’angle ; au-delà de 0,4 s de perte, on repart de zéro
+  const a = tr.ang || 0; if (AX.a !== null) { let d = a - AX.a; d = Math.atan2(Math.sin(d), Math.cos(d)); AX.u += d } AX.a = a;
+  AX.h.push([now, AX.u]); while (AX.h.length > 2 && now - AX.h[1][0] > 1000) AX.h.shift();
+  const o = AX.h[0], turned = AX.u - o[1]; let w = 0; for (let j = AX.h.length - 1; j >= 0; j--) if (now - AX.h[j][0] >= 120) { w = (AX.u - AX.h[j][1]) / ((now - AX.h[j][0]) / 1000); break } // vitesse de rotation (rad/s) sur ~0,12 s
+  const lat = Math.min(.25, Math.max(.05, window.LATV || .15)), ahead = Math.sign(w) === Math.sign(turned) ? Math.abs(w) * lat : 0;
+  AX.v = cl((Math.abs(turned) + ahead) / (2 * Math.PI));
+}
 const distN = () => DIST.hi > DIST.lo ? cl((DIST.d - DIST.lo) / (DIST.hi - DIST.lo)) : .5;
 /* Bornes des mesures : estimations de départ (un peu étroites), élargies dès qu’une valeur confirmée les dépasse (médiane des 0,3 dernière seconde, hors 0,8 s qui suit une reprise),
    jamais resserrées avant le prochain calibrage : un passage calme reste calme. Plafonds physiques (cap) : un emballement du suivi ne peut pas écraser toute la plage. Mesures d’énergie (vitesses, rotation) en échelle logarithmique au-dessus d’un plancher
@@ -1660,7 +1673,7 @@ function rngN(k) {
   if (r.sym) return .5 + Math.sign(v) * .5 * lgN(Math.abs(v), r.f, r.a);
   return r.log ? lgN(v, r.f, r.hi) : cl((v - r.lo) / (r.hi - r.lo));
 }
-function srcVal(k) { return k === "x" ? tr.x : k === "y" ? 1 - tr.y : k === "s" ? distN() : RNG[k] ? rngN(k) : .5 }
+function srcVal(k) { return k === "x" ? tr.x : k === "y" ? 1 - tr.y : k === "s" ? distN() : k === "ax" ? AX.v : RNG[k] ? rngN(k) : .5 }
 $("meas").innerHTML = SRC.slice(1).map(([k, l]) => `<div class="bar">${l}${k === "s" ? ' <span id="m_st" style="color:var(--mute)"></span>' : ""}<i id="m_${k}"></i></div>`).join("");
 
 /* ---------- Correspondances mesure → paramètre ---------- */
@@ -2406,7 +2419,7 @@ function updateSound() {
   const t = ac.currentTime;
   INS.forEach(I => I.filt.frequency.setTargetAtTime(700 * Math.pow(2, N(I.p + "bright") * 3.2), t, .1));
   wet.gain.setTargetAtTime(.05 + .7 * N("reverb"), t, .2); loopVol();
-  distTick(); rotTick(); rngTick(); loopGate(); SRC.slice(1).forEach(([k]) => { $("m_" + k).style.width = srcVal(k) * 100 + "%" });
+  distTick(); rotTick(); axTick(); rngTick(); loopGate(); SRC.slice(1).forEach(([k]) => { $("m_" + k).style.width = srcVal(k) * 100 + "%" });
   { const e = $("m_st"); const f = x => Math.exp(x).toFixed(1).replace(".", ","); if (e) e.textContent = tr.found && DIST.hi > DIST.lo ? f(DIST.d) + " m (" + f(DIST.lo) + " – " + f(DIST.hi) + ")" : "" }
   $("dinfo").textContent = tr.found ? "Distance estimée : " + tr.dm.toFixed(1) + " m (inclinaison prise en compte) · roulis " + Math.round(tr.ang * 180 / Math.PI) + "° · traitement " + (tr.ms || 0).toFixed(0) + " ms · audio " + (((ac.baseLatency || 0) + (ac.outputLatency || 0)) * 1000).toFixed(0) + " ms" : "Distance estimée : –";
   ;$("dinfo").textContent += MVINFO();
@@ -2841,8 +2854,8 @@ INS.forEach(I => {
   EL(I, "th").addEventListener("input", () => EL(I, "tho").textContent = EL(I, "th").value + " %");
   EL(I, "vol").addEventListener("input", () => { EL(I, "volo").textContent = EL(I, "vol").value; setVol(); midiVol(I) });
   EL(I, "sila").addEventListener("input", () => { EL(I, "silao").textContent = EL(I, "sila").value });
-  [["evlo", v => v + " %"], ["evhi", v => v + " %"], ["evn", v => v], ["evdead", v => (v / 10).toLocaleString("fr") + " s"]].forEach(([id, f]) => { const u = () => { EL(I, id + "o").textContent = f(+EL(I, id).value); evTicks(I); I.ev = null }; EL(I, id).addEventListener("input", u); u() });
-  ["evsrc", "evdir"].forEach(id => EL(I, id).addEventListener("change", () => { I.ev = null }));
+  [["evlo", v => EL(I, "evsrc").value === "ax" ? Math.round(v * 3.6) + "°" : v + " %"], ["evhi", v => EL(I, "evsrc").value === "ax" ? Math.round(v * 3.6) + "°" : v + " %"], ["evn", v => v], ["evdead", v => (v / 10).toLocaleString("fr") + " s"]].forEach(([id, f]) => { const u = () => { EL(I, id + "o").textContent = f(+EL(I, id).value); evTicks(I); I.ev = null }; EL(I, id).addEventListener("input", u); u() });
+  ["evsrc", "evdir"].forEach(id => EL(I, id).addEventListener("change", () => { I.ev = null; ["evlo", "evhi"].forEach(x => EL(I, x).dispatchEvent(new Event("input"))) }));
   if (D.free) EL(I, "q").value = "free";
   EL(I, "pan").addEventListener("input", () => EL(I, "pano").textContent = EL(I, "pan").value);
   EL(I, "snd").addEventListener("change", () => {
@@ -3036,7 +3049,7 @@ $("qsub").addEventListener("change", () => { QT0 = -1 });
       const el = $("lat"); if (!ac || !tr.found) { el.textContent = "Latence estimée : – (démarre quand le cerf-volant est suivi et le son actif)"; return }
       let img = lp;
       if (vid.srcObject && !vid.srcObject._test) { const t = vid.srcObject.getVideoTracks()[0], fps = (t && t.getSettings().frameRate) || 30; img = 1.5 * 1000 / fps }
-      const proc = tr.ms || 0, lis = tr.lag || 0, trig = 20, out = ((ac.baseLatency || 0) + (ac.outputLatency || 0)) * 1000, tot = img + proc + lis + trig + out, r = Math.round;
+      const proc = tr.ms || 0, lis = tr.lag || 0, trig = 20, out = ((ac.baseLatency || 0) + (ac.outputLatency || 0)) * 1000, tot = img + proc + lis + trig + out, r = Math.round; window.LATV = (img + proc + trig + out) / 1000; // (Axel : anticipation)
       el.textContent = "Latence estimée ≈ " + r(tot) + " ms (image " + r(img) + " · traitement " + r(proc) + " · lissage " + r(lis) + " (vitesse " + r(tr.lagv || 0) + ")" + " · déclenchement " + trig + " · audio " + (out ? r(out) : "?") + "). Hors cadence des notes" + (out ? "" : " et latence de sortie non mesurable ici") + " ; un casque Bluetooth ajoute souvent 100 à 200 ms.";
     }, 500);
   
