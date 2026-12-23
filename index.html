@@ -4,7 +4,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Cerf-volant sonore v5.60</title>
+  <title>Cerf-volant sonore v5.61</title>
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap"
     rel="stylesheet">
   <style>
@@ -319,7 +319,7 @@
 
 <body>
   <main>
-    <h1>Cerf-volant sonore <small style="font-size:.5em;font-weight:400;opacity:.6">v5.60</small></h1>
+    <h1>Cerf-volant sonore <small style="font-size:.5em;font-weight:400;opacity:.6">v5.61</small></h1>
     <p class="sub">Choisissez une source, cliquez les sommets du cerf-volant pour l’identifier, puis écoutez-le jouer.</p>
 
     <div class="layout">
@@ -2882,19 +2882,31 @@ function fftIP(re, im, inv) { // FFT complexe en place (taille puissance de 2)
     for (let i = 0; i < n; i += len) { let cr = 1, ci = 0; for (let j = 0; j < len / 2; j++) { const k = i + j, l = k + len / 2, tr = re[l] * cr - im[l] * ci, ti = re[l] * ci + im[l] * cr; re[l] = re[k] - tr; im[l] = im[k] - ti; re[k] += tr; im[k] += ti; const t = cr * wr - ci * wi; ci = cr * wi + ci * wr; cr = t } } }
   if (inv) for (let i = 0; i < n; i++) { re[i] /= n; im[i] /= n }
 }
-async function pvShift(buf, st, tok, prog) { // même durée, hauteur × 2^(st/12)
-  const N = 2048, Hs = 512, al = Math.pow(2, st / 12), Ha = Hs / al, L = buf.length, P = N * 2, out = ac.createBuffer(buf.numberOfChannels, L, buf.sampleRate), W = new Float32Array(N);
+async function pvShift(buf, st, tok, prog) { // même durée, hauteur × 2^(st/12) : vocodeur de phase à phase verrouillée (pics), attaques préservées, rééchantillonnage filtré (sans repliement)
+  const N = 2048, Hs = 512, al = Math.pow(2, st / 12), Ha = Hs / al, L = buf.length, P = N * 2, out = ac.createBuffer(buf.numberOfChannels, L, buf.sampleRate), W = new Float32Array(N), NB = N / 2 + 1;
   for (let i = 0; i < N; i++) W[i] = .5 - .5 * Math.cos(2 * Math.PI * i / N);
+  const TAPS = 8, fc = Math.min(1, 1 / al), sinc = x => x === 0 ? 1 : Math.sin(Math.PI * x) / (Math.PI * x); // filtre de rééchantillonnage (sinc fenêtré)
   for (let c = 0; c < buf.numberOfChannels; c++) {
     const x0 = buf.getChannelData(c), X = new Float32Array(L + 2 * P); for (let i = 0; i < X.length; i++) X[i] = x0[((i - P) % L + L) % L]; // bords raccordés (boucle)
-    const nF = Math.floor((X.length - N) / Ha), Y = new Float32Array(Math.ceil(nF * Hs + N)), re = new Float64Array(N), im = new Float64Array(N), lp = new Float64Array(N / 2 + 1), sp = new Float64Array(N / 2 + 1);
+    const nF = Math.floor((X.length - N) / Ha), Y = new Float32Array(Math.ceil(nF * Hs + N)), re = new Float64Array(N), im = new Float64Array(N);
+    const lp = new Float64Array(NB), sp = new Float64Array(NB), mag = new Float64Array(NB), ph = new Float64Array(NB), nsp = new Float64Array(NB), pk = new Int32Array(NB); let eHi0 = -99;
     for (let f = 0; f < nF; f++) {
       if (tok !== LOOP.tok) return null; const a0 = Math.round(f * Ha); for (let i = 0; i < N; i++) { re[i] = X[a0 + i] * W[i]; im[i] = 0 } fftIP(re, im, false);
-      for (let b = 0; b <= N / 2; b++) { const m = Math.hypot(re[b], im[b]), ph = Math.atan2(im[b], re[b]), om = 2 * Math.PI * b / N; let d = ph - lp[b] - om * Ha; d -= 2 * Math.PI * Math.round(d / (2 * Math.PI)); lp[b] = ph; sp[b] = f ? sp[b] + (om + d / Ha) * Hs : ph; re[b] = m * Math.cos(sp[b]); im[b] = m * Math.sin(sp[b]); if (b && b < N / 2) { re[N - b] = re[b]; im[N - b] = -im[b] } }
-      fftIP(re, im, true); const s0 = f * Hs; for (let i = 0; i < N; i++) Y[s0 + i] += re[i] * W[i] / 1.5;
-      if (f % 150 === 149) { if (prog) prog((c + f / nF) / buf.numberOfChannels); await new Promise(r => setTimeout(r, 0)) }
+      let fl = 0, sm = 0; for (let b = 0; b < NB; b++) { const m = Math.hypot(re[b], im[b]); fl += Math.max(0, m - mag[b]); sm += m; mag[b] = m; ph[b] = Math.atan2(im[b], re[b]) }
+      const onset = f > 0 && fl > .45 * sm && sm > 1e-6 && f - eHi0 > 6; if (onset) eHi0 = f; // attaque : forte hausse soudaine de tout le spectre (au plus une toutes les 6 trames) // attaque : les phases repartent de l’analyse (pas de bavure)
+      let np = 0; for (let b = 2; b < NB - 2; b++) if (mag[b] > mag[b - 1] && mag[b] >= mag[b + 1] && mag[b] > mag[b - 2] && mag[b] >= mag[b + 2]) pk[np++] = b; // pics du spectre
+      for (let j = 0; j < np; j++) { const b = pk[j], om = 2 * Math.PI * b / N; let d = ph[b] - lp[b] - om * Ha; d -= 2 * Math.PI * Math.round(d / (2 * Math.PI)); nsp[b] = f && !onset ? sp[b] + (om + d / Ha) * Hs : ph[b] }
+      for (let j = 0, b = 0; b < NB; b++) { // verrouillage : chaque case suit son pic (phase relative conservée)
+        while (j < np - 1 && Math.abs(pk[j + 1] - b) < Math.abs(pk[j] - b)) j++; if (!np) { nsp[b] = ph[b]; continue } const q = pk[j]; if (b !== q) nsp[b] = nsp[q] + ph[b] - ph[q] }
+      for (let b = 0; b < NB; b++) { lp[b] = ph[b]; sp[b] = nsp[b]; re[b] = mag[b] * Math.cos(nsp[b]); im[b] = mag[b] * Math.sin(nsp[b]); if (b && b < N / 2) { re[N - b] = re[b]; im[N - b] = -im[b] } }
+      fftIP(re, im, true); const s0 = f * Hs; for (let i = 0; i < N; i++) Y[s0 + i] += re[i] * W[i] / 1.5; // 4 fenêtres de Hann au carré qui se recouvrent : somme 1,5
+      if (f % 100 === 99) { if (prog) prog((c + f / nF) / buf.numberOfChannels); await new Promise(r => setTimeout(r, 0)) }
     }
-    const o = out.getChannelData(c); for (let i = 0; i < L; i++) { const q = (i + P) * al, k = Math.floor(q), fr = q - k; o[i] = (Y[k] || 0) * (1 - fr) + (Y[k + 1] || 0) * fr } // rééchantillonnage : durée d’origine
+    const o = out.getChannelData(c);
+    const R = Math.ceil(TAPS / fc);
+    for (let i = 0; i < L; i++) { const q = (i + P) * al, k = Math.floor(q); let acc = 0, ws = 0; // rééchantillonnage filtré : durée d’origine, sans repliement des aigus
+      for (let t = -R + 1; t <= R; t++) { const n = k + t, x = q - n; if (Math.abs(x) >= R) continue; const w = (.5 + .5 * Math.cos(Math.PI * x / R)) * sinc(fc * x); acc += (Y[n] || 0) * w; ws += w } o[i] = ws ? acc / ws : 0 }
+    if (prog) prog((c + 1) / buf.numberOfChannels); await new Promise(r => setTimeout(r, 0));
   }
   return out;
 }
