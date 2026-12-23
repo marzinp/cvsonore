@@ -4,7 +4,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Cerf-volant sonore v5.59</title>
+  <title>Cerf-volant sonore v5.60</title>
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap"
     rel="stylesheet">
   <style>
@@ -319,7 +319,7 @@
 
 <body>
   <main>
-    <h1>Cerf-volant sonore <small style="font-size:.5em;font-weight:400;opacity:.6">v5.59</small></h1>
+    <h1>Cerf-volant sonore <small style="font-size:.5em;font-weight:400;opacity:.6">v5.60</small></h1>
     <p class="sub">Choisissez une source, cliquez les sommets du cerf-volant pour l’identifier, puis écoutez-le jouer.</p>
 
     <div class="layout">
@@ -1744,7 +1744,7 @@ function noteList(lo, hi) {
     if (!H) { H = []; for (let m = lo; m <= hi; m++)if ((HA.mask >> (m % 12)) & 1) H.push(m); if (!H.length) H = [lo]; NLC.set(hk, H) }
     return H;
   }
-  const sc = $("scale").value, ton = (+$("tonic").value + (HA.on ? HA.shift : 0)) % 12, key = lo + "|" + hi + "|" + sc + "|" + ton; let L = NLC.get(key);
+  const sc = $("scale").value, ton = (+$("tonic").value + (HA.on ? HA.shift : 0) + KEYSH + 120) % 12, key = lo + "|" + hi + "|" + sc + "|" + ton; let L = NLC.get(key);
   if (!L) { const S = SCALES[sc] || SCALES.min; L = []; for (let m = lo; m <= hi; m++)if (S.includes(((m - ton) % 12 + 12) % 12)) L.push(m); if (!L.length) L = [lo]; NLC.set(key, L) }
   return L;
 }
@@ -1885,6 +1885,28 @@ $("panels").innerHTML = INS.map(I => `<div role="tabpanel" id="panel${I.n}" aria
       <div class="sl"><span>Volume</span><input type="range" id="lpvol" min="0" max="100" value="60"><output id="lpvolo">60</output></div>
       <div class="sl" title="Pendant que la boucle joue, les instruments jouent moins de notes (jusqu’à 3 fois moins à 100 %) et plus de silences, pour la laisser respirer. Le cerf-volant garde la main : un passage rapide donne toujours plus de notes qu’un vol calme. Sans boucle, aucun effet."><span>Place à la boucle</span><input type="range" id="lpplace" min="0" max="100" value="50"><output id="lpplaceo">50 %</output></div>
       <p class="sub" id="lpmsg" style="margin:6px 0 0;font-size:.8rem">Aucune boucle. Importez un fichier audio (mp3, wav, ogg, m4a) : il est mémorisé sur cet appareil.</p></div>
+  <details class="sec isec" data-isec="modulation" open><summary><h2 style="font-size:.95rem">Modulation (changement de tonalité)</h2></summary>
+  <div id="lmbox">
+    <div class="mh"><label title="Ce qui fait changer de tonalité : une rotation rapide sur place (Axel), le cerf-volant posé au sol, ou le franchissement d’un seuil d’une mesure (hauteur, position gauche-droite…). La boucle et les instruments changent de tonalité ensemble, à la barre de mesure suivante.">Déclencheur <select id="lmtrig"><option value="none">aucun</option><option value="axel">Axel (rotation sur place)</option><option value="pose">posé au sol</option><option value="seuil">seuil d’une mesure</option></select></label></div>
+    <div id="lmaxel">
+      <div class="sl" title="Angle à tourner, sur place, pendant la durée ci-dessous."><span>Angle</span><input type="range" id="lmaxa" min="20" max="100" value="50"><output id="lmaxao">180°</output></div>
+      <div class="sl" title="Durée pendant laquelle on mesure l’angle tourné."><span>Durée</span><input type="range" id="lmaxw" min="2" max="20" value="5"><output id="lmaxwo">0,5 s</output></div>
+      <div class="sl" title="La rotation compte pleinement si le cerf-volant reste dans une zone de cette taille (en largeurs de cerf-volant), plus du tout une largeur au-delà."><span>Zone (largeurs)</span><input type="range" id="lmaxz" min="10" max="50" value="20"><output id="lmaxzo">×2</output></div>
+    </div>
+    <div id="lmpose">
+      <div class="sl" title="Le cerf-volant est « posé » s’il est dans cette bande du bas de l’image…"><span>Bas de l’image</span><input type="range" id="lmph" min="5" max="40" value="15"><output id="lmpho">15 %</output></div>
+      <div class="sl" title="…et presque immobile pendant cette durée. Il faut qu’il reparte pour que la modulation se réarme."><span>Immobile pendant</span><input type="range" id="lmpt" min="5" max="40" value="15"><output id="lmpto">1,5 s</output></div>
+    </div>
+    <div id="lmseuil">
+      <div class="mh"><label title="Mesure surveillée">Mesure <select id="lmsrc"></select></label><label title="À la montée : quand la mesure dépasse le seuil ; à la descente : quand elle repasse dessous ; les deux : dans les deux sens.">Sens <select id="lmdir"><option value="up">à la montée</option><option value="down">à la descente</option><option value="both">les deux</option></select></label></div>
+      <div class="sl" title="Seuil, en % de la plage de la mesure (pour la hauteur dans l’image : 0 % en bas, 100 % en haut)."><span>Seuil</span><input type="range" id="lmth" min="0" max="100" value="70"><output id="lmtho">70 %</output></div>
+    </div>
+    <div class="mh"><label title="À chaque déclenchement, on avance d’un cran dans ce parcours (en demi-tons au-dessus de la tonalité de départ), puis on recommence au début.">Parcours <select id="lmpath"><option value="0,2,4,6">monter d’un ton (3 fois), puis revenir</option><option value="0,5">tonalité ↔ quarte (I ↔ IV)</option><option value="0,7">tonalité ↔ quinte (I ↔ V)</option><option value="0,5,7">I → IV → V → I</option><option value="0,-2">descendre d’un ton, puis revenir</option><option value="0,1,2,3">monter d’un demi-ton (3 fois), puis revenir</option><option value="free">libre…</option></select></label><input id="lmfree" value="0, +5, +7, 0" title="Parcours libre : demi-tons au-dessus (+) ou au-dessous (−) de la tonalité de départ, séparés par des virgules" style="width:9em"></div>
+    <div class="sl" title="Temps minimum entre deux modulations : une série de figures ne fait pas valser la tonalité."><span>Temps mort</span><input type="range" id="lmdead" min="0" max="60" value="10"><output id="lmdeado">10 s</output></div>
+    <div class="sl" title="Retour automatique à la tonalité de départ après ce nombre de mesures sans déclenchement (0 : jamais)."><span>Retour après</span><input type="range" id="lmret" min="0" max="32" value="0"><output id="lmreto">jamais</output></div>
+    <p class="sub" id="lmst" style="margin:4px 0 0;font-size:.85rem">Tonalité de départ.</p>
+  </div>
+  </details>
   <details class="sec isec" data-isec="interactions" open><summary><h2 style="font-size:.95rem">Interactions avec les mesures</h2></summary>
   <div style="display:flex;gap:14px;font-size:.8rem;color:var(--mute);margin:2px 0 6px"><label class="mapall" title="Les interactions sans mesure n’affichent que leur base. Choisir une mesure dans leur menu les déplie."><input type="checkbox"> Tout déplier</label><label class="audall" title="Atelier de presets : ajoute un bouton « ▶ Écouter » à côté du preset (l’instrument ou la boucle seuls, avec leurs réglages), un bouton ▶ à chaque interaction liée, et une note d’essai quand on change de son, de tessiture ou qu’on coche une percussion, pour entendre la boucle seule avec ce paramètre en bas, à la base puis en haut de sa plage. Même activé, l’écoute n’est possible qu’à l’arrêt."><input type="checkbox"> Boutons d’écoute</label></div>
   <div id="lpmap" class="mapbox"></div>
@@ -2194,7 +2216,7 @@ function melNote(I, k, e) { // le contour prévu est décalé d’autant que la 
   const list = noteList(+EL(I, "rlo").value, +EL(I, "rhi").value), L = list.length; if (!L) return { m: null };
   const tl = Math.round(k("pitch") * (L - 1)), sc = (L - 1) / Math.max(1, e.L - 1);
   let d = Math.max(0, Math.min(L - 1, Math.round(e.dp * sc) + tl - Math.round(e.tp * sc)));
-  const ton = (+$("tonic").value + (HA.on ? HA.shift : 0)) % 12, rest = i => { const pc = list[i] % 12; return HA.on && HA.tones ? HA.tones.has(pc) : [0, 7, 3, 4].includes((pc - ton + 12) % 12) }; // notes de repos (accord, ou tonique / quinte / tierce)
+  const ton = (+$("tonic").value + (HA.on ? HA.shift : 0) + KEYSH + 120) % 12, rest = i => { const pc = list[i] % 12; return HA.on && HA.tones ? HA.tones.has(pc) : [0, 7, 3, 4].includes((pc - ton + 12) % 12) }; // notes de repos (accord, ou tonique / quinte / tierce)
   if (e.cad && !rest(d)) { for (const o of [1, -1, 2, -2]) if (d + o >= 0 && d + o < L && rest(d + o)) { d += o; break } } // la phrase se pose sur une note de repos
   return { list, L, d, m: list[d], rest };
 }
@@ -2531,6 +2553,7 @@ setInterval(() => {
   if (ac.state !== "running" && now - tickR > 1000 && (!navigator.userActivation || navigator.userActivation.hasBeenActive)) { tickR = now; ac.resume().catch(() => { }) }
   const dt = Math.min(200, now - (insTick.last || now)); insTick.last = now;
   try { audTick(now) } catch (e) { diagErr(e, "écoute") }
+  try { modTick(now) } catch (e) { diagErr(e, "modulation") }
   try { harmonyTick(now) } catch (e) { diagErr(e, "harmonie") }
   INS.forEach(I => { try { insTick(I, now, dt) } catch (e) { diagErr(e, "instrument " + I.p) } });
   diagWatch(now)
@@ -2538,7 +2561,7 @@ setInterval(() => {
 
 /* ---------- Audio ---------- */
 const WEAK = (navigator.deviceMemory || 8) <= 3 || (navigator.hardwareConcurrency || 8) <= 4;
-let ac, master, bus, wet, dry, muted = false, REVIN = null, MARKS = true, COMP = null;
+let ac, master, bus, wet, dry, muted = false, REVIN = null, MARKS = true, COMP = null, KEYSH = 0; // KEYSH : modulation en cours (demi-tons)
 function startAudio() {
   keepAwake();
   if (ac) { ac.resume(); return }
@@ -2850,7 +2873,63 @@ function loopApplySync(announce) { // tempo, tonalité ; progression coupée la 
   $("lpmsg").textContent = LOOP.id.slice(2).replace(/^.*\//, "") + " — " + LOOP.buf.duration.toFixed(2) + " s · " + nb + " mesure" + (nb > 1 ? "s" : "") + (+$("lpbars").value ? "" : " (estimé)") + " · " + LOOP.bpm.toFixed(1) + " bpm · " + (LOOP.keyOk ? PCN[LOOP.pc] + (LOOP.minor ? " mineur" : " majeur") + (LOOP.conf < .05 ? " (incertain : vérifiez la tonique et le mode)" : "") + (LOOP.pcs && LOOP.pcs.length >= 3 ? " · notes : " + LOOP.pcs.map(p => PCN[p]).join(" ") : "") : "tonalité non détectée") + (syn ? "" : " · non calée") + "." + note;
   if (typeof savePrefs === "function") savePrefs();
 }
-function loopStop() { if (LOOP.src) { try { LOOP.src.stop() } catch (e) { } LOOP.src.disconnect(); LOOP.src = null } }
+function loopStop() { if (LOOP.src) { try { LOOP.src.stop() } catch (e) { } LOOP.src.disconnect(); if (LOOP.sg) LOOP.sg.disconnect(); LOOP.src = null; LOOP.sg = null } }
+/* ---------- Modulation : la boucle (préparée dans chaque tonalité du parcours, à tempo constant) et les instruments changent de tonalité à la barre de mesure ----------
+   Transposition par vocodeur de phase (étirement × 2^(n/12) puis rééchantillonnage), traitée en boucle (bords raccordés), calculée une fois au chargement / changement de parcours. */
+function fftIP(re, im, inv) { // FFT complexe en place (taille puissance de 2)
+  const n = re.length; for (let i = 1, j = 0; i < n; i++) { let b = n >> 1; for (; j & b; b >>= 1) j ^= b; j ^= b; if (i < j) { let t = re[i]; re[i] = re[j]; re[j] = t; t = im[i]; im[i] = im[j]; im[j] = t } }
+  for (let len = 2; len <= n; len <<= 1) { const a = (inv ? 2 : -2) * Math.PI / len, wr = Math.cos(a), wi = Math.sin(a);
+    for (let i = 0; i < n; i += len) { let cr = 1, ci = 0; for (let j = 0; j < len / 2; j++) { const k = i + j, l = k + len / 2, tr = re[l] * cr - im[l] * ci, ti = re[l] * ci + im[l] * cr; re[l] = re[k] - tr; im[l] = im[k] - ti; re[k] += tr; im[k] += ti; const t = cr * wr - ci * wi; ci = cr * wi + ci * wr; cr = t } } }
+  if (inv) for (let i = 0; i < n; i++) { re[i] /= n; im[i] /= n }
+}
+async function pvShift(buf, st, tok, prog) { // même durée, hauteur × 2^(st/12)
+  const N = 2048, Hs = 512, al = Math.pow(2, st / 12), Ha = Hs / al, L = buf.length, P = N * 2, out = ac.createBuffer(buf.numberOfChannels, L, buf.sampleRate), W = new Float32Array(N);
+  for (let i = 0; i < N; i++) W[i] = .5 - .5 * Math.cos(2 * Math.PI * i / N);
+  for (let c = 0; c < buf.numberOfChannels; c++) {
+    const x0 = buf.getChannelData(c), X = new Float32Array(L + 2 * P); for (let i = 0; i < X.length; i++) X[i] = x0[((i - P) % L + L) % L]; // bords raccordés (boucle)
+    const nF = Math.floor((X.length - N) / Ha), Y = new Float32Array(Math.ceil(nF * Hs + N)), re = new Float64Array(N), im = new Float64Array(N), lp = new Float64Array(N / 2 + 1), sp = new Float64Array(N / 2 + 1);
+    for (let f = 0; f < nF; f++) {
+      if (tok !== LOOP.tok) return null; const a0 = Math.round(f * Ha); for (let i = 0; i < N; i++) { re[i] = X[a0 + i] * W[i]; im[i] = 0 } fftIP(re, im, false);
+      for (let b = 0; b <= N / 2; b++) { const m = Math.hypot(re[b], im[b]), ph = Math.atan2(im[b], re[b]), om = 2 * Math.PI * b / N; let d = ph - lp[b] - om * Ha; d -= 2 * Math.PI * Math.round(d / (2 * Math.PI)); lp[b] = ph; sp[b] = f ? sp[b] + (om + d / Ha) * Hs : ph; re[b] = m * Math.cos(sp[b]); im[b] = m * Math.sin(sp[b]); if (b && b < N / 2) { re[N - b] = re[b]; im[N - b] = -im[b] } }
+      fftIP(re, im, true); const s0 = f * Hs; for (let i = 0; i < N; i++) Y[s0 + i] += re[i] * W[i] / 1.5;
+      if (f % 150 === 149) { if (prog) prog((c + f / nF) / buf.numberOfChannels); await new Promise(r => setTimeout(r, 0)) }
+    }
+    const o = out.getChannelData(c); for (let i = 0; i < L; i++) { const q = (i + P) * al, k = Math.floor(q), fr = q - k; o[i] = (Y[k] || 0) * (1 - fr) + (Y[k + 1] || 0) * fr } // rééchantillonnage : durée d’origine
+  }
+  return out;
+}
+const MOD = { idx: 0, last: 0, armed: true, since: 0, poseT: 0, lastBar: 0 };
+function modPath() { const v = $("lmpath").value, t = v === "free" ? $("lmfree").value : v; const L = t.split(/[,;\s]+/).map(x => parseInt(x.replace("−", "-"), 10)).filter(x => isFinite(x) && Math.abs(x) <= 11); return L.length ? L : [0] }
+function modReset() { KEYSH = 0; MOD.idx = 0; MOD.armed = true; NLC.clear(); if ($("lmst")) $("lmst").textContent = "Tonalité de départ." }
+async function modPrepare() { // versions transposées de la boucle pour chaque cran du parcours
+  if (!LOOP.buf || !ac) return; LOOP.tr = LOOP.tr || {}; const tok = LOOP.tok, need = [...new Set(modPath())].filter(x => x && !LOOP.tr[x]); if ($("lmtrig").value === "none" || !need.length) return;
+  for (let j = 0; j < need.length; j++) { const st = need[j]; const b = await pvShift(LOOP.buf, st, tok, f => { $("lmst").textContent = "Préparation des tonalités de la boucle : " + (j + 1) + "/" + need.length + " (" + Math.round(f * 100) + " %)…" }); if (tok !== LOOP.tok || !b) return; LOOP.tr[st] = b }
+  $("lmst").textContent = "Tonalités prêtes : " + modPath().map(x => (x > 0 ? "+" : "") + x).join(" → ") + " (demi-tons).";
+}
+function modTo(st, why) { // change de tonalité à la barre de mesure suivante (boucle et instruments)
+  if (!ac) return; const now = ac.currentTime; let tb = now + .1;
+  if (LOOP.src && LOOP.bpm) { const bar = 240 / LOOP.bpm; tb = LOOP.t0 + Math.ceil((now - LOOP.t0 + .15) / bar) * bar } else { try { const G = gridInfo(); tb = G.t0 + Math.ceil((now - G.t0 + .15) / G.bar) * G.bar } catch (e) { } }
+  if (LOOP.src && st && !(LOOP.tr && LOOP.tr[st])) { $("lmst").textContent = "Modulation ignorée : tonalité " + (st > 0 ? "+" : "") + st + " pas encore prête."; return false }
+  if (LOOP.src) { const nb = st ? LOOP.tr[st] : LOOP.buf, s2 = ac.createBufferSource(), g2 = ac.createGain(), old = LOOP.src, og = LOOP.sg, dur = LOOP.buf.duration;
+    s2.buffer = nb; s2.loop = true; g2.gain.setValueAtTime(0, tb); g2.gain.linearRampToValueAtTime(1, tb + .03); s2.connect(g2); g2.connect(LOOP.gain); s2.start(tb, ((tb - LOOP.t0) % dur + dur) % dur);
+    if (og) { og.gain.setValueAtTime(1, tb); og.gain.linearRampToValueAtTime(0, tb + .03) } try { old.stop(tb + .06) } catch (e) { } LOOP.src = s2; LOOP.sg = g2 }
+  LOOP.cur = st; setTimeout(() => { KEYSH = st; NLC.clear() }, Math.max(0, (tb - now - .12) * 1000)); // les instruments suivent (juste avant la barre)
+  const nm = PCN[((+$("tonic").value + st) % 12 + 12) % 12];
+  $("lmst").textContent = (st ? "Tonalité " + (st > 0 ? "+" : "") + st + " demi-ton(s) (" + nm + ")" : "Tonalité de départ (" + nm + ")") + (why ? " — " + why : "") + ".";
+  if (typeof dgEvent === "function") dgEvent("boucle", "modulation " + (st > 0 ? "+" : "") + st + (why ? " (" + why + ")" : "")); return true;
+}
+function modTick(now) { // déclencheurs : Axel, posé au sol, seuil d’une mesure
+  const tg = $("lmtrig").value; if (tg === "none" || !ac) return; const live = IMU.live || (!vid.paused && !vid.ended); if (!live || muted) return;
+  const P = modPath(), dead = +$("lmdead").value * 1000, ret = +$("lmret").value; let fire = false, why = "";
+  if (tg === "axel") { const v = tr.found ? axCalc(+$("lmaxw").value * 100, +$("lmaxz").value / 10, -1) : 0, th = +$("lmaxa").value / 100; if (MOD.armed && v >= th) { fire = true; MOD.armed = false; why = "Axel" } else if (v < th * .6) MOD.armed = true }
+  else if (tg === "pose") { const low = tr.found && (1 - tr.y) <= +$("lmph").value / 100 && (tr.spd || 0) < .04;
+    if (low) { if (!MOD.poseT) MOD.poseT = now; if (MOD.armed && now - MOD.poseT >= +$("lmpt").value * 100) { fire = true; MOD.armed = false; why = "posé" } }
+    else { MOD.poseT = 0; if (tr.found && ((1 - tr.y) > +$("lmph").value / 100 + .05 || (tr.spd || 0) > .12)) MOD.armed = true } }
+  else if (tg === "seuil" && tr.found) { const v = srcVal($("lmsrc").value), th = +$("lmth").value / 100, d = $("lmdir").value, pv = MOD.pv == null ? v : MOD.pv; MOD.pv = v;
+    if (MOD.armed && ((d !== "down" && pv < th && v >= th) || (d !== "up" && pv > th && v <= th))) { fire = true; MOD.armed = false; why = "seuil" } else if (Math.abs(v - th) > .05) MOD.armed = true }
+  if (fire && now - MOD.last >= dead) { const ni = (MOD.idx + 1) % P.length; if (modTo(P[ni], why) !== false) { MOD.idx = ni; MOD.last = now } }
+  if (ret > 0 && MOD.idx !== 0 && LOOP.bpm && now - MOD.last > ret * 240 / LOOP.bpm * 1000) { if (modTo(P[0], "retour") !== false) { MOD.idx = 0; MOD.last = now } }
+}
 function loopGate() { // la boucle démarre avec les instruments (premier cerf-volant suivi), continue pendant les pertes passagères, s’arrête avec la vidéo, la caméra ou le son
   const live = IMU.live || (!vid.paused && !vid.ended), want = !!(ac && LOOP.buf) && !muted && (AUD ? !!AUD.loop : live && (!!LOOP.src || tr.found || IMU.live));
   if (want && !LOOP.src) { loopPlay(); if (typeof dgEvent === "function") dgEvent("boucle", "boucle démarrée" + (AUD ? " (écoute)" : "")) }
@@ -2859,7 +2938,7 @@ function loopGate() { // la boucle démarre avec les instruments (premier cerf-v
 function loopPlay() {
   if (!ac || !LOOP.buf) return; loopStop();
   if (!LOOP.gain) { LOOP.gain = ac.createGain(); LOOP.filt = ac.createBiquadFilter(); LOOP.filt.type = "lowpass"; LOOP.filt.Q.value = .7; LOOP.filt.frequency.value = 20000; LOOP.pan = ac.createStereoPanner(); LOOP.send = ac.createGain(); LOOP.send.gain.value = 0; LOOP.gain.connect(LOOP.filt); LOOP.filt.connect(LOOP.pan); LOOP.pan.connect(master); LOOP.pan.connect(LOOP.send); if (REVIN) LOOP.send.connect(REVIN) } loopVol();
-  const s = ac.createBufferSource(); s.buffer = LOOP.buf; s.loop = true; LOOP.t0 = ac.currentTime + .08; s.connect(LOOP.gain); s.start(LOOP.t0); LOOP.src = s; QT0 = -1;
+  const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = (LOOP.cur && LOOP.tr && LOOP.tr[LOOP.cur]) || LOOP.buf; s.loop = true; LOOP.t0 = ac.currentTime + .08; s.connect(g); g.connect(LOOP.gain); s.start(LOOP.t0); LOOP.src = s; LOOP.sg = g; QT0 = -1;
 }
 async function loopBytes(id) {
   if (id.startsWith("u:")) { const r = await idbDo("readonly", s => s.get("loop:" + id.slice(2))).catch(() => null); if (r) return r.data; if (LOOP.mem) return LOOP.mem; throw new Error("boucle introuvable sur cet appareil") }
@@ -2867,13 +2946,13 @@ async function loopBytes(id) {
 }
 async function loopSelect(id, announce) {
   if ($("lpid").value !== id) { $("lpid").value = id; if (typeof savePrefs === "function") savePrefs() } // la boucle choisie fait partie des réglages (et des scènes)
-  loopStop(); LOOP.id = id; LOOP.buf = null; LOOP.bpm = 0; $("qbpm").disabled = false; $("qbpmo").textContent = $("qbpm").value;
+  loopStop(); LOOP.id = id; LOOP.buf = null; LOOP.bpm = 0; LOOP.tr = {}; LOOP.cur = 0; LOOP.tok = (LOOP.tok || 0) + 1; modReset(); $("qbpm").disabled = false; $("qbpmo").textContent = $("qbpm").value;
   if (!id) { $("lpmsg").textContent = "Aucune boucle."; return }
   if (!ac) { $("lpmsg").textContent = "Boucle « " + id.slice(2).replace(/^.*\//, "") + " » : elle démarrera au premier toucher sur la page (le navigateur l’exige)."; return }
   $("lpmsg").textContent = "Analyse de la boucle…";
   try {
     const buf = await ac.decodeAudioData((await loopBytes(id)).slice(0)); if (LOOP.id !== id) return;
-    LOOP.buf = buf; Object.assign(LOOP, loopAnalyse(buf)); loopApplySync(announce); loopGate();
+    LOOP.buf = buf; Object.assign(LOOP, loopAnalyse(buf)); loopApplySync(announce); loopGate(); modPrepare();
   } catch (e) { $("lpmsg").textContent = "Boucle illisible : " + (e && e.message || e) }
 }
 async function loopList() { // boucles importées (mémoire de l’appareil) et boucles du dossier de l’appli
@@ -2890,8 +2969,20 @@ function loopWant(id) { // boucle demandée par des réglages rechargés (scène
   if (LOOP.listed) $("lpmsg").textContent = "Boucle « " + id.slice(2).replace(/^.*\//, "") + " » absente de cet appareil : importez-la, ou ajoutez-la au dossier « boucles » du site.";
 }
 $("lpid").addEventListener("change", () => loopWant($("lpid").value));
+{ // cadre Modulation (onglet Boucle)
+  $("lmsrc").replaceChildren(...SRC.slice(1).map(([k, n]) => new Option(n, k))); $("lmsrc").value = "y";
+  const vis = () => { const t = $("lmtrig").value; $("lmaxel").style.display = t === "axel" ? "" : "none"; $("lmpose").style.display = t === "pose" ? "" : "none"; $("lmseuil").style.display = t === "seuil" ? "" : "none"; $("lmfree").style.display = $("lmpath").value === "free" ? "" : "none" };
+  [["lmaxa", v => Math.round(v * 3.6 / 5) * 5 + "°"], ["lmaxw", v => (v / 10).toLocaleString("fr") + " s"], ["lmaxz", v => "×" + (v / 10).toLocaleString("fr")], ["lmph", v => v + " %"], ["lmpt", v => (v / 10).toLocaleString("fr") + " s"], ["lmth", v => v + " %"], ["lmdead", v => v + " s"], ["lmret", v => v ? v + " mesures" : "jamais"]]
+    .forEach(([id, f]) => { const u = () => { $(id + "o").textContent = f(+$(id).value) }; $(id).addEventListener("input", u); u() });
+  ["lmtrig", "lmpath"].forEach(id => $(id).addEventListener("change", () => { vis(); modPrepare() })); $("lmfree").addEventListener("change", modPrepare); ["lmsrc", "lmdir", "lmth"].forEach(id => $(id).addEventListener("change", () => { MOD.pv = null; MOD.armed = true })); vis();
+  const tb = document.createElement("div"); // icônes ⓘ, comme ailleurs
+  $("lmbox").querySelectorAll(".sl[title], label[title]").forEach((el, j) => { const b = document.createElement("button"); b.type = "button"; b.className = "tipbtn"; b.textContent = "ⓘ"; b.dataset.tip = "1"; b.setAttribute("aria-label", "Aide sur ce réglage");
+    b.style.cssText = "box-sizing:border-box;width:24px;min-width:24px;height:24px;min-height:24px;padding:0;margin:0 0 0 4px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:.85rem;line-height:1;vertical-align:middle";
+    b.addEventListener("click", e => { e.preventDefault(); e.stopPropagation(); if (typeof showTip !== "function") return; if (tipBox.style.display === "block" && tipBox.dataset.k === "lm" + j) hideTip(); else { tipBox.dataset.k = "lm" + j; showTip(el.title) } });
+    if (el.classList.contains("sl")) el.querySelector("span").appendChild(b); else el.insertAdjacentElement("afterend", b) });
+}
 /* ---------- Presets de boucle : la boucle, son calage, son volume, la place laissée aux instruments et ses interactions ---------- */
-const LP_KEY = "cvs_lpresets", LP_UI = ["lpid", "lpsync", "lpbars", "lpvol", "lpplace"], LP_MAP = ["lp_vol", "lp_bright", "lp_pan", "lp_rev"];
+const LP_KEY = "cvs_lpresets", LP_UI = ["lpid", "lpsync", "lpbars", "lpvol", "lpplace", "lmtrig", "lmaxa", "lmaxw", "lmaxz", "lmph", "lmpt", "lmsrc", "lmdir", "lmth", "lmpath", "lmfree", "lmdead", "lmret"], LP_MAP = ["lp_vol", "lp_bright", "lp_pan", "lp_rev"];
 const lpAll = () => { let U = null; try { U = JSON.parse(localStorage.getItem(LP_KEY) || "null") } catch (e) { } return U && typeof U === "object" ? U : {} };
 const lpStore = U => { try { localStorage.setItem(LP_KEY, JSON.stringify(U)) } catch (e) { } };
 function lpFill() { const U = lpAll(), sel = $("lpre"), N = Object.keys(U).sort((a, b) => a.localeCompare(b, "fr")); sel.replaceChildren(new Option("— choisir —", ""), ...N.map(n => new Option(n, n))); sel.value = U[$("lpn").value] ? $("lpn").value : "" }
@@ -2938,7 +3029,7 @@ function harmonyTick(now) {
     HA.go = true;
   }
   HA.i %= P.length;
-  const sc = $("scale").value, mode = $("hcoh").value || "safe", ton = (+$("tonic").value + HA.shift) % 12, pcs = (SCALES[sc] || SCALES.min).map(x => (ton + x) % 12), want = (ton + P[HA.i]) % 12;
+  const sc = $("scale").value, mode = $("hcoh").value || "safe", ton = (+$("tonic").value + HA.shift + KEYSH + 120) % 12, pcs = (SCALES[sc] || SCALES.min).map(x => (ton + x) % 12), want = (ton + P[HA.i]) % 12;
   HA.mode = mode; let desc = "";
   if (mode === "scale") { // ancien comportement : accord empilé en tierces dans la gamme choisie
     let bi = 0, bd = 99; pcs.forEach((p, j) => { const d = Math.min((p - want + 12) % 12, (want - p + 12) % 12); if (d < bd) { bd = d; bi = j } });
@@ -3106,7 +3197,7 @@ $("qsub").addEventListener("change", () => { QT0 = -1 });
     });
 
     /* ---------- Préférences mémorisées ---------- */
-    const PREF_KEY = "cerf-volant-prefs-v4", PREF_OLD = "cerf-volant-prefs-v3", PREF_IDS = ["ninst", "qsub", "qbpm", "qamt", "qswg", "lis", "seed", "kw", "kh", "fov", "tonic", "scale", "lpid", "lpsync", "lpbars", "lpvol", "lpplace", "lpn", "hon", "hprog", "hsrc", "hmod", "hdur", "hcoh", "tfgt", "tfgta", "tcw", "tcwa", "tshape", "tmvv", "tstab", "tprov", "tres", "tdz", "tdm", "tdn", "tdp", "tdl", "tdb", "tdk", ...INS_PREF];
+    const PREF_KEY = "cerf-volant-prefs-v4", PREF_OLD = "cerf-volant-prefs-v3", PREF_IDS = ["ninst", "qsub", "qbpm", "qamt", "qswg", "lis", "seed", "kw", "kh", "fov", "tonic", "scale", "lpid", "lpsync", "lpbars", "lpvol", "lpplace", "lpn", "lmtrig", "lmaxa", "lmaxw", "lmaxz", "lmph", "lmpt", "lmsrc", "lmdir", "lmth", "lmpath", "lmfree", "lmdead", "lmret", "hon", "hprog", "hsrc", "hmod", "hdur", "hcoh", "tfgt", "tfgta", "tcw", "tcwa", "tshape", "tmvv", "tstab", "tprov", "tres", "tdz", "tdm", "tdn", "tdp", "tdl", "tdb", "tdk", ...INS_PREF];
     let prefT = null, DEF = null; // DEF : valeurs d’usine de cette version, relevées avant de recharger quoi que ce soit
     const MAPF = { src: v => SRC.some(([k]) => k === v) ? v : null, inv: v => typeof v === "boolean" ? v : null, base: v => typeof v === "number" && v >= 0 && v <= 1 ? v : null, amt: v => typeof v === "number" && v >= 0 && v <= 2 ? v : null };
     function okVal(el, v) { // valeur rechargée acceptable pour ce réglage, sinon null
