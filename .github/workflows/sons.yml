@@ -1,12 +1,13 @@
-# Recrée instruments/liste.json (le sommaire lu par l'appli) à chaque push qui touche le dossier instruments/.
-# Un sous-dossier par instrument : ses fichiers audio, nommés avec leur note (gong_C3.wav, voix_A4.mp3…),
-# et éventuellement reglages.json (un instrument exporté depuis l'appli, ou ses seuls réglages).
-# Nom affiché = nom du sous-dossier, « _ » remplacés par des espaces.
-name: Liste des instruments
+# Recrée sons/liste.json (le sommaire lu par l'appli) à chaque push qui touche le dossier sons/.
+# Un sous-dossier par son : ses fichiers audio, nommés avec leur note (gong_C3.wav, voix_A4.mp3…),
+# et éventuellement son.json : { "raw": "1" } pour jouer les échantillons tels quels (sans transposition).
+# Nom affiché = nom du sous-dossier, « _ » remplacés par des espaces. Les fichiers posés directement dans sons/
+# (shakuhachi intégré) ne sont pas concernés.
+name: Liste des sons
 on:
   push:
     branches: [main]
-    paths: ['instruments/**', '!instruments/liste.json']
+    paths: ['sons/**', '!sons/liste.json']
   workflow_dispatch:
 permissions:
   contents: write
@@ -15,12 +16,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Recréer instruments/liste.json
+      - name: Recréer sons/liste.json
         run: |
           python3 - <<'PY'
           import json, os
           ext = ('.mp3', '.wav', '.ogg', '.oga', '.m4a', '.aac', '.flac', '.opus', '.webm')
-          d = 'instruments'
+          d = 'sons'
           os.makedirs(d, exist_ok=True)
           out = []
           for sub in sorted(os.listdir(d), key=str.lower):
@@ -30,15 +31,15 @@ jobs:
               files = sorted((f for f in os.listdir(p) if f.lower().endswith(ext)), key=str.lower)
               if not files:
                   continue
-              reg = 'reglages.json' if os.path.isfile(os.path.join(p, 'reglages.json')) else None
+              reg = 'son.json' if os.path.isfile(os.path.join(p, 'son.json')) else None
               out.append({"nom": sub.replace('_', ' ').strip(), "dossier": sub, "fichiers": files, "reglages": reg})
           with open(os.path.join(d, 'liste.json'), 'w', encoding='utf-8') as fh:
               fh.write(json.dumps(out, ensure_ascii=False, indent=1) + '\n')
-          print(len(out), 'instrument(s)')
+          print(len(out), 'son(s)')
           PY
       - name: Enregistrer si la liste a changé
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898099+github-actions[bot]@users.noreply.github.com"
-          git add instruments/liste.json
-          git diff --cached --quiet || (git commit -m "Mise à jour de la liste des instruments" && git push)
+          git add sons/liste.json
+          git diff --cached --quiet || (git commit -m "Mise à jour de la liste des sons" && git push)
