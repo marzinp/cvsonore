@@ -4,7 +4,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Cerf-volant sonore v5.62</title>
+  <title>Cerf-volant sonore v5.63</title>
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap"
     rel="stylesheet">
   <style>
@@ -319,7 +319,7 @@
 
 <body>
   <main>
-    <h1>Cerf-volant sonore <small style="font-size:.5em;font-weight:400;opacity:.6">v5.62</small></h1>
+    <h1>Cerf-volant sonore <small style="font-size:.5em;font-weight:400;opacity:.6">v5.63</small></h1>
     <p class="sub">Choisissez une source, cliquez les sommets du cerf-volant pour l’identifier, puis écoutez-le jouer.</p>
 
     <div class="layout">
@@ -1807,6 +1807,7 @@ function panelHTML(n) {
       <p class="sub" id="${p}midiSt" style="margin:6px 0 0;font-size:.8rem"></p>
     </div>
     <div id="${p}sfbox" style="display:none;margin-top:8px">
+      <div class="mh"><input id="${p}sfq" type="search" placeholder="Rechercher un patch… (ex. : str ens, flute, gong)" aria-label="Rechercher un patch de la banque" title="Tapez un ou plusieurs débuts de mots : la liste ne garde que les patchs qui les contiennent (majuscules et accents ignorés). Entrée choisit le premier." style="flex:1 1 100%;min-width:0" autocomplete="off"></div>
       <div class="mh"><label style="flex:1 1 100%">Preset <select id="${p}sfp" style="flex:1" aria-label="Preset SoundFont"></select></label></div>
       <input type="hidden" id="${p}sfkey" value="">
       <p class="sub" id="${p}sfst" style="margin:6px 0 0;font-size:.8rem"></p>
@@ -2784,7 +2785,7 @@ async function loadSF(ab, name, fresh) {
   const keys = new Set(sorted.map(p => p.bank + ":" + p.num));
   INS.forEach(I => {
     const sel = EL(I, "sfp"), kh = EL(I, "sfkey");
-    sel.replaceChildren(...[...groups.values()].map(og => og.cloneNode(true)));
+    I.sfGroups = [...groups.values()]; EL(I, "sfq").value = ""; sel.replaceChildren(...I.sfGroups.map(og => og.cloneNode(true)));
     let k = keys.has(kh.value) ? kh.value : "";
     if (!k) { const d = "0:" + IDEF[I.n].prog; k = keys.has(d) ? d : sorted[0].bank + ":" + sorted[0].num }
     if (k !== kh.value) { kh.value = k; kh.dispatchEvent(new Event("input", { bubbles: true })) }
@@ -3120,7 +3121,17 @@ INS.forEach(I => {
   ["midiProg", "midiOut"].forEach(id => EL(I, id).addEventListener("change", () => midiProgram(I))); EL(I, "midiCh").addEventListener("change", () => { midiPanic(I); midiProgram(I); percUI(I) });
   EL(I, "midiTest").addEventListener("click", () => midiNote(I, 62, .8, 0, .8));
   EL(I, "file").addEventListener("change", e => { const F = [...e.target.files]; e.target.value = ""; sndNew(I, F) });
-  EL(I, "sfp").addEventListener("change", () => { EL(I, "sfkey").value = EL(I, "sfp").value; sfSelect(I); percUI(I) });
+  EL(I, "sfp").addEventListener("change", () => { if (!EL(I, "sfp").value) return; EL(I, "sfkey").value = EL(I, "sfp").value; sfSelect(I); percUI(I) });
+  { // recherche dans la banque : la liste ne garde que les patchs dont le nom contient tous les mots tapés
+    const q = EL(I, "sfq"), sel = EL(I, "sfp"), norm = t => t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+    const filt = () => { if (!I.sfGroups) return; const W = norm(q.value).split(/\s+/).filter(Boolean); let n = 0, first = null;
+      const G = I.sfGroups.map(og => { const g = og.cloneNode(false); [...og.children].forEach(o => { const t = norm(o.textContent + " " + og.label); if (W.every(w => t.includes(w))) { g.appendChild(o.cloneNode(true)); n++; if (!first) first = o.value } }); return g }).filter(g => g.children.length);
+      if (!W.length) { sel.replaceChildren(...I.sfGroups.map(og => og.cloneNode(true))); sel.value = EL(I, "sfkey").value; return first }
+      sel.replaceChildren(new Option(n ? "— " + n + " patch" + (n > 1 ? "s" : "") + " : choisissez —" : "— aucun patch ne correspond —", ""), ...G); sel.value = ""; return first };
+    q.addEventListener("input", filt);
+    q.addEventListener("keydown", e => { if (e.key !== "Enter") return; e.preventDefault(); const f = filt(); if (!f) return; sel.value = f; sel.dispatchEvent(new Event("change", { bubbles: true })); sel.dispatchEvent(new Event("input", { bubbles: true })) });
+    sel.addEventListener("change", () => { if (sel.value && q.value) { const k = sel.value; q.value = ""; filt(); sel.value = k } }); // patch choisi : la liste complète revient, sur ce patch
+  }
   EL(I, "sfkey").addEventListener("change", () => { if (SF) EL(I, "sfp").value = EL(I, "sfkey").value; sfSelect(I); percUI(I) });
   { // une note d’essai quand on choisit à la main (case « Boutons d’écoute », à l’arrêt seulement) : milieu de la tessiture, borne réglée, pièce de percussion cochée
     const tryNote = (e, m) => { if (!e.isTrusted || !document.body.classList.contains("audok") || audBusy() || AUD) return; startAudio(); let n = 0;
