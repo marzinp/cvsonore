@@ -4,7 +4,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Cerf-volant sonore v5.63</title>
+  <title>Cerf-volant sonore v5.64</title>
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap"
     rel="stylesheet">
   <style>
@@ -302,6 +302,16 @@
     #fsb:hover,#mkb:hover{opacity:1}
     #mkb{position:absolute;right:52px;top:8px;z-index:5;padding:4px 9px;font-size:1.05rem;line-height:1;opacity:.75;background:rgba(0,0,0,.45);color:#fff;border:1px solid rgba(255,255,255,.35)}
     #mkb.off{text-decoration:line-through;opacity:.55}
+    .sfpb{flex:1;min-width:0;text-align:left;font-weight:400;background:var(--panel,#fff);color:inherit;border:1px solid rgba(128,128,128,.4);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .sfpb::after{content:" ▾";opacity:.6}
+    .sfpop{position:absolute;left:0;right:0;top:100%;z-index:60;background:var(--panel,#fff);border:1px solid rgba(128,128,128,.4);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.18);padding:6px;max-height:min(60vh,420px);display:flex;flex-direction:column}
+    .sfpop[hidden]{display:none}
+    .sfpop input{width:100%;box-sizing:border-box;margin-bottom:6px}
+    .sfpl{overflow:auto;flex:1}
+    .sfpl .g{font-size:.75rem;color:var(--mute);padding:6px 6px 2px;position:sticky;top:0;background:var(--panel,#fff)}
+    .sfpl .o{padding:5px 8px;border-radius:6px;cursor:pointer;font-size:.9rem}
+    .sfpl .o.act{background:rgba(15,120,110,.15)}
+    .sfpl .o.cur{font-weight:600}
     .stage.nomark:not(.cal) #msg,.stage.nomark:not(.cal) #bgbadge,.stage.nomark:not(.cal) #bgring{display:none!important}
     .sec{margin:0}
     .sec>summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:8px;user-select:none}
@@ -319,7 +329,7 @@
 
 <body>
   <main>
-    <h1>Cerf-volant sonore <small style="font-size:.5em;font-weight:400;opacity:.6">v5.63</small></h1>
+    <h1>Cerf-volant sonore <small style="font-size:.5em;font-weight:400;opacity:.6">v5.64</small></h1>
     <p class="sub">Choisissez une source, cliquez les sommets du cerf-volant pour l’identifier, puis écoutez-le jouer.</p>
 
     <div class="layout">
@@ -1807,8 +1817,8 @@ function panelHTML(n) {
       <p class="sub" id="${p}midiSt" style="margin:6px 0 0;font-size:.8rem"></p>
     </div>
     <div id="${p}sfbox" style="display:none;margin-top:8px">
-      <div class="mh"><input id="${p}sfq" type="search" placeholder="Rechercher un patch… (ex. : str ens, flute, gong)" aria-label="Rechercher un patch de la banque" title="Tapez un ou plusieurs débuts de mots : la liste ne garde que les patchs qui les contiennent (majuscules et accents ignorés). Entrée choisit le premier." style="flex:1 1 100%;min-width:0" autocomplete="off"></div>
-      <div class="mh"><label style="flex:1 1 100%">Preset <select id="${p}sfp" style="flex:1" aria-label="Preset SoundFont"></select></label></div>
+      <div class="mh" style="position:relative"><span>Preset</span><select id="${p}sfp" hidden aria-hidden="true"></select><button type="button" id="${p}sfpb" class="sfpb" aria-haspopup="listbox" aria-expanded="false" title="Choisir un patch de la banque : la liste s’ouvre avec une recherche en tête (tapez un ou plusieurs mots ; ↑ ↓ puis Entrée, ou touchez un patch ; Échap pour fermer)">—</button>
+        <div id="${p}sfpop" class="sfpop" hidden><input id="${p}sfq" type="search" placeholder="Rechercher… (ex. : str ens, flute, bell)" aria-label="Rechercher un patch" autocomplete="off"><div class="sfpl" role="listbox"></div></div></div>
       <input type="hidden" id="${p}sfkey" value="">
       <p class="sub" id="${p}sfst" style="margin:6px 0 0;font-size:.8rem"></p>
     </div>
@@ -2785,11 +2795,11 @@ async function loadSF(ab, name, fresh) {
   const keys = new Set(sorted.map(p => p.bank + ":" + p.num));
   INS.forEach(I => {
     const sel = EL(I, "sfp"), kh = EL(I, "sfkey");
-    I.sfGroups = [...groups.values()]; EL(I, "sfq").value = ""; sel.replaceChildren(...I.sfGroups.map(og => og.cloneNode(true)));
+    I.sfGroups = [...groups.values()]; sel.replaceChildren(...I.sfGroups.map(og => og.cloneNode(true)));
     let k = keys.has(kh.value) ? kh.value : "";
     if (!k) { const d = "0:" + IDEF[I.n].prog; k = keys.has(d) ? d : sorted[0].bank + ":" + sorted[0].num }
     if (k !== kh.value) { kh.value = k; kh.dispatchEvent(new Event("input", { bubbles: true })) }
-    sel.value = k; I.sfZ = null; I.sfName = "";
+    sel.value = k; I.sfZ = null; I.sfName = ""; if (I.sfLab) I.sfLab();
   });
   INS.forEach(I => {
     const s = EL(I, "snd");
@@ -2807,7 +2817,7 @@ $("f_sf").addEventListener("change", async e => {
 $("sfx").addEventListener("click", () => {
   SF = null; SFBUF.clear(); clearStored("sf2");
   INS.forEach(I => {
-    I.sfZ = null; I.sfName = ""; EL(I, "sfp").replaceChildren(); EL(I, "sfst").textContent = "";
+    I.sfZ = null; I.sfName = ""; I.sfGroups = null; EL(I, "sfp").replaceChildren(); if (I.sfLab) I.sfLab(); EL(I, "sfst").textContent = "";
     if (EL(I, "snd").value === "sf2") { EL(I, "snd").value = IDEF[I.n].snd; EL(I, "snd").dispatchEvent(new Event("change", { bubbles: true })) }
   });
   $("sfmsg").textContent = "Banque SoundFont retirée.";
@@ -3122,17 +3132,28 @@ INS.forEach(I => {
   EL(I, "midiTest").addEventListener("click", () => midiNote(I, 62, .8, 0, .8));
   EL(I, "file").addEventListener("change", e => { const F = [...e.target.files]; e.target.value = ""; sndNew(I, F) });
   EL(I, "sfp").addEventListener("change", () => { if (!EL(I, "sfp").value) return; EL(I, "sfkey").value = EL(I, "sfp").value; sfSelect(I); percUI(I) });
-  { // recherche dans la banque : la liste ne garde que les patchs dont le nom contient tous les mots tapés
-    const q = EL(I, "sfq"), sel = EL(I, "sfp"), norm = t => t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-    const filt = () => { if (!I.sfGroups) return; const W = norm(q.value).split(/\s+/).filter(Boolean); let n = 0, first = null;
-      const G = I.sfGroups.map(og => { const g = og.cloneNode(false); [...og.children].forEach(o => { const t = norm(o.textContent + " " + og.label); if (W.every(w => t.includes(w))) { g.appendChild(o.cloneNode(true)); n++; if (!first) first = o.value } }); return g }).filter(g => g.children.length);
-      if (!W.length) { sel.replaceChildren(...I.sfGroups.map(og => og.cloneNode(true))); sel.value = EL(I, "sfkey").value; return first }
-      sel.replaceChildren(new Option(n ? "— " + n + " patch" + (n > 1 ? "s" : "") + " : choisissez —" : "— aucun patch ne correspond —", ""), ...G); sel.value = ""; return first };
-    q.addEventListener("input", filt);
-    q.addEventListener("keydown", e => { if (e.key !== "Enter") return; e.preventDefault(); const f = filt(); if (!f) return; sel.value = f; sel.dispatchEvent(new Event("change", { bubbles: true })); sel.dispatchEvent(new Event("input", { bubbles: true })) });
-    sel.addEventListener("change", () => { if (sel.value && q.value) { const k = sel.value; q.value = ""; filt(); sel.value = k } }); // patch choisi : la liste complète revient, sur ce patch
+  { // liste des patchs avec recherche en tête : on touche, la liste s’ouvre, on tape un ou plusieurs mots (majuscules et accents ignorés)
+    const sel = EL(I, "sfp"), btn = EL(I, "sfpb"), pop = EL(I, "sfpop"), q = EL(I, "sfq"), lst = pop.querySelector(".sfpl"), norm = t => t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+    let items = [], act = -1;
+    const lab = () => { const o = sel.selectedOptions[0]; btn.textContent = o ? o.textContent : (SF ? "—" : "Aucune banque chargée") };
+    const draw = () => { const W = norm(q.value).split(/\s+/).filter(Boolean), G = I.sfGroups || []; items = []; const frag = document.createDocumentFragment();
+      G.forEach(og => { const os = [...og.children].filter(o => { const t = norm(o.textContent + " " + og.label); return W.every(w => t.includes(w)) }); if (!os.length) return;
+        if (G.length > 1) { const h = document.createElement("div"); h.className = "g"; h.textContent = og.label; frag.appendChild(h) }
+        os.forEach(o => { const d = document.createElement("div"); d.className = "o" + (o.value === sel.value ? " cur" : ""); d.textContent = o.textContent; d.setAttribute("role", "option"); d.dataset.v = o.value; d.dataset.i = items.length; items.push(d); frag.appendChild(d) }) });
+      if (!items.length) { const d = document.createElement("div"); d.className = "g"; d.textContent = I.sfGroups ? "Aucun patch ne correspond." : "Chargez d’abord une banque de sons."; frag.appendChild(d) }
+      lst.replaceChildren(frag); setAct(W.length ? 0 : items.findIndex(d => d.dataset.v === sel.value)) };
+    const setAct = i => { if (act >= 0 && items[act]) items[act].classList.remove("act"); act = Math.max(-1, Math.min(items.length - 1, i)); if (act >= 0) { items[act].classList.add("act"); items[act].scrollIntoView({ block: "nearest" }) } };
+    const close = () => { pop.hidden = true; btn.setAttribute("aria-expanded", "false") };
+    const open = () => { if (!pop.hidden) { close(); return } q.value = ""; pop.hidden = false; btn.setAttribute("aria-expanded", "true"); draw(); q.focus() };
+    const pick = v => { if (!v) return; sel.value = v; sel.dispatchEvent(new Event("change", { bubbles: true })); sel.dispatchEvent(new Event("input", { bubbles: true })); close(); lab(); btn.focus() };
+    btn.addEventListener("click", e => { e.stopPropagation(); open() });
+    q.addEventListener("input", draw);
+    q.addEventListener("keydown", e => { if (e.key === "ArrowDown") { e.preventDefault(); setAct(act + 1) } else if (e.key === "ArrowUp") { e.preventDefault(); setAct(act - 1) } else if (e.key === "Enter") { e.preventDefault(); if (items[act]) pick(items[act].dataset.v) } else if (e.key === "Escape") { e.preventDefault(); close(); btn.focus() } });
+    lst.addEventListener("click", e => { const d = e.target.closest(".o"); if (d) pick(d.dataset.v) });
+    pop.addEventListener("click", e => e.stopPropagation()); document.addEventListener("click", () => { if (!pop.hidden) close() });
+    sel.addEventListener("change", lab); I.sfLab = lab; lab();
   }
-  EL(I, "sfkey").addEventListener("change", () => { if (SF) EL(I, "sfp").value = EL(I, "sfkey").value; sfSelect(I); percUI(I) });
+  EL(I, "sfkey").addEventListener("change", () => { if (SF) EL(I, "sfp").value = EL(I, "sfkey").value; if (I.sfLab) I.sfLab(); sfSelect(I); percUI(I) });
   { // une note d’essai quand on choisit à la main (case « Boutons d’écoute », à l’arrêt seulement) : milieu de la tessiture, borne réglée, pièce de percussion cochée
     const tryNote = (e, m) => { if (!e.isTrusted || !document.body.classList.contains("audok") || audBusy() || AUD) return; startAudio(); let n = 0;
       const go = () => { const sv = EL(I, "snd").value; if ((/^Chargement/.test(EL(I, "sfst").textContent) || (isSet(sv) && !SBANK[sv] && sndDef(sv))) && n++ < 40) { setTimeout(go, 100); return } try { if (I.vol) { QT = 0; play(I, m(), .8, +EL(I, "pan").value / 100, .9) } } catch (x) { } }; // patch de banque : on attend qu’il soit chargé
