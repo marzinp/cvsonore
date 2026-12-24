@@ -4,7 +4,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Cerf-volant sonore v5.61</title>
+  <title>Cerf-volant sonore v5.62</title>
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap"
     rel="stylesheet">
   <style>
@@ -319,7 +319,7 @@
 
 <body>
   <main>
-    <h1>Cerf-volant sonore <small style="font-size:.5em;font-weight:400;opacity:.6">v5.61</small></h1>
+    <h1>Cerf-volant sonore <small style="font-size:.5em;font-weight:400;opacity:.6">v5.62</small></h1>
     <p class="sub">Choisissez une source, cliquez les sommets du cerf-volant pour l’identifier, puis écoutez-le jouer.</p>
 
     <div class="layout">
@@ -2100,7 +2100,8 @@ function phraseTick(I, perc, k, mode) {
   if (!I.Q) I.Q = [];
   const early = e => !e.p && !e.a && I.lastM != null && gapList(I).some(g => g !== "leap") && Math.abs(melNote(I, k, e).m - I.lastM) >= 7; // grand écart annoncé : la note part plus tôt pour laisser la place à la fusée ou à l’arpège
   while (I.Q.length && (I.Q[0].t - now < .12 || (I.Q[0].t - now < .24 && early(I.Q[0])))) { const e = I.Q.shift(); if (e.t > now - .05 && !(AUD && audGap(e.t))) (e.p ? percEmit : e.a ? arpEmit : melEmit)(I, k, e) }
-  if (I.schedBar == null || I.schedBar < cur) I.schedBar = cur; // départ (ou retour) : on attend la mesure suivante
+  if (I.schedBar == null) I.schedBar = cur - 1; // départ, reprise ou changement de mode : la mesure en cours est jouée tout de suite (ses notes déjà passées sont sautées)
+  else if (I.schedBar < cur) I.schedBar = cur; // retard (page ralentie) : on reprend à la mesure suivante
   const nb = I.schedBar + 1, tb = G.t0 + nb * G.bar; if (tb - now > .3) return;
   I.schedBar = nb; DIAG.lastOk = performance.now(); const lpf = LOOP.buf && !AUD ? +$("lpplace").value / 100 : 0; // mesure prise en charge (même silencieuse : respiration voulue)
   const pSil = Math.max(0, Math.min(.95, k("sil") + .5 * (AUD ? 0 : +EL(I, "sila").value / 100) * (I.silE || 0) * Math.max(.3, k("sil") * 2) + .25 * lpf));
@@ -2168,7 +2169,7 @@ function arpNotes(I, k) { // échelle de l’arpège au moment de jouer (accord 
 }
 function arpEmit(I, k, e) {
   const at = arpNotes(I, k), rate = k("rate"), A = I.ar, n = A ? A.rh.length : 8, ratio = arpD(rate) / n;
-  const strong = e.pos % e.beat === 0, vol = liveVol(k) * (e.pos === 0 ? 1 : strong ? .85 : .7), pan = livePan(I, k), lf = .25 + 1.6 * k("len");
+  const strong = e.pos % e.beat === 0, vol = liveVol(k) * (e.pos === 0 ? 1.1 : strong ? 1 : .9), pan = livePan(I, k), lf = .25 + 1.6 * k("len");
   if (ratio < .6 && !strong && Math.random() < Math.min(1, (.6 - ratio) * 2.5 + .3)) return; // vol calme : les notes faibles sautent (jamais les temps)
   if (ratio > 1.6 && e.len >= 2) { const h = e.len / 2 * e.unit; playAt(I, e.t, at(e.d), vol, pan, Math.max(.08, h * lf)); if (!(AUD && audGap(e.t + h))) playAt(I, e.t + h, at(e.d2), vol * .8, pan, Math.max(.08, h * lf)); return } // vol vif : la note se dédouble
   playAt(I, e.t, at(e.d), vol, pan, Math.max(.1, e.len * e.unit * lf));
@@ -2196,7 +2197,7 @@ function melodyBar(I, k, G, tb, pSil, lpf) {
   I.motif = { rhythm, steps, start: I.deg, lvl };
   let u = 0, d = I.deg, seen = 0; const nOn = rhythm.filter(x => x > 0).length;
   rhythm.forEach((x, i) => {
-    if (x > 0) { d = Math.max(0, Math.min(L - 1, d + steps[i])); seen++; if (Math.random() >= pSil * .25) I.Q.push({ t: swing16(tb + u * unit, unit, u), dp: d, tp: tgt, L, cad: last && seen === nOn, acc: seen === 1 ? 1 : .8 - .15 * seen / nOn, dur: x * unit }) }
+    if (x > 0) { d = Math.max(0, Math.min(L - 1, d + steps[i])); seen++; if (Math.random() >= pSil * .25) I.Q.push({ t: swing16(tb + u * unit, unit, u), dp: d, tp: tgt, L, cad: last && seen === nOn, acc: seen === 1 ? 1.1 : 1 - .12 * seen / nOn, dur: x * unit }) }
     u += Math.abs(x);
   });
   I.deg = d; I.phLeft--; I.rest = last && Math.random() < .25 + .5 * pSil + .3 * lpf ? 1 + (Math.random() < .3 ? 1 : 0) : 0; // respiration d’une ou deux mesures, seulement en fin de phrase
@@ -3101,6 +3102,7 @@ INS.forEach(I => {
   EL(I, "dur").addEventListener("input", () => EL(I, "duro").textContent = EL(I, "dur").value + " s");
   EL(I, "th").addEventListener("input", () => EL(I, "tho").textContent = EL(I, "th").value + " %");
   EL(I, "vol").addEventListener("input", () => { EL(I, "volo").textContent = EL(I, "vol").value; setVol(); midiVol(I) });
+  EL(I, "mode").addEventListener("change", () => { I.Q = []; I.schedBar = null; I.rest = 0; I.phLeft = 0 }); // nouveau mode : on repart tout de suite, sans les notes prévues par l’ancien
   EL(I, "sila").addEventListener("input", () => { EL(I, "silao").textContent = EL(I, "sila").value });
   [["evaxw", v => (v / 10).toLocaleString("fr") + " s"], ["evaxz", v => "×" + (v / 10).toLocaleString("fr")], ["evaxa", v => v < 0 ? "auto" : v * 10 + " ms"], ["evhy", v => v + " %"], ["evnu", v => v + " %"], ["evlo", v => EL(I, "evsrc").value === "ax" ? Math.round(v * 3.6 / 5) * 5 + "°" : v + " %"], ["evhi", v => EL(I, "evsrc").value === "ax" ? Math.round(v * 3.6 / 5) * 5 + "°" : v + " %"], ["evn", v => v], ["evdead", v => (v / 10).toLocaleString("fr") + " s"]].forEach(([id, f]) => { const u = () => { EL(I, id + "o").textContent = f(+EL(I, id).value); evTicks(I); I.ev = null }; EL(I, id).addEventListener("input", u); u() });
   EL(I, "twsrc").addEventListener("change", () => { EL(I, "twsrc").dataset.v = EL(I, "twsrc").value; twOpts() });
