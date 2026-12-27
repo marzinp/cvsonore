@@ -4,7 +4,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Cerf-volant sonore v5.69</title>
+  <title>Cerf-volant sonore v5.70</title>
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap"
     rel="stylesheet">
   <style>
@@ -329,7 +329,7 @@
 
 <body>
   <main>
-    <h1>Cerf-volant sonore <small style="font-size:.5em;font-weight:400;opacity:.6">v5.69</small></h1>
+    <h1>Cerf-volant sonore <small style="font-size:.5em;font-weight:400;opacity:.6">v5.70</small></h1>
     <p class="sub">Choisissez une source, cliquez les sommets du cerf-volant pour l’identifier, puis écoutez-le jouer.</p>
 
     <div class="layout">
@@ -3856,7 +3856,8 @@ function vizOut() { const cv = $("viz");
 window.cvsVizStep = () => { if (performance.now() - (VIZ.rafT || 0) > 120) try { vizFrame() } catch (e) { } }; // même relais pour le visuel
 setInterval(() => window.cvsVizStep(), 40);
 { // réglages du visuel
-  const showC = () => { $("vizcbox").style.display = $("vizsel").value === "custom" ? "" : "none"; $("viznl").style.display = /^(box|brown)$/.test($("vizsel").value) ? "" : "none"; if ($("vizsel").value.startsWith("fx:") && $("vizmode").value === "mix") { $("vizmode").value = "viz"; $("vizmode").dispatchEvent(new Event("input", { bubbles: true })) } }; showC(); // un effet vidéo part déjà de l’image : pas d’incrustation
+  const showC = () => { $("vizcbox").style.display = $("vizsel").value === "custom" ? "" : "none"; $("viznl").style.display = /^(box|brown)$/.test($("vizsel").value) ? "" : "none"; $("vizmode").querySelector('option[value="mix"]').hidden = $("vizsel").value.startsWith("fx:"); // un effet vidéo contient déjà l’image : pas d’incrustation
+  if ($("vizsel").value.startsWith("fx:") && $("vizmode").value === "mix") { $("vizmode").value = "viz"; $("vizmode").dispatchEvent(new Event("input", { bubbles: true })) } }; showC(); // un effet vidéo part déjà de l’image : pas d’incrustation
   try { $("vizcode").value = localStorage.getItem("cvs_vizcode") || VIZ_HALO } catch (e) { $("vizcode").value = VIZ_HALO }
   ["vizsel", "vizmode"].forEach(id => $(id).addEventListener("change", () => { showC(); VIZ.key = ""; if (vizOn()) startAudio() }));
   $("vizapply").addEventListener("click", () => { try { localStorage.setItem("cvs_vizcode", $("vizcode").value) } catch (e) { } VIZ.key = ""; if ($("vizmode").value === "video") { $("vizmode").value = "viz"; $("vizmode").dispatchEvent(new Event("change", { bubbles: true })); $("vizmode").dispatchEvent(new Event("input", { bubbles: true })) } setTimeout(() => { if (!$("vizmsg").textContent) $("vizmsg").textContent = "Shader appliqué." }, 300) });
