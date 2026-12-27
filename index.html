@@ -4,7 +4,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Cerf-volant sonore v5.72</title>
+  <title>Cerf-volant sonore v5.73</title>
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap"
     rel="stylesheet">
   <style>
@@ -329,7 +329,7 @@
 
 <body>
   <main>
-    <h1>Cerf-volant sonore <small style="font-size:.5em;font-weight:400;opacity:.6">v5.72</small></h1>
+    <h1>Cerf-volant sonore <small style="font-size:.5em;font-weight:400;opacity:.6">v5.73</small></h1>
     <p class="sub">Choisissez une source, cliquez les sommets du cerf-volant pour l’identifier, puis écoutez-le jouer.</p>
 
     <div class="layout">
@@ -411,7 +411,7 @@
     </details>
 </details>
     <details class="sec" data-sec="visuel"><summary><h2>Visuel</h2></summary>
-      <div class="mh"><label title="Ce qui est au fond de l’image (zone vidéo, enregistrement, fenêtre projecteur) : la vidéo avec le suivi, un effet vidéo (fabriqué à partir de la caméra ou de la vidéo en lecture), ou du noir. Le suivi du cerf-volant continue dans tous les cas.">Fond <select id="vizbg"><option value="video">vidéo et suivi</option><option value="black">noir</option><optgroup label="Effets vidéo (caméra ou vidéo en lecture)"><option value="fx:echo">Rémanence</option><option value="fx:kaleido">Kaléidoscope</option><option value="fx:edges">Contours lumineux</option><option value="fx:waves">Ondes</option><option value="fx:chroma">Couleurs</option><option value="fx:focus">Halo sur l’image</option></optgroup></select></label><label title="Le visuel posé par-dessus le fond (mélange « écran » : le noir du visuel laisse voir le fond). Piloté par le son de l’appli, le cerf-volant (position, vitesse, orientation, Axel), les notes jouées et la tonalité.">Par-dessus <select id="vizsel"><option value="none">aucun</option><optgroup label="Visuels"><option value="2am">2AM (P. Marzin, d’après I. Quilez)</option><option value="sillage">Sillage du cerf-volant</option><option value="paint">Light painting</option><option value="halo">Halo du cerf-volant</option></optgroup><optgroup label="Particules"><option value="box">Boîte à particules</option><option value="brown">Champ brownien</option><option value="swarm">Essaim</option><option value="notes">Bouffées de notes</option><option value="grav">Gravité</option><option value="snow">Neige</option><option value="tear">Image arrachée</option></optgroup><optgroup label="Peinture"><option value="ink">Encres</option></optgroup><option value="custom">Mon shader…</option></select></label><label id="vizdl" title="Dosage du visuel par-dessus le fond : 0 = invisible, 1 = plein.">Dosage <input type="range" id="vizdose" min="0" max="1" step=".05" value="1"></label><input type="hidden" id="vizp" value="{}"></div><div id="vizpbox"></div>
+      <div class="mh"><label title="Ce qui est au fond de l’image (zone vidéo, enregistrement, fenêtre projecteur) : la vidéo avec le suivi, un effet vidéo (fabriqué à partir de la caméra ou de la vidéo en lecture), ou du noir. Le suivi du cerf-volant continue dans tous les cas.">Fond <select id="vizbg"><option value="video">vidéo et suivi</option><option value="black">noir</option><optgroup label="Effets vidéo (caméra ou vidéo en lecture)"><option value="fx:echo">Rémanence</option><option value="fx:kaleido">Kaléidoscope</option><option value="fx:edges">Contours lumineux</option><option value="fx:waves">Ondes</option><option value="fx:chroma">Couleurs</option><option value="fx:focus">Halo sur l’image</option></optgroup></select></label><label title="Le visuel posé par-dessus le fond (mélange « écran » : le noir du visuel laisse voir le fond). Piloté par le son de l’appli, le cerf-volant (position, vitesse, orientation, Axel), les notes jouées et la tonalité.">Par-dessus <select id="vizsel"><option value="none">aucun</option><optgroup label="Visuels"><option value="2am">2AM (P. Marzin, d’après I. Quilez)</option><option value="sillage">Sillage du cerf-volant</option><option value="paint">Light painting</option><option value="halo">Halo du cerf-volant</option></optgroup><optgroup label="Particules"><option value="box">Boîte à particules</option><option value="brown">Champ brownien</option><option value="swarm">Essaim</option><option value="notes">Bouffées de notes</option><option value="grav">Gravité</option><option value="snow">Neige</option><option value="tear">Image arrachée</option></optgroup><optgroup label="Peinture"><option value="ink">Encres</option><option value="liq">Image liquide</option></optgroup><option value="custom">Mon shader…</option></select></label><label id="vizdl" title="Dosage du visuel par-dessus le fond : 0 = invisible, 1 = plein.">Dosage <input type="range" id="vizdose" min="0" max="1" step=".05" value="1"></label><input type="hidden" id="vizp" value="{}"></div><div id="vizpbox"></div>
       <div class="mh"><label title="Résolution du visuel : plus basse, il demande moins à la carte graphique (utile sur téléphone, pour ne pas ralentir le suivi).">Résolution <select id="vizres"><option value="1">pleine</option><option value=".5" selected>moitié</option><option value=".33">tiers</option></select></label><button id="vizclr" style="display:none" title="Efface le dessin du light painting (on repart d’une toile noire).">Effacer le dessin</button><label id="viznl" title="Visuels à particules : nombre de particules (moins = plus léger pour le téléphone)">Particules <select id="vizn"><option value="2000">2 000</option><option value="4000" selected>4 000</option><option value="8000">8 000</option></select></label>
         <button id="vizwin" title="Ouvre une seconde fenêtre qui montre l’image choisie, à placer sur le projecteur (double-clic ou bouton dans cette fenêtre : plein écran). L’appli et ses réglages restent sur cet écran.">Fenêtre projecteur</button></div>
       <div id="vizcbox" style="display:none">
@@ -3688,7 +3688,8 @@ const VIZP = {
   "fx:focus": [["r", "Taille du halo", .3, 3, .01, 1, "Rayon de la zone éclairée autour du cerf-volant."], ["k", "Noirceur du fond", 0, 1, .01, .75, "0 : fond intact ; 1 : fond noir."], ["snd", "Part du son", 0, 2, .01, 1, "Le volume et les notes agrandissent le halo."], ["ds", "Décoloration du fond", 0, 1, .01, 1, "Le fond passe en noir et blanc."]],
   "paint": [["per", "Persistance (s)", 1, 60, 1, 20, "Temps pour que le tracé s’efface ; 60 = il reste (bouton « Effacer le dessin »)."], ["w", "Épaisseur", .3, 4, .05, 1, "Largeur du pinceau (s’épaissit avec la vitesse et sur les notes)."], ["col", "Couleur : tonalité / vitesse / note / blanc", 0, 3, 1, 0, "0 : tonalité et hauteur ; 1 : vitesse (bleu lent, rouge rapide) ; 2 : hauteur de la note jouée ; 3 : blanc."], ["gl", "Lueur", 0, 2, .01, 1, "Halo lumineux autour du trait."], ["ev", "Effacer sur événement", 0, 1, 1, 0, "1 : chaque événement (gong…) efface le dessin."]],
 
-  "ink": [["f", "Force du passage", 0, 3, .01, 1, "Le cerf-volant brasse le fluide d’autant plus qu’il va vite."], ["r", "Largeur du brassage", .3, 3, .01, 1, "Largeur de la zone remuée autour du cerf-volant."], ["vt", "Tourbillons", 0, 3, .01, 1, "Entretient les volutes et les enroulements."], ["fl", "Fluidité", 0, 1, .01, .6, "Plus haut : le mouvement continue longtemps après le passage ; plus bas : le fluide s’arrête vite."], ["ts", "Taille des taches", .3, 2, .01, 1, "Taille des taches de départ et des gouttes."], ["ev", "Goutte sur événement", 0, 1, 1, 1, "1 : chaque événement (gong…) dépose une goutte d’encre sous le cerf-volant."], ["k", "Concentration", .3, 3, .01, 1, "Intensité des encres (plus haut : couleurs plus sombres et saturées)."], ["ef", "Effacement", 0, 1, .01, 0, "Les encres pâlissent peu à peu (0 : elles restent)."]],
+  "ink": [["pm", "Taches par minute", 0, 30, .5, 6, "Fréquence d’apparition des taches, au hasard (0 : aucune nouvelle tache)."], ["fi", "Apparition (s)", .3, 8, .1, 2.5, "Durée pendant laquelle une tache s’épanouit."], ["vie", "Durée de vie (s)", 5, 120, 1, 40, "Temps pour que les encres pâlissent et disparaissent ; 120 = elles restent."], ["ts", "Taille des taches", .3, 2, .01, 1, ""], ["ta", "Taille au hasard", 0, 1, .01, .5, "Part de hasard dans la taille des taches."], ["pp", "Papier : blanc / transparent", 0, 1, 1, 0, "0 : papier blanc ; 1 : transparent, l’encre teinte le fond (vidéo ou effet) comme une encre sur une photo."], ["f", "Force du passage", 0, 3, .01, 1, "Le cerf-volant brasse le fluide d’autant plus qu’il va vite."], ["r", "Largeur du brassage", .3, 3, .01, 1, "Largeur de la zone remuée autour du cerf-volant."], ["vt", "Tourbillons", 0, 3, .01, 1, "Entretient les volutes et les enroulements."], ["fl", "Fluidité", 0, 1, .01, .6, "Plus haut : le mouvement continue longtemps après le passage ; plus bas : le fluide s’arrête vite."], ["k", "Concentration", .3, 3, .01, 1, "Intensité des encres (plus haut : couleurs plus sombres et saturées)."], ["ev", "Goutte sur événement", 0, 1, 1, 1, "1 : chaque événement (gong…) dépose une goutte d’encre sous le cerf-volant."]],
+  "liq": [["ret", "Retour à l’image", 0, 3, .01, .3, "0 : les traînées restent, le cerf-volant repeint l’image ; plus haut : l’image en direct reprend sa place derrière lui."], ["f", "Force du passage", 0, 3, .01, 1, "Le cerf-volant remue l’image d’autant plus qu’il va vite."], ["r", "Largeur du brassage", .3, 3, .01, 1, ""], ["vt", "Tourbillons", 0, 3, .01, 1, "Entretient les volutes et les enroulements."], ["fl", "Fluidité", 0, 1, .01, .6, "Plus haut : le mouvement continue longtemps après le passage."], ["ev", "Remous sur événement", 0, 1, 1, 1, "1 : chaque événement lance un grand remous autour du cerf-volant."]],
   "swarm": [["at", "Attraction", 0, 3, .01, 1, "Force qui ramène l’essaim vers le cerf-volant (plus bas : plus de retard)."], ["nv", "Nervosité", 0, 3, .01, 1, "Agitation propre de chaque particule."], ["ds", "Dispersion sur événement", 0, 3, .01, 1, "Un événement éparpille l’essaim, qui se regroupe ensuite."], ["tr", "Traînées", 0, .95, .01, .7, ""], ["sz", "Taille des points", .3, 3, .01, 1, ""]],
   "notes": [["nb", "Particules par note", 5, 200, 1, 40, "Nombre de particules lâchées à chaque note (plus pour une note forte)."], ["v", "Vitesse", 0, 3, .01, 1, "Vitesse de la bouffée."], ["vie", "Durée de vie (s)", .5, 10, .1, 3, "Temps avant que les particules s’éteignent : le ciel garde la trace de la phrase."], ["mt", "Montée", -1, 1, .01, .3, "Positif : les particules montent comme une fumée ; négatif : elles retombent."], ["tr", "Traînées", 0, .95, .01, .6, ""], ["sz", "Taille des points", .3, 3, .01, 1, ""]],
   "grav": [["m", "Masse", 0, 3, .01, 1, "Force d’attraction du cerf-volant."], ["eps", "Adoucissement", .02, .5, .01, .1, "Plus haut : attraction plus douce près du cerf-volant (orbites plus larges)."], ["fr", "Frottement", 0, 1, .01, .1, "Freine les particules (elles finissent par tomber sur lui)."], ["ej", "Éjection par l’Axel", 0, 3, .01, 1, "Un Axel éjecte les particules proches ; un événement envoie une onde de choc."], ["tr", "Traînées", 0, .95, .01, .85, ""], ["sz", "Taille des points", .3, 3, .01, 1, ""]],
@@ -3781,7 +3782,7 @@ function vizBuild(R = VIZ, src = vizSrc(), cv = $("viz")) { // compile le shader
 }
 function vizFrame() { // une image : fond (vidéo, noir ou effet vidéo) puis visuel par-dessus
   const bg = $("vizbg").value, ov = $("vizsel").value, fxOn = bg.startsWith("fx:"), ovOn = ov !== "none", cv = $("viz"), fx = $("vizfx");
-  fx.style.display = fxOn ? "" : "none"; $("vizbk").style.display = bg === "black" ? "" : "none"; cv.style.display = ovOn ? "" : "none"; cv.style.opacity = $("vizdose").value; cv.style.mixBlendMode = VIZ_OPQ.test(ov) ? "normal" : "screen";
+  fx.style.display = fxOn ? "" : "none"; $("vizbk").style.display = bg === "black" ? "" : "none"; cv.style.display = ovOn ? "" : "none"; cv.style.opacity = $("vizdose").value; cv.style.mixBlendMode = vizBlend(ov);
   if (!fxOn && !ovOn) return;
   if (ac && master && !VIZ.an) { VIZ.an = ac.createAnalyser(); VIZ.an.fftSize = 512; VIZ.an.smoothingTimeConstant = .8; master.connect(VIZ.an) }
   let lvl = 0; VIZ.dt = Math.min(.1, (performance.now() - (VIZ.ft || performance.now())) / 1000) || .016; VIZ.ft = performance.now(); if (VIZ.an) { VIZ.an.getByteFrequencyData(VIZ.fb); VIZ.an.getByteTimeDomainData(VIZ.wb); let s2 = 0; for (let i = 0; i < 256; i++) { const x = (VIZ.wb[i] - 128) / 128; s2 += x * x } lvl = Math.sqrt(s2 / 256) }
@@ -3800,8 +3801,8 @@ function vizFrame() { // une image : fond (vidéo, noir ou effet vidéo) puis vi
     else vizDraw(VIZ, cv, vizSrc(), ov + "|" + (ov === "custom" ? (localStorage.getItem("cvs_vizcode") || "").length : 0), ov) }
   VIZ.note[1] *= .94; vizOut();
 }
-const PENG = { box: () => boxFrame(), brown: () => brownFrame(), ink: () => inkFrame(), swarm: () => prtFrame("swarm"), notes: () => prtFrame("notes"), grav: () => prtFrame("grav"), snow: () => prtFrame("snow"), tear: () => prtFrame("tear") };
-const VIZ_OPQ = /^(ink|tear)$/; // visuels opaques : posés normalement sur le fond (pas en mélange « écran »)
+const PENG = { box: () => boxFrame(), brown: () => brownFrame(), ink: () => inkFrame("ink"), liq: () => inkFrame("liq"), swarm: () => prtFrame("swarm"), notes: () => prtFrame("notes"), grav: () => prtFrame("grav"), snow: () => prtFrame("snow"), tear: () => prtFrame("tear") };
+const vizBlend = ov => ov === "ink" ? (vpv("ink", "pp") > .5 ? "multiply" : "normal") : /^(tear|liq)$/.test(ov) ? "normal" : "screen"; // encre sur papier transparent : produit ; visuels opaques : normal ; les autres : écran (le noir laisse voir le fond)
 function vizDraw(R, cv, src, key, pk) { // dessine le shader src dans le moteur R (pk : clé des réglages)
   if (key !== R.key) { R.key = key; R.clr = true; if (!vizBuild(R, src, cv)) return } if (!R.prog) return; const lvl = VIZ.lvl || 0, T = VIZ.t1;
   const gl = R.gl, sc = +$("vizres").value || .5, st = cv.parentElement, W = Math.max(64, Math.round(st.clientWidth * sc)), H = Math.max(36, Math.round(st.clientHeight * sc));
@@ -3981,10 +3982,13 @@ function inkInit(W, H) { const gl = VIZ.gl, I = INK; I.ok = false; I.fail = "";
       prs: "uniform sampler2D uP, uD; void main(){ " + N4 + " float L = texture2D(uP, xL).x, R = texture2D(uP, xR).x, B = texture2D(uP, xB).x, T = texture2D(uP, xT).x; gl_FragColor = vec4((L + R + B + T - texture2D(uD, vUv).x)*.25, 0., 0., 1.); }",
       grad: "uniform sampler2D uP, uV; void main(){ " + N4 + " float L = texture2D(uP, xL).x, R = texture2D(uP, xR).x, B = texture2D(uP, xB).x, T = texture2D(uP, xT).x; gl_FragColor = vec4(texture2D(uV, vUv).xy - vec2(R - L, T - B), 0., 1.); }",
       splat: "uniform sampler2D uT; uniform vec3 uC; uniform vec2 uPt; uniform float uR, uAsp; void main(){ vec2 p = vUv - uPt; p.x *= uAsp; gl_FragColor = vec4(texture2D(uT, vUv).xyz + exp(-dot(p, p)/uR)*uC, 1.); }",
+      relax: "uniform sampler2D uT, uS; uniform float uK; void main(){ gl_FragColor = vec4(mix(texture2D(uT, vUv).rgb, texture2D(uS, vUv).rgb, uK), 1.); }",
+      showc: "uniform sampler2D uT; void main(){ gl_FragColor = vec4(clamp(texture2D(uT, vUv).rgb, 0., 1.), 1.); }",
       mul: "uniform sampler2D uT; uniform float uK; void main(){ gl_FragColor = uK*texture2D(uT, vUv); }",
       show: "uniform sampler2D uT; uniform float uK; void main(){ vec3 A = max(texture2D(uT, vUv).rgb, 0.)*uK; float g = fract(sin(dot(floor(vUv*700.), vec2(12.9898, 78.233)))*43758.5453); gl_FragColor = vec4(exp(-A)*(.965 + .03*g), 1.); }" };
     I.pg = {}; for (const k in F) { const pr = gl.createProgram(); gl.attachShader(pr, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, HD + F[k])); gl.linkProgram(pr); const u = {}; const n = gl.getProgramParameter(pr, gl.ACTIVE_UNIFORMS); for (let i = 0; i < n; i++) { const a = gl.getActiveUniform(pr, i); u[a.name] = gl.getUniformLocation(pr, a.name) } I.pg[k] = { pr, u, a: gl.getAttribLocation(pr, "a") } } }
-  I.ok = true; inkSeed();
+  if (!I.src) { I.src = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, I.src); ["TEXTURE_MIN_FILTER", "TEXTURE_MAG_FILTER"].forEach(k => gl.texParameteri(gl.TEXTURE_2D, gl[k], gl.LINEAR)); ["TEXTURE_WRAP_S", "TEXTURE_WRAP_T"].forEach(k => gl.texParameteri(gl.TEXTURE_2D, gl[k], gl.CLAMP_TO_EDGE)); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([0, 0, 0, 255])) }
+  I.ok = true; I.mode = ""; 
 }
 function inkPass(name, target, set) { const gl = VIZ.gl, g = INK.pg[name]; gl.useProgram(g.pr); gl.bindBuffer(gl.ARRAY_BUFFER, VIZ.qb); gl.enableVertexAttribArray(g.a); gl.vertexAttribPointer(g.a, 2, gl.FLOAT, false, 0, 0);
   let unit = 0; const tex = (nm, t) => { gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, t); gl.uniform1i(g.u[nm], unit); unit++ };
@@ -3992,27 +3996,39 @@ function inkPass(name, target, set) { const gl = VIZ.gl, g = INK.pg[name]; gl.us
   if (target) { gl.bindFramebuffer(gl.FRAMEBUFFER, target.f); gl.viewport(0, 0, target.w, target.h) } else { gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, INK.W, INK.H) }
   gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.activeTexture(gl.TEXTURE0) }
 function inkSplat(d, x, y, c, r) { inkPass("splat", d.w, (u, tex, gl) => { tex("uT", d.r.t); gl.uniform3f(u.uC, c[0], c[1], c[2]); gl.uniform2f(u.uPt, x, y); gl.uniform1f(u.uR, r); gl.uniform1f(u.uAsp, INK.W / INK.H) }); d.swap() }
-function inkSeed() { const I = INK; [I.dye, I.vel, I.prs].forEach(d => { inkPass("mul", d.w, (u, tex, gl) => { tex("uT", d.r.t); gl.uniform1f(u.uK, 0) }); d.swap() }); // toile blanche, fluide au repos
-  const r = .012 * Math.pow(vpv("ink", "ts"), 2); [[.27, .68], [.73, .7], [.3, .3], [.7, .32]].forEach((q, i) => inkSplat(I.dye, q[0] + (Math.random() - .5) * .06, q[1] + (Math.random() - .5) * .06, INK_COL[i].map(v => v * 2.2), r)); I.ci = 0 }
-function inkFrame() {
+function inkClear() { const I = INK; [I.dye, I.vel, I.prs].forEach(d => { inkPass("mul", d.w, (u, tex, gl) => { tex("uT", d.r.t); gl.uniform1f(u.uK, 0) }); d.swap() }); I.sp = [] } // papier vierge, fluide au repos
+function inkSpawn(x, y, ci, now, k) { const pv = id => vpv("ink", id), r = .012 * Math.pow(pv("ts"), 2) * Math.pow(1 + pv("ta") * (Math.random() * 1.6 - .8), 2) * (k || 1);
+  INK.sp.push({ x, y, c: INK_COL[ci % 4], r, t0: now, d: Math.max(.3, pv("fi")) * 1000 }) }
+function inkSrc() { // image à remuer : l’effet vidéo du fond s’il y en a un, sinon la caméra / la vidéo (sans marquages)
+  const gl = VIZ.gl, bg = $("vizbg").value, el = bg.startsWith("fx:") && $("vizfx").width > 1 ? $("vizfx") : vid.readyState >= 2 ? vid : null; if (!el) return false;
+  gl.bindTexture(gl.TEXTURE_2D, INK.src); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true); try { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, el) } catch (e) { } gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); return true }
+function inkFrame(mode) { mode = mode || "ink";
   const gl = VIZ.gl, cv = $("viz"), sc = +$("vizres").value || .5, st = cv.parentElement, W = Math.max(64, Math.round(st.clientWidth * sc)), H = Math.max(36, Math.round(st.clientHeight * sc)), I = INK;
   if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H } if (I.fail && I.W === W) return;
-  if (!I.ok || I.W !== W || I.H !== H) { try { inkInit(W, H) } catch (e) { I.fail = e.message } I.W = W; if (I.fail) { $("vizmsg").textContent = "Encres impossibles : " + I.fail; return } }
-  if (VIZ.clrReq) { VIZ.clrReq = false; inkSeed() }
-  gl.disable(gl.BLEND); const now = performance.now(), dt = Math.min(.033, (now - (I.t || now)) / 1000) || .016; I.t = now; const pv = id => vpv("ink", id);
+  if (!I.ok || I.W !== W || I.H !== H) { try { inkInit(W, H) } catch (e) { I.fail = e.message } I.W = W; if (I.fail) { $("vizmsg").textContent = "Peinture impossible : " + I.fail; return } }
+  gl.disable(gl.BLEND); const now = performance.now(), dt = Math.min(.033, (now - (I.t || now)) / 1000) || .016; I.t = now; const pv = id => vpv(mode, id), liq = mode === "liq";
+  const hasSrc = liq ? inkSrc() : false;
+  if (I.mode !== mode || VIZ.clrReq) { const first = I.mode !== mode; I.mode = mode; VIZ.clrReq = false; inkClear(); I.ns = now + 600;
+    if (liq) { if (hasSrc) inkPass("relax", I.dye.w, (u, tex, gl) => { tex("uT", I.dye.r.t); tex("uS", I.src); gl.uniform1f(u.uK, 1) }), I.dye.swap() } // on part de l’image
+    else if (first) [[.27, .68], [.73, .7], [.3, .3], [.7, .32]].forEach((q, k) => inkSpawn(q[0] + (Math.random() - .5) * .06, q[1] + (Math.random() - .5) * .06, k, now + k * 900)) } // premières taches, l’une après l’autre
   const K = tr.found ? [tr.x, 1 - tr.y] : null; if (K && I.kp) { I.kv[0] += ((K[0] - I.kp[0]) / dt - I.kv[0]) * .35; I.kv[1] += ((K[1] - I.kp[1]) / dt - I.kv[1]) * .35 } else I.kv = [0, 0]; I.kp = K;
   if (K && Math.hypot(I.kv[0], I.kv[1]) > .01) inkSplat(I.vel, K[0], K[1], [I.kv[0] * I.sw * 1.6 * pv("f"), I.kv[1] * I.sh * 1.6 * pv("f"), 0], .0025 * Math.pow(pv("r"), 2)); // le cerf-volant pousse le fluide
-  if (VIZ.ev !== I.ev) { I.ev = VIZ.ev; if (pv("ev") > .5) { const q = K || [Math.random(), Math.random()]; inkSplat(I.dye, q[0], q[1], INK_COL[I.ci % 4].map(v => v * 2), .006 * Math.pow(pv("ts"), 2)); I.ci++ } } // goutte d’encre
+  if (VIZ.ev !== I.ev) { I.ev = VIZ.ev; if (pv("ev") > .5) { const q = K || [.5, .5];
+    if (liq) for (let k = 0; k < 6; k++) { const a = k / 6 * 6.2832, x = q[0] + .08 * Math.cos(a) * H / W, y = q[1] + .08 * Math.sin(a); inkSplat(I.vel, x, y, [-Math.sin(a) * I.sh * 1.2, Math.cos(a) * I.sh * 1.2, 0], .004) } // grand remous
+    else { inkSpawn(q[0], q[1], I.ci, now, .5); I.ci++ } } }
+  if (!liq) { if (pv("pm") > 0 && Math.random() < pv("pm") / 60 * dt) inkSpawn(.1 + .8 * Math.random(), .12 + .76 * Math.random(), Math.floor(Math.random() * 4), now); // taches au hasard
+    I.sp = I.sp.filter(q => { if (now < q.t0) return true; const a = Math.min(1, dt * 1000 / q.d); inkSplat(I.dye, q.x, q.y, q.c.map(v => v * 2.2 * a), q.r); return now - q.t0 < q.d }) } // une tache s’épanouit : l’encre est déposée peu à peu
   if (pv("vt") > 0) { inkPass("curl", I.curl, (u, tex) => tex("uV", I.vel.r.t)); inkPass("vort", I.vel.w, (u, tex, gl) => { tex("uV", I.vel.r.t); tex("uC", I.curl.t); gl.uniform1f(u.uCurl, 25 * pv("vt")); gl.uniform1f(u.uDt, dt) }); I.vel.swap() }
   inkPass("div", I.div, (u, tex) => tex("uV", I.vel.r.t));
   inkPass("mul", I.prs.w, (u, tex, gl) => { tex("uT", I.prs.r.t); gl.uniform1f(u.uK, .8) }); I.prs.swap();
   for (let k = 0; k < 20; k++) { inkPass("prs", I.prs.w, (u, tex) => { tex("uP", I.prs.r.t); tex("uD", I.div.t) }); I.prs.swap() }
   inkPass("grad", I.vel.w, (u, tex) => { tex("uP", I.prs.r.t); tex("uV", I.vel.r.t) }); I.vel.swap();
   inkPass("adv", I.vel.w, (u, tex, gl) => { tex("uVel", I.vel.r.t); tex("uSrc", I.vel.r.t); gl.uniform1f(u.uDt, dt); gl.uniform1f(u.uDiss, Math.exp(-dt * (.15 + 4 * (1 - pv("fl"))))) }); I.vel.swap();
-  inkPass("adv", I.dye.w, (u, tex, gl) => { tex("uVel", I.vel.r.t); tex("uSrc", I.dye.r.t); gl.uniform1f(u.uDt, dt); gl.uniform1f(u.uDiss, Math.exp(-dt * .25 * pv("ef"))) }); I.dye.swap();
-  inkPass("show", null, (u, tex, gl) => { tex("uT", I.dye.r.t); gl.uniform1f(u.uK, pv("k")) });
+  const vie = liq ? 0 : pv("vie"); inkPass("adv", I.dye.w, (u, tex, gl) => { tex("uVel", I.vel.r.t); tex("uSrc", I.dye.r.t); gl.uniform1f(u.uDt, dt); gl.uniform1f(u.uDiss, liq || vie >= 120 ? 1 : Math.exp(-dt * 3 / vie)) }); I.dye.swap();
+  if (liq) { if (hasSrc && pv("ret") > 0) { inkPass("relax", I.dye.w, (u, tex, gl) => { tex("uT", I.dye.r.t); tex("uS", I.src); gl.uniform1f(u.uK, 1 - Math.exp(-dt * pv("ret"))) }); I.dye.swap() } // l’image en direct reprend sa place
+    inkPass("showc", null, (u, tex) => tex("uT", I.dye.r.t)) }
+  else inkPass("show", null, (u, tex, gl) => { tex("uT", I.dye.r.t); gl.uniform1f(u.uK, pv("k") * (pv("pp") > .5 ? 1.8 : 1)) }); // sur une image (souvent sombre), l’encre doit être plus dense pour se voir
 }
-
 /* ---------- Champ brownien : chaque particule frémit autour de sa place ; le cerf-volant « réchauffe » le champ le long de sa trajectoire récente ----------
    Agitation (température) = somme des passages des 2 dernières secondes, pondérés par la vitesse et la fraîcheur ; les notes font frissonner près de lui, un événement chauffe tout le champ. */
 const BRW = { n: 0, h: null, p: null, g: null, t: 0, ev: 0, heat: 0 };
@@ -4047,13 +4063,13 @@ function vizOut() {
   if (recM || (VIZ.win && !VIZ.win.closed)) { const o = VIZ.out, c = $("c"), ow = c.width || 1280, oh = c.height || 720; if (o.width !== ow || o.height !== oh) { o.width = ow; o.height = oh } const g = o.getContext("2d"), bg = $("vizbg").value; // image de sortie : enregistrement, projecteur
     g.globalCompositeOperation = "source-over"; g.globalAlpha = 1;
     if (bg.startsWith("fx:")) g.drawImage($("vizfx"), 0, 0, ow, oh); else if (bg === "black") { g.fillStyle = "#000"; g.fillRect(0, 0, ow, oh) } else g.drawImage(c, 0, 0, ow, oh);
-    if ($("vizsel").value !== "none") { g.globalCompositeOperation = VIZ_OPQ.test($("vizsel").value) ? "source-over" : "screen"; g.globalAlpha = +$("vizdose").value; g.drawImage($("viz"), 0, 0, ow, oh); g.globalAlpha = 1; g.globalCompositeOperation = "source-over" } }
+    if ($("vizsel").value !== "none") { g.globalCompositeOperation = { normal: "source-over", multiply: "multiply", screen: "screen" }[vizBlend($("vizsel").value)]; g.globalAlpha = +$("vizdose").value; g.drawImage($("viz"), 0, 0, ow, oh); g.globalAlpha = 1; g.globalCompositeOperation = "source-over" } }
 }
 (function vizLoop() { VIZ.rafT = performance.now(); try { vizFrame() } catch (e) { } requestAnimationFrame(vizLoop) })();
 window.cvsVizStep = () => { if (performance.now() - (VIZ.rafT || 0) > 120) try { vizFrame() } catch (e) { } }; // même relais pour le visuel
 setInterval(() => window.cvsVizStep(), 40);
 { // réglages du visuel
-  const showC = () => { const ov = $("vizsel").value; $("vizcbox").style.display = ov === "custom" ? "" : "none"; $("viznl").style.display = /^(box|brown|swarm|notes|grav|snow|tear)$/.test(ov) ? "" : "none"; $("vizdl").style.display = ov !== "none" ? "" : "none"; $("vizclr").style.display = /^(paint|ink)$/.test(ov) ? "" : "none"; $("vizclr").textContent = ov === "ink" ? "Nouvelles taches" : "Effacer le dessin"; vizPUI() }; showC();
+  const showC = () => { const ov = $("vizsel").value; $("vizcbox").style.display = ov === "custom" ? "" : "none"; $("viznl").style.display = /^(box|brown|swarm|notes|grav|snow|tear)$/.test(ov) ? "" : "none"; $("vizdl").style.display = ov !== "none" ? "" : "none"; $("vizclr").style.display = /^(paint|ink|liq)$/.test(ov) ? "" : "none"; $("vizclr").textContent = ov === "liq" ? "Remettre l’image" : ov === "ink" ? "Effacer" : "Effacer le dessin"; vizPUI() }; showC();
   $("vizp").addEventListener("change", () => { try { const o = JSON.parse($("vizp").value || "{}"); if (o && typeof o === "object") VIZPV = o } catch (e) { } if (!$("vizpbox").contains(document.activeElement)) vizPUI() }); // réglages rechargés (preset)
   $("vizclr").addEventListener("click", () => { VIZ.clrReq = true });
   try { $("vizcode").value = localStorage.getItem("cvs_vizcode") || VIZ_HALO } catch (e) { $("vizcode").value = VIZ_HALO }
