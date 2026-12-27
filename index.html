@@ -4,7 +4,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Cerf-volant sonore v5.77</title>
+  <title>Cerf-volant sonore v5.78</title>
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap"
     rel="stylesheet">
   <style>
@@ -329,7 +329,7 @@
 
 <body>
   <main>
-    <h1>Cerf-volant sonore <small style="font-size:.5em;font-weight:400;opacity:.6">v5.77</small></h1>
+    <h1>Cerf-volant sonore <small style="font-size:.5em;font-weight:400;opacity:.6">v5.78</small></h1>
     <p class="sub">Choisissez une source, cliquez les sommets du cerf-volant pour l’identifier, puis écoutez-le jouer.</p>
 
     <div class="layout">
@@ -3686,7 +3686,7 @@ const VIZP = {
   "fx:waves": [["a", "Amplitude", 0, 3, .01, 1, "Force de la déformation."], ["l", "Longueur d’onde", .3, 3, .01, 1, "Espacement des rides."], ["d", "Durée", .3, 3, .01, 1, "Temps avant que l’onde s’éteigne."], ["c", "Éclat coloré", 0, 2, .01, 1, "Lueur colorée de l’onde d’un événement."]],
   "fx:chroma": [["e", "Écart des franges", 0, 3, .01, 1, "Décalage rouge / bleu autour du cerf-volant."], ["spd", "Part de la vitesse", 0, 2, .01, 1, "La vitesse (et l’Axel) écartent les franges."], ["t", "Teinte de la tonalité", 0, 1, .01, .35, "Teinte de toute l’image par la couleur de la tonalité."], ["snd", "Part du son", 0, 2, .01, 1, "La musique éclaire l’image."]],
   "fx:focus": [["r", "Taille du halo", .3, 3, .01, 1, "Rayon de la zone éclairée autour du cerf-volant."], ["k", "Noirceur du fond", 0, 1, .01, .75, "0 : fond intact ; 1 : fond noir."], ["snd", "Part du son", 0, 2, .01, 1, "Le volume et les notes agrandissent le halo."], ["ds", "Décoloration du fond", 0, 1, .01, 1, "Le fond passe en noir et blanc."]],
-  "paint": [["per", "Persistance (s)", 1, 60, 1, 20, "Temps pour que le tracé s’efface ; 60 = il reste (bouton « Effacer le dessin »)."], ["w", "Épaisseur", .3, 4, .05, 1, "Largeur du pinceau (s’épaissit avec la vitesse et sur les notes)."], ["col", "Couleur : tonalité / vitesse / note / blanc", 0, 3, 1, 0, "0 : tonalité et hauteur ; 1 : vitesse (bleu lent, rouge rapide) ; 2 : hauteur de la note jouée ; 3 : blanc."], ["gl", "Lueur", 0, 2, .01, 1, "Halo lumineux autour du trait."], ["ev", "Effacer sur événement", 0, 1, 1, 0, "1 : chaque événement (gong…) efface le dessin."], ["br", "Pinceau : rond / plume", 0, 1, 1, 0, "1 : plume calligraphique ; son bec suit l’orientation du cerf-volant : trait large quand il avance en travers du bec, fin (délié) quand il avance dans son axe."], ["na", "Angle du bec (°)", -90, 90, 1, 30, "Plume : angle du bec par rapport à l’orientation du cerf-volant."], ["ink", "Encre : lumière / noire / transparente", 0, 2, 1, 0, "0 : lumière sur fond noir ; 1 : encre sur papier blanc (couleur « blanc » = encre noire) ; 2 : encre sur papier transparent, posée sur le fond."], ["lis", "Lissage", 0, 1, .01, .5, "Lisse la trajectoire et l’orientation du pinceau (supprime les petites saccades du suivi) ; plus haut = trait plus coulé, mais il suit avec un léger retard."]],
+  "paint": [["per", "Persistance (s)", 1, 60, 1, 20, "Temps pour que le tracé s’efface ; 60 = il reste (bouton « Effacer le dessin »)."], ["w", "Épaisseur", .3, 4, .05, 1, "Largeur du pinceau (s’épaissit avec la vitesse et sur les notes)."], ["col", "Couleur : tonalité / vitesse / note / blanc", 0, 3, 1, 0, "0 : tonalité et hauteur ; 1 : vitesse (bleu lent, rouge rapide) ; 2 : hauteur de la note jouée ; 3 : blanc."], ["gl", "Lueur", 0, 2, .01, 1, "Halo lumineux autour du trait."], ["ev", "Effacer sur événement", 0, 1, 1, 0, "1 : chaque événement (gong…) efface le dessin."], ["br", "Pinceau : rond / plume", 0, 1, 1, 0, "1 : plume calligraphique ; son bec suit l’orientation du cerf-volant : trait large quand il avance en travers du bec, fin (délié) quand il avance dans son axe."], ["na", "Angle du bec (°)", -90, 90, 1, 30, "Plume : angle du bec par rapport à l’orientation du cerf-volant."], ["ink", "Encre : lumière / noire / transparente", 0, 2, 1, 0, "0 : lumière sur fond noir ; 1 : encre sur papier blanc (couleur « blanc » = encre noire) ; 2 : encre sur papier transparent, posée sur le fond."], ["lis", "Lissage", 0, 1, .01, .5, "Plume : lisse la trajectoire et l’orientation du bec (supprime les saccades du suivi) ; plus haut = ruban plus coulé, qui suit avec un peu de retard."]],
 
   "ink": [["pm", "Taches par minute", 0, 30, .5, 6, "Fréquence d’apparition des taches, au hasard (0 : aucune nouvelle tache)."], ["fi", "Apparition (s)", .3, 8, .1, 2.5, "Durée pendant laquelle une tache s’épanouit."], ["vie", "Durée de vie (s)", 5, 120, 1, 40, "Temps pour que les encres pâlissent et disparaissent ; 120 = elles restent."], ["ts", "Taille des taches", .3, 2, .01, 1, ""], ["ta", "Taille au hasard", 0, 1, .01, .5, "Part de hasard dans la taille des taches."], ["pp", "Papier : blanc / transparent", 0, 1, 1, 0, "0 : papier blanc ; 1 : transparent, l’encre teinte le fond (vidéo ou effet) comme une encre sur une photo."], ["f", "Force du passage", 0, 3, .01, 1, "Le cerf-volant brasse le fluide d’autant plus qu’il va vite."], ["r", "Largeur du brassage", .3, 3, .01, 1, "Largeur de la zone remuée autour du cerf-volant."], ["vt", "Tourbillons", 0, 3, .01, 1, "Entretient les volutes et les enroulements."], ["fl", "Fluidité", 0, 1, .01, .6, "Plus haut : le mouvement continue longtemps après le passage ; plus bas : le fluide s’arrête vite."], ["k", "Concentration", .3, 3, .01, 1, "Intensité des encres (plus haut : couleurs plus sombres et saturées)."], ["ev", "Goutte sur événement", 0, 1, 1, 1, "1 : chaque événement (gong…) dépose une goutte d’encre sous le cerf-volant."]],
   "liq": [["ret", "Retour à l’image", 0, 3, .01, .3, "0 : les traînées restent, le cerf-volant repeint l’image ; plus haut : l’image en direct reprend sa place derrière lui."], ["f", "Force du passage", 0, 3, .01, .7, "Le cerf-volant remue l’image d’autant plus qu’il va vite."], ["r", "Largeur du brassage", .1, 3, .01, .45, ""], ["vt", "Tourbillons", 0, 3, .01, .5, "Entretient les volutes et les enroulements."], ["fl", "Fluidité", 0, 1, .01, .2, "Plus haut : le mouvement continue longtemps après le passage."], ["ev", "Remous sur événement", 0, 1, 1, 1, "1 : chaque événement lance un grand remous autour du cerf-volant."]],
@@ -3760,7 +3760,7 @@ void mainImage(out vec4 o, in vec2 fc) { float asp = iResolution.x/iResolution.y
   float k = uP0 >= 59.5 ? 1. : exp(-uDt*3./uP0); vec3 dec = (1. - k)*pr*255.; float rn = fract(sin(dot(fc, vec2(12.9898, 78.233)) + iTime*43.17)*43758.5453);
   vec3 c = max(pr - (floor(dec) + step(vec3(rn), fract(dec)))/255., 0.); // effacement lent sans rester bloqué par les 8 bits
   float px = 1.5/iResolution.y;
-  for (float i = 56.; i < 63.; i++) { vec4 qa = Q(i), qb = Q(i + 1.); if (qa.a < .5 || qb.a < .5) continue; if (uP5 > .5 && (i > 58.5 || i < 58. - ceil(uDt/.0317))) continue; // plume : on peint avec ~0,15 s de retard, des points déjà lissés et définitifs, et seulement le chemin parcouru depuis l’image précédente (sinon le bec repasse à côté et fait des hachures)
+  for (float i = 56.; i < 63.; i++) { vec4 qa = Q(i), qb = Q(i + 1.); if (qa.a < .5 || qb.a < .5) continue; if (uP5 > .5) continue; // plume : tracée à part, en ruban continu (penDraw) // plume : on peint avec ~0,15 s de retard, des points déjà lissés et définitifs, et seulement le chemin parcouru depuis l’image précédente (sinon le bec repasse à côté et fait des hachures)
     vec2 a = Ps(i)*vec2(asp, 1.), b = Ps(i + 1.)*vec2(asp, 1.); float sp = qb.r;
     vec3 col = uP2 < .5 ? hue(uKey + .35*P(i + 1.).y) : uP2 < 1.5 ? hue(.62 - .62*sp) : uP2 < 2.5 ? hue(uNote.x*2.) : vec3(1.);
     if (uP7 > .5 && uP2 < 2.5) col = 1. - col*vec3(.85); // encre sur papier : le canevas garde la noirceur (affiché inversé) ; « blanc » = encre noire
@@ -3819,6 +3819,39 @@ function vizFrame() { // une image : fond (vidéo, noir ou effet vidéo) puis vi
 const PENG = { box: () => boxFrame(), brown: () => brownFrame(), ink: () => inkFrame("ink"), liq: () => inkFrame("liq"), swarm: () => prtFrame("swarm"), notes: () => prtFrame("notes"), grav: () => prtFrame("grav"), snow: () => prtFrame("snow"), tear: () => prtFrame("tear") };
 const paintInk = () => $("vizsel").value === "paint" && vpv("paint", "ink") > .5;
 const vizBlend = ov => ov === "paint" ? ["screen", "normal", "multiply"][Math.round(vpv("paint", "ink"))] || "screen" : ov === "ink" ? (vpv("ink", "pp") > .5 ? "multiply" : "normal") : /^(tear|liq)$/.test(ov) ? "normal" : "screen"; // encre sur papier transparent : produit ; visuels opaques : normal ; les autres : écran (le noir laisse voir le fond)
+
+/* ---------- Plume calligraphique : ruban continu ----------
+   Le tracé est gardé en mémoire : chaque nouveau morceau part exactement des extrémités du bec de la position précédente,
+   d’où des bords continus. Position et orientation sont lissées dans le temps (réglage Lissage) ; l’orientation du bec, symétrique à 180°, sur l’angle double. */
+const PEN = { last: null, s: null, prog: null, buf: null, mm: null, t: 0 };
+function penDraw(gl, W, H) { const pv = id => vpv("paint", id);
+  if (!PEN.prog) { const sh = (t, c) => { const x = gl.createShader(t); gl.shaderSource(x, c); gl.compileShader(x); if (!gl.getShaderParameter(x, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(x)); return x };
+    const pr = gl.createProgram(); gl.attachShader(pr, sh(gl.VERTEX_SHADER, "attribute vec2 p; attribute vec3 c; attribute vec2 e; varying vec3 vc; varying vec2 ve; void main(){ gl_Position = vec4(p, 0., 1.); vc = c; ve = e; }"));
+    gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, "precision mediump float; varying vec3 vc; varying vec2 ve; void main(){ float a = clamp((1. - abs(ve.x))*ve.y + .5, 0., 1.); gl_FragColor = vec4(vc*a, 1.); }"));
+    gl.linkProgram(pr); PEN.prog = pr; PEN.buf = gl.createBuffer(); PEN.mm = gl.getExtension("EXT_blend_minmax") }
+  const now = performance.now(), dt = Math.min(.1, (now - (PEN.t || now)) / 1000) || .016; PEN.t = now;
+  if (!tr.found) { if (now - (PEN.seen || 0) > 400) { PEN.last = null; PEN.s = null } return } PEN.seen = now; // perte brève du suivi : le trait reprend là où il était
+  const asp = W / H, rx = (tr.x * 2 - 1) * asp, ry = (1 - tr.y) * 2 - 1, th0 = -(tr.ang || 0) + pv("na") * Math.PI / 180;
+  const lis = pv("lis"), tau = .005 + .3 * lis * lis, k = 1 - Math.exp(-dt / tau);
+  if (!PEN.s) PEN.s = { x: rx, y: ry, c: Math.cos(2 * th0), n: Math.sin(2 * th0) };
+  const S = PEN.s; S.x += (rx - S.x) * k; S.y += (ry - S.y) * k; S.c += (Math.cos(2 * th0) - S.c) * k; S.n += (Math.sin(2 * th0) - S.n) * k;
+  const th = Math.atan2(S.n, S.c) / 2, L = pv("w") * (.018 + .008 * Math.min(1.5, VIZ.note[1])); let h = [Math.cos(th) * L, Math.sin(th) * L];
+  const P0 = PEN.last; if (P0 && h[0] * P0.h[0] + h[1] * P0.h[1] < 0) h = [-h[0], -h[1]];
+  if (!P0) { PEN.last = { x: S.x, y: S.y, h }; return }
+  const dx = S.x - P0.x, dy = S.y - P0.y, dl = Math.hypot(dx, dy); if (dl < .7 / H && Math.abs(h[0] - P0.h[0]) + Math.abs(h[1] - P0.h[1]) < .3 / H) return; // pas assez bougé
+  const sp = srcVal("spd"), key = ((KEYSH % 12) + 12) % 12 / 12, cm = Math.round(pv("col")); let col = cm === 0 ? hueRGB(key + .35 * (S.y * .5 + .5)) : cm === 1 ? hueRGB(.62 - .62 * Math.min(1, sp)) : cm === 2 ? hueRGB(VIZ.note[0] * 2) : [1, 1, 1];
+  col = col.map(v => Math.min(1, v * 1.1)); if (pv("ink") > .5 && cm < 3) col = col.map(v => 1 - v * .9); // encre sur papier : on dessine la noirceur (affichée inversée)
+  const hw = (hh) => { const c = dl > 1e-6 ? Math.abs(dx * hh[1] - dy * hh[0]) / dl : Math.hypot(hh[0], hh[1]); return Math.max(.5, c * H / 2) }; // demi-largeur en pixels, pour l’anticrénelage des bords
+  const w0 = hw(P0.h), w1 = hw(h), A = [P0.x + P0.h[0], P0.y + P0.h[1], 1, w0], B = [S.x + h[0], S.y + h[1], 1, w1], C = [S.x - h[0], S.y - h[1], -1, w1], D = [P0.x - P0.h[0], P0.y - P0.h[1], -1, w0];
+  const V = []; for (const q of [A, B, C, A, C, D]) V.push(q[0] / asp, q[1], col[0], col[1], col[2], q[2], q[3]);
+  gl.useProgram(PEN.prog); gl.bindBuffer(gl.ARRAY_BUFFER, PEN.buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(V), gl.DYNAMIC_DRAW);
+  const ap = gl.getAttribLocation(PEN.prog, "p"), ac = gl.getAttribLocation(PEN.prog, "c"), ae = gl.getAttribLocation(PEN.prog, "e");
+  gl.enableVertexAttribArray(ap); gl.vertexAttribPointer(ap, 2, gl.FLOAT, false, 28, 0); gl.enableVertexAttribArray(ac); gl.vertexAttribPointer(ac, 3, gl.FLOAT, false, 28, 8); gl.enableVertexAttribArray(ae); gl.vertexAttribPointer(ae, 2, gl.FLOAT, false, 28, 20);
+  gl.enable(gl.BLEND); if (PEN.mm) { gl.blendEquation(PEN.mm.MAX_EXT); gl.blendFunc(gl.ONE, gl.ONE) } else gl.blendFunc(gl.ONE, gl.ONE); // le trait le plus clair l’emporte (pas de surbrillance aux croisements)
+  gl.drawArrays(gl.TRIANGLES, 0, 6); if (PEN.mm) gl.blendEquation(gl.FUNC_ADD); gl.disable(gl.BLEND);
+  gl.disableVertexAttribArray(ap); gl.disableVertexAttribArray(ac); gl.disableVertexAttribArray(ae);
+  PEN.last = { x: S.x, y: S.y, h };
+}
 function vizDraw(R, cv, src, key, pk) { // dessine le shader src dans le moteur R (pk : clé des réglages)
   if (key !== R.key) { R.key = key; R.clr = true; if (!vizBuild(R, src, cv)) return } if (!R.prog) return; const lvl = VIZ.lvl || 0, T = VIZ.t1;
   const gl = R.gl, sc = +$("vizres").value || .5, st = cv.parentElement, W = Math.max(64, Math.round(st.clientWidth * sc)), H = Math.max(36, Math.round(st.clientHeight * sc));
@@ -3832,6 +3865,7 @@ function vizDraw(R, cv, src, key, pk) { // dessine le shader src dans le moteur 
   gl.uniform3f(L.iResolution, W, H, 1); gl.uniform1f(L.iTime, (performance.now() - R.t0) / 1000); gl.uniform4f(L.iMouse, kx * W, ky * H, 0, 0); gl.uniform1i(L.iChannel0, 0); gl.uniform1i(L.iChannel1, 1); gl.uniform1i(L.iChannel2, 2); gl.uniform1i(L.iChannel3, 3); gl.uniform1f(L.uNoteT, VIZ.noteT ? (performance.now() - VIZ.noteT) / 1000 : 99); gl.uniform1f(L.uEvT, VIZ.evT ? (performance.now() - VIZ.evT) / 1000 : 99); gl.uniform1f(L.uPhase, VIZ.ph || 0);
   const PP = vpArr(pk); for (let q = 0; q < 10; q++) gl.uniform1f(L["uP" + q], PP[q]); gl.uniform1f(L.uDt, VIZ.dt || .016); gl.uniform1f(L.volume, .2 + Math.pow(lvl, .6)); gl.uniform4f(L.uKite, kx, ky, srcVal("spd"), tr.ang || 0); gl.uniform1f(L.uAxel, AX.v); gl.uniform2f(L.uNote, VIZ.note[0], VIZ.note[1]); gl.uniform1f(L.uEvent, VIZ.ev); gl.uniform1f(L.uKey, ((KEYSH % 12) + 12) % 12 / 12);
   gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+  if (R === VIZ && pk === "paint" && vpv("paint", "br") > .5) try { penDraw(gl, W, H) } catch (e) { $("vizmsg").textContent = "Plume : " + e.message } else PEN.last = null;
   if (R.useP) vizKeep(W, H, R); // image précédente (échos, traînées)
 }
 /* ---------- Boîte à particules : le cerf-volant évolue dans une boîte de particules et les dérange ----------
