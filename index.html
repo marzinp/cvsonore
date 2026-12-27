@@ -4,7 +4,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Cerf-volant sonore v5.76</title>
+  <title>Cerf-volant sonore v5.77</title>
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap"
     rel="stylesheet">
   <style>
@@ -329,7 +329,7 @@
 
 <body>
   <main>
-    <h1>Cerf-volant sonore <small style="font-size:.5em;font-weight:400;opacity:.6">v5.76</small></h1>
+    <h1>Cerf-volant sonore <small style="font-size:.5em;font-weight:400;opacity:.6">v5.77</small></h1>
     <p class="sub">Choisissez une source, cliquez les sommets du cerf-volant pour l’identifier, puis écoutez-le jouer.</p>
 
     <div class="layout">
@@ -3752,6 +3752,7 @@ vec4 Q(float i) { return texture2D(iChannel1, vec2((i + .5)/64., .75)); }
 vec3 hue(float h) { return .55 + .45*cos(6.2831*(h + vec3(0., .33, .67))); }
 float seg(vec2 p, vec2 a, vec2 b) { vec2 pa = p - a, ba = b - a; float h = clamp(dot(pa, ba)/max(dot(ba, ba), 1e-9), 0., 1.); return length(pa - ba*h); }
 // lissage : moyenne pondérée des points voisins de la trajectoire ; l’orientation du bec (symétrique à 180°) est moyennée sur l’angle double
+float sd(vec2 p, vec2 a, vec2 b, vec2 m) { vec2 e = b - a, n = normalize(vec2(-e.y, e.x) + 1e-9); float d = dot(p - a, n); return dot(m - a, n) < 0. ? -d : d; }
 vec2 Ps(float i) { float sg = .35 + 3.*uP8; vec2 a = vec2(0.); float ws = 0.; for (float k = -4.; k <= 4.; k++) { float j = clamp(i + k, 0., 63.); if (Q(j).a < .5) continue; float w = exp(-k*k/(2.*sg*sg)); a += P(j)*w; ws += w; } return ws > 0. ? a/ws : P(i); }
 float Ang(float i) { float sg = .35 + 3.*uP8; vec2 a = vec2(0.); for (float k = -4.; k <= 4.; k++) { float j = clamp(i + k, 0., 63.); vec4 q = Q(j); if (q.a < .5) continue; float w = exp(-k*k/(2.*sg*sg)), t = 2.*q.b*6.2832; a += w*vec2(cos(t), sin(t)); } return atan(a.y, a.x)*.5; }
 void mainImage(out vec4 o, in vec2 fc) { float asp = iResolution.x/iResolution.y; vec2 u = fc/iResolution.xy, p = u*vec2(asp, 1.);
@@ -3765,12 +3766,13 @@ void mainImage(out vec4 o, in vec2 fc) { float asp = iResolution.x/iResolution.y
     if (uP7 > .5 && uP2 < 2.5) col = 1. - col*vec3(.85); // encre sur papier : le canevas garde la noirceur (affiché inversé) ; « blanc » = encre noire
     if (uP5 < .5) { float d = seg(p, a, b), w = uP1*(.003 + .01*sp + .006*uNote.y);
       float core = smoothstep(w, w*.35, d), glow = exp(-d/(w*2.5))*.45*uP3; c = max(c, col*core*1.1 + col*glow*.6); }
-    else { // plume : le bec (un segment orienté comme le cerf-volant) balaie un parallélogramme entre deux positions
-      float th = -Ang(i + 1.) + uP6*.0174533; vec2 h = vec2(cos(th), sin(th))*uP1*(.018 + .008*uNote.y), d = b - a, q = p - a; float det = d.x*h.y - d.y*h.x, cov = 0.;
-      if (abs(det) > 1e-8) { float t = (q.x*h.y - q.y*h.x)/det, sg = (d.x*q.y - d.y*q.x)/det, hw = abs(det)/max(length(d), 1e-6);
-        cov = smoothstep(0., px, (1. - abs(sg))*hw)*step(-.03, t)*step(t, 1.03); }
-      float dn = seg(p, b - h, b + h), mw = px*.8 + .0012*uP1; if (i > 57.5 && length(d) < .5*length(h)) cov = max(cov, smoothstep(mw, mw*.3, dn)); // empreinte du bec, seulement à la pointe (sinon hachures)
-      c = max(c, col*cov*1.1 + col*exp(-dn/(length(h)*.5 + 1e-4))*.2*uP3); } }
+    else { // plume : ruban dont les bords relient les extrémités du bec d’une position à la suivante (bords continus, sans marches)
+      float L = uP1*(.018 + .008*uNote.y), t1 = -Ang(i) + uP6*.0174533, t2 = -Ang(i + 1.) + uP6*.0174533; vec2 h1 = vec2(cos(t1), sin(t1))*L, h2 = vec2(cos(t2), sin(t2))*L; if (dot(h1, h2) < 0.) h2 = -h2;
+      vec2 A = a + h1, B = b + h2, Cq = b - h2, D = a - h1, m = (a + b)*.5; float cov = 0.;
+      float e1 = sd(p, A, B, m), e2 = sd(p, Cq, D, m), e3 = sd(p, B, Cq, m), e4 = sd(p, D, A, m); // distances signées aux 4 bords (positives à l’intérieur)
+      if (min(e3, e4) > -px*.5 && seg(p, a, b) < L*1.05 + px) cov = smoothstep(-px*.5, px*.5, min(e1, e2)); // (garde-fou : ruban tordu quand le bec pivote vite)
+      float dn = seg(p, b - h2, b + h2), mw = px*.8 + .0012*uP1; if (i > 57.5 && length(b - a) < .3*L) cov = max(cov, smoothstep(mw, mw*.3, dn)); // arrêt : empreinte du bec
+      c = max(c, col*cov*1.1 + col*exp(-dn/(L*.5 + 1e-4))*.2*uP3); } }
   o = vec4(c, 1.); }`;
 
 const VIZ = { gl: null, prog: null, tex: null, t0: 0, note: [0, 0], ev: 0, out: document.createElement("canvas"), an: null, fb: new Uint8Array(256), wb: new Uint8Array(256), tx: new Uint8Array(512), win: null, key: "" };
