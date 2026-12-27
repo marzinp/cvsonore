@@ -4,7 +4,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Cerf-volant sonore v5.74</title>
+  <title>Cerf-volant sonore v5.75</title>
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap"
     rel="stylesheet">
   <style>
@@ -329,7 +329,7 @@
 
 <body>
   <main>
-    <h1>Cerf-volant sonore <small style="font-size:.5em;font-weight:400;opacity:.6">v5.74</small></h1>
+    <h1>Cerf-volant sonore <small style="font-size:.5em;font-weight:400;opacity:.6">v5.75</small></h1>
     <p class="sub">Choisissez une source, cliquez les sommets du cerf-volant pour l’identifier, puis écoutez-le jouer.</p>
 
     <div class="layout">
@@ -3694,7 +3694,7 @@ const VIZP = {
   "notes": [["nb", "Particules par note", 5, 200, 1, 40, "Nombre de particules lâchées à chaque note (plus pour une note forte)."], ["v", "Vitesse", 0, 3, .01, 1, "Vitesse de la bouffée."], ["vie", "Durée de vie (s)", .5, 10, .1, 3, "Temps avant que les particules s’éteignent : le ciel garde la trace de la phrase."], ["mt", "Montée", -1, 1, .01, .3, "Positif : les particules montent comme une fumée ; négatif : elles retombent."], ["tr", "Traînées", 0, .95, .01, .6, ""], ["sz", "Taille des points", .3, 3, .01, 1, ""]],
   "grav": [["m", "Masse", 0, 3, .01, 1, "Force d’attraction du cerf-volant."], ["eps", "Adoucissement", .02, .5, .01, .1, "Plus haut : attraction plus douce près du cerf-volant (orbites plus larges)."], ["fr", "Frottement", 0, 1, .01, .1, "Freine les particules (elles finissent par tomber sur lui)."], ["ej", "Éjection par l’Axel", 0, 3, .01, 1, "Un Axel éjecte les particules proches ; un événement envoie une onde de choc."], ["tr", "Traînées", 0, .95, .01, .85, ""], ["sz", "Taille des points", .3, 3, .01, 1, ""]],
   "snow": [["ch", "Chute", 0, 3, .01, 1, "Vitesse de chute (0 : flocons en suspension)."], ["vt", "Vent", -2, 2, .01, 0, "Vent latéral (négatif : vers la gauche)."], ["dv", "Déviation", 0, 3, .01, 1, "Le cerf-volant écarte les flocons."], ["sl", "Sillage", 0, 3, .01, 1, "Le cerf-volant entraîne et soulève les flocons en passant."], ["tr", "Traînées", 0, .95, .01, .4, ""], ["sz", "Taille des flocons", .3, 3, .01, 1, ""]],
-  "tear": [["f", "Force", 0, 3, .01, 1, "Le cerf-volant arrache les fragments d’image d’autant plus qu’il va vite."], ["r", "Rayon", .3, 3, .01, 1, "Largeur de la zone arrachée."], ["ret", "Retour", 0, 3, .01, 1, "Vitesse à laquelle les fragments reviennent à leur place."], ["sz", "Taille des fragments", .5, 2, .01, 1.15, "1 : fragments jointifs ; plus : ils se chevauchent."]],
+  "tear": [["f", "Force", 0, 3, .01, 1, "Le cerf-volant arrache les fragments d’image d’autant plus qu’il va vite."], ["r", "Rayon", .3, 3, .01, 1, "Largeur de la zone arrachée."], ["ret", "Retour", 0, 3, .01, 1, "Vitesse à laquelle les fragments reviennent à leur place."], ["sz", "Taille des fragments", .5, 2, .01, 1.15, "1 : fragments jointifs ; plus : ils se chevauchent ; moins : l’image d’origine se voit entre eux."], ["bg", "Image d’origine derrière", 0, 1, .01, 1, "Ce qui apparaît là où les fragments sont arrachés : 0 = noir, 1 = l’image d’origine (assombrie par moitié à 0,5)."]],
   "box": [["rep", "Répulsion", 0, 3, .01, 1, "Force avec laquelle le cerf-volant écarte les particules."], ["wk", "Entraînement", 0, 3, .01, 1, "Les particules suivent le cerf-volant dans son sillage."], ["fr", "Frottement", 0, 1, .01, .2, "Plus haut : les particules s’arrêtent vite ; plus bas : elles glissent longtemps."], ["tr", "Traînées", 0, .95, .01, .78, "Trace laissée par les particules en mouvement."], ["sz", "Taille des points", .3, 3, .01, 1, ""]],
   "brown": [["ag", "Agitation au repos", 0, 4, .01, 1, "Frémissement du champ quand rien ne se passe."], ["r", "Rayon de chauffe", .4, 3, .01, 1, "Largeur de la zone agitée par le passage du cerf-volant."], ["mem", "Mémoire (s)", .5, 6, .1, 2, "Durée pendant laquelle la trajectoire continue de chauffer le champ."], ["ret", "Retour au calme", .2, 4, .01, 1, "Vitesse à laquelle les points reviennent à leur place."], ["sz", "Taille des points", .3, 3, .01, 1, ""]],
 };
@@ -3957,7 +3957,9 @@ function prtFrame(mode) {
     szBase = W / gw * pv("sz") }
   // dessin : traînées (image précédente assombrie) puis points
   gl.disable(gl.BLEND); gl.bindBuffer(gl.ARRAY_BUFFER, VIZ.qb);
-  if (square) { gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT) }
+  if (square) { gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT); const kb = pv("bg"); // image arrachée : l’image d’origine derrière les fragments
+    if (kb > 0 && vid.readyState >= 2) { gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, VIZ.tex2); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true); try { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, vid) } catch (e) { } gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+      gl.useProgram(BOX.fade); const fa = gl.getAttribLocation(BOX.fade, "a"); gl.enableVertexAttribArray(fa); gl.vertexAttribPointer(fa, 2, gl.FLOAT, false, 0, 0); gl.uniform1i(gl.getUniformLocation(BOX.fade, "t"), 2); gl.uniform1f(gl.getUniformLocation(BOX.fade, "k"), kb); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); gl.disableVertexAttribArray(fa); gl.activeTexture(gl.TEXTURE0) } }
   else { gl.useProgram(BOX.fade); const fa = gl.getAttribLocation(BOX.fade, "a"); gl.enableVertexAttribArray(fa); gl.vertexAttribPointer(fa, 2, gl.FLOAT, false, 0, 0);
     gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, VIZ.tex3); gl.uniform1i(gl.getUniformLocation(BOX.fade, "t"), 3); gl.uniform1f(gl.getUniformLocation(BOX.fade, "k"), P.ready ? trail : 0); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); gl.activeTexture(gl.TEXTURE0); gl.disableVertexAttribArray(fa);
     gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE) }
