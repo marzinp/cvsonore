@@ -4,7 +4,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Cerf-volant sonore v5.78</title>
+  <title>Cerf-volant sonore v5.79</title>
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap"
     rel="stylesheet">
   <style>
@@ -329,7 +329,7 @@
 
 <body>
   <main>
-    <h1>Cerf-volant sonore <small style="font-size:.5em;font-weight:400;opacity:.6">v5.78</small></h1>
+    <h1>Cerf-volant sonore <small style="font-size:.5em;font-weight:400;opacity:.6">v5.79</small></h1>
     <p class="sub">Choisissez une source, cliquez les sommets du cerf-volant pour l’identifier, puis écoutez-le jouer.</p>
 
     <div class="layout">
@@ -411,7 +411,7 @@
     </details>
 </details>
     <details class="sec" data-sec="visuel"><summary><h2>Visuel</h2></summary>
-      <div class="mh"><label title="Ce qui est au fond de l’image (zone vidéo, enregistrement, fenêtre projecteur) : la vidéo avec le suivi, un effet vidéo (fabriqué à partir de la caméra ou de la vidéo en lecture), ou du noir. Le suivi du cerf-volant continue dans tous les cas.">Fond <select id="vizbg"><option value="video">vidéo et suivi</option><option value="black">noir</option><optgroup label="Effets vidéo — temps"><option value="fx:echo">Rémanence</option></optgroup><optgroup label="Effets vidéo — déformations"><option value="fx:kaleido">Kaléidoscope</option><option value="fx:waves">Ondes</option></optgroup><optgroup label="Effets vidéo — couleur et lumière"><option value="fx:edges">Contours lumineux</option><option value="fx:chroma">Couleurs</option><option value="fx:focus">Halo sur l’image</option></optgroup></select></label><label title="Le visuel posé par-dessus le fond (mélange « écran » : le noir du visuel laisse voir le fond). Piloté par le son de l’appli, le cerf-volant (position, vitesse, orientation, Axel), les notes jouées et la tonalité.">Par-dessus <select id="vizsel"><option value="none">aucun</option><optgroup label="Traces"><option value="sillage">Sillage du cerf-volant</option><option value="paint">Light painting (pinceau, plume)</option></optgroup><optgroup label="Lumière"><option value="halo">Halo du cerf-volant</option><option value="2am">2AM (P. Marzin, d’après I. Quilez)</option></optgroup><optgroup label="Particules"><option value="box">Boîte à particules</option><option value="brown">Champ brownien</option><option value="swarm">Essaim</option><option value="notes">Bouffées de notes</option><option value="grav">Gravité</option><option value="snow">Neige</option></optgroup><optgroup label="Peinture"><option value="ink">Encres</option><option value="liq">Image liquide</option><option value="tear">Image arrachée</option></optgroup><optgroup label="À toi"><option value="custom">Mon shader…</option></optgroup></select></label><label id="vizdl" title="Dosage du visuel par-dessus le fond : 0 = invisible, 1 = plein.">Dosage <input type="range" id="vizdose" min="0" max="1" step=".05" value="1"></label><input type="hidden" id="vizp" value="{}"></div><div id="vizpbox"></div>
+      <div class="mh"><label title="Ce qui est au fond de l’image (zone vidéo, enregistrement, fenêtre projecteur) : la vidéo (avec ou sans les marquages du suivi : bouton ◎ en haut à droite de la vidéo), un effet vidéo (fabriqué à partir de la caméra ou de la vidéo en lecture), ou du noir. Le suivi du cerf-volant continue dans tous les cas.">Fond <select id="vizbg"><option value="video">vidéo</option><option value="black">noir</option><optgroup label="Effets vidéo — temps"><option value="fx:echo">Rémanence</option></optgroup><optgroup label="Effets vidéo — déformations"><option value="fx:kaleido">Kaléidoscope</option><option value="fx:waves">Ondes</option></optgroup><optgroup label="Effets vidéo — couleur et lumière"><option value="fx:edges">Contours lumineux</option><option value="fx:chroma">Couleurs</option><option value="fx:focus">Halo sur l’image</option></optgroup></select></label><label title="Le visuel posé par-dessus le fond (mélange « écran » : le noir du visuel laisse voir le fond). Piloté par le son de l’appli, le cerf-volant (position, vitesse, orientation, Axel), les notes jouées et la tonalité.">Par-dessus <select id="vizsel"><option value="none">aucun</option><optgroup label="Traces"><option value="sillage">Sillage du cerf-volant</option><option value="paint">Light painting (pinceau, plume)</option></optgroup><optgroup label="Lumière"><option value="halo">Halo du cerf-volant</option><option value="2am">2AM (P. Marzin, d’après I. Quilez)</option></optgroup><optgroup label="Particules"><option value="box">Boîte à particules</option><option value="brown">Champ brownien</option><option value="swarm">Essaim</option><option value="notes">Bouffées de notes</option><option value="grav">Gravité</option><option value="snow">Neige</option></optgroup><optgroup label="Peinture"><option value="ink">Encres</option><option value="liq">Image liquide</option><option value="tear">Image arrachée</option></optgroup><optgroup label="À toi"><option value="custom">Mon shader…</option></optgroup></select></label><label id="vizdl" title="Dosage du visuel par-dessus le fond : 0 = invisible, 1 = plein.">Dosage <input type="range" id="vizdose" min="0" max="1" step=".05" value="1"></label><input type="hidden" id="vizp" value="{}"></div><div id="vizpbox"></div>
       <div class="mh"><label title="Résolution du visuel : plus basse, il demande moins à la carte graphique (utile sur téléphone, pour ne pas ralentir le suivi).">Résolution <select id="vizres"><option value="1">pleine</option><option value=".5" selected>moitié</option><option value=".33">tiers</option></select></label><button id="vizclr" style="display:none" title="Efface le dessin du light painting (on repart d’une toile noire).">Effacer le dessin</button><label id="viznl" title="Visuels à particules : nombre de particules (moins = plus léger pour le téléphone)">Particules <select id="vizn"><option value="2000">2 000</option><option value="4000" selected>4 000</option><option value="8000">8 000</option></select></label>
         <button id="vizwin" title="Ouvre une seconde fenêtre qui montre l’image choisie, à placer sur le projecteur (double-clic ou bouton dans cette fenêtre : plein écran). L’appli et ses réglages restent sur cet écran.">Fenêtre projecteur</button></div>
       <div id="vizcbox" style="display:none">
@@ -3826,8 +3826,8 @@ const vizBlend = ov => ov === "paint" ? ["screen", "normal", "multiply"][Math.ro
 const PEN = { last: null, s: null, prog: null, buf: null, mm: null, t: 0 };
 function penDraw(gl, W, H) { const pv = id => vpv("paint", id);
   if (!PEN.prog) { const sh = (t, c) => { const x = gl.createShader(t); gl.shaderSource(x, c); gl.compileShader(x); if (!gl.getShaderParameter(x, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(x)); return x };
-    const pr = gl.createProgram(); gl.attachShader(pr, sh(gl.VERTEX_SHADER, "attribute vec2 p; attribute vec3 c; attribute vec2 e; varying vec3 vc; varying vec2 ve; void main(){ gl_Position = vec4(p, 0., 1.); vc = c; ve = e; }"));
-    gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, "precision mediump float; varying vec3 vc; varying vec2 ve; void main(){ float a = clamp((1. - abs(ve.x))*ve.y + .5, 0., 1.); gl_FragColor = vec4(vc*a, 1.); }"));
+    const pr = gl.createProgram(); gl.attachShader(pr, sh(gl.VERTEX_SHADER, "attribute vec2 p; attribute vec4 c; varying vec4 vc; void main(){ gl_Position = vec4(p, 0., 1.); vc = c; }"));
+    gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, (PEN.dd = !!gl.getExtension("OES_standard_derivatives")) ? "#extension GL_OES_standard_derivatives : enable\nprecision mediump float; varying vec4 vc; void main(){ float a = clamp((1. - abs(vc.a))/max(fwidth(vc.a), 1e-4), 0., 1.); gl_FragColor = vec4(vc.rgb*a, 1.); }" : "precision mediump float; varying vec4 vc; void main(){ gl_FragColor = vec4(vc.rgb, 1.); }"));
     gl.linkProgram(pr); PEN.prog = pr; PEN.buf = gl.createBuffer(); PEN.mm = gl.getExtension("EXT_blend_minmax") }
   const now = performance.now(), dt = Math.min(.1, (now - (PEN.t || now)) / 1000) || .016; PEN.t = now;
   if (!tr.found) { if (now - (PEN.seen || 0) > 400) { PEN.last = null; PEN.s = null } return } PEN.seen = now; // perte brève du suivi : le trait reprend là où il était
@@ -3837,20 +3837,23 @@ function penDraw(gl, W, H) { const pv = id => vpv("paint", id);
   const S = PEN.s; S.x += (rx - S.x) * k; S.y += (ry - S.y) * k; S.c += (Math.cos(2 * th0) - S.c) * k; S.n += (Math.sin(2 * th0) - S.n) * k;
   const th = Math.atan2(S.n, S.c) / 2, L = pv("w") * (.018 + .008 * Math.min(1.5, VIZ.note[1])); let h = [Math.cos(th) * L, Math.sin(th) * L];
   const P0 = PEN.last; if (P0 && h[0] * P0.h[0] + h[1] * P0.h[1] < 0) h = [-h[0], -h[1]];
-  if (!P0) { PEN.last = { x: S.x, y: S.y, h }; return }
+  if (!P0) { PEN.last = { x: S.x, y: S.y, h, col: null }; return }
   const dx = S.x - P0.x, dy = S.y - P0.y, dl = Math.hypot(dx, dy); if (dl < .7 / H && Math.abs(h[0] - P0.h[0]) + Math.abs(h[1] - P0.h[1]) < .3 / H) return; // pas assez bougé
   const sp = srcVal("spd"), key = ((KEYSH % 12) + 12) % 12 / 12, cm = Math.round(pv("col")); let col = cm === 0 ? hueRGB(key + .35 * (S.y * .5 + .5)) : cm === 1 ? hueRGB(.62 - .62 * Math.min(1, sp)) : cm === 2 ? hueRGB(VIZ.note[0] * 2) : [1, 1, 1];
   col = col.map(v => Math.min(1, v * 1.1)); if (pv("ink") > .5 && cm < 3) col = col.map(v => 1 - v * .9); // encre sur papier : on dessine la noirceur (affichée inversée)
-  const hw = (hh) => { const c = dl > 1e-6 ? Math.abs(dx * hh[1] - dy * hh[0]) / dl : Math.hypot(hh[0], hh[1]); return Math.max(.5, c * H / 2) }; // demi-largeur en pixels, pour l’anticrénelage des bords
-  const w0 = hw(P0.h), w1 = hw(h), A = [P0.x + P0.h[0], P0.y + P0.h[1], 1, w0], B = [S.x + h[0], S.y + h[1], 1, w1], C = [S.x - h[0], S.y - h[1], -1, w1], D = [P0.x - P0.h[0], P0.y - P0.h[1], -1, w0];
-  const V = []; for (const q of [A, B, C, A, C, D]) V.push(q[0] / asp, q[1], col[0], col[1], col[2], q[2], q[3]);
+  const A = [P0.x + P0.h[0], P0.y + P0.h[1]], B = [S.x + h[0], S.y + h[1]], C = [S.x - h[0], S.y - h[1]], D = [P0.x - P0.h[0], P0.y - P0.h[1]];
+  // ruban tordu (le bec pivote plus vite qu’il n’avance) : les bords A→B et D→C se croisent en X ; on dessine les deux triangles du nœud au lieu d’un quadrilatère croisé (qui laisserait des trous)
+  const ex = B[0] - A[0], ey = B[1] - A[1], fx = C[0] - D[0], fy = C[1] - D[1], den = ex * fy - ey * fx; let T = null;
+  if (Math.abs(den) > 1e-12) { const gx = D[0] - A[0], gy = D[1] - A[1], u = (gx * fy - gy * fx) / den, v = (gx * ey - gy * ex) / den; if (u > 0 && u < 1 && v > 0 && v < 1) { const X = [A[0] + u * ex, A[1] + u * ey]; T = [A, X, D, X, B, C] } }
+  const tw = !!T; if (!T) T = [A, B, C, A, C, D];
+  const c0 = P0.col || col, cX = c0.map((v, k) => (v + col[k]) / 2), V = []; for (const q of T) { const cc = q === A || q === D ? c0 : q === B || q === C ? col : cX; V.push(q[0] / asp, q[1], cc[0], cc[1], cc[2], tw ? 0 : q === A || q === B ? 1 : -1) } // couleur dégradée d’un bout à l’autre ; dernier nombre : position en travers du ruban (anticrénelage des bords, pas des jonctions)
   gl.useProgram(PEN.prog); gl.bindBuffer(gl.ARRAY_BUFFER, PEN.buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(V), gl.DYNAMIC_DRAW);
-  const ap = gl.getAttribLocation(PEN.prog, "p"), ac = gl.getAttribLocation(PEN.prog, "c"), ae = gl.getAttribLocation(PEN.prog, "e");
-  gl.enableVertexAttribArray(ap); gl.vertexAttribPointer(ap, 2, gl.FLOAT, false, 28, 0); gl.enableVertexAttribArray(ac); gl.vertexAttribPointer(ac, 3, gl.FLOAT, false, 28, 8); gl.enableVertexAttribArray(ae); gl.vertexAttribPointer(ae, 2, gl.FLOAT, false, 28, 20);
+  const ap = gl.getAttribLocation(PEN.prog, "p"), ac = gl.getAttribLocation(PEN.prog, "c");
+  gl.enableVertexAttribArray(ap); gl.vertexAttribPointer(ap, 2, gl.FLOAT, false, 24, 0); gl.enableVertexAttribArray(ac); gl.vertexAttribPointer(ac, 4, gl.FLOAT, false, 24, 8);
   gl.enable(gl.BLEND); if (PEN.mm) { gl.blendEquation(PEN.mm.MAX_EXT); gl.blendFunc(gl.ONE, gl.ONE) } else gl.blendFunc(gl.ONE, gl.ONE); // le trait le plus clair l’emporte (pas de surbrillance aux croisements)
   gl.drawArrays(gl.TRIANGLES, 0, 6); if (PEN.mm) gl.blendEquation(gl.FUNC_ADD); gl.disable(gl.BLEND);
-  gl.disableVertexAttribArray(ap); gl.disableVertexAttribArray(ac); gl.disableVertexAttribArray(ae);
-  PEN.last = { x: S.x, y: S.y, h };
+  gl.disableVertexAttribArray(ap); gl.disableVertexAttribArray(ac);
+  PEN.last = { x: S.x, y: S.y, h, col };
 }
 function vizDraw(R, cv, src, key, pk) { // dessine le shader src dans le moteur R (pk : clé des réglages)
   if (key !== R.key) { R.key = key; R.clr = true; if (!vizBuild(R, src, cv)) return } if (!R.prog) return; const lvl = VIZ.lvl || 0, T = VIZ.t1;
