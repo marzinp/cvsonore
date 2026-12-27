@@ -4,7 +4,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Cerf-volant sonore v5.66</title>
+  <title>Cerf-volant sonore v5.67</title>
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap"
     rel="stylesheet">
   <style>
@@ -329,7 +329,7 @@
 
 <body>
   <main>
-    <h1>Cerf-volant sonore <small style="font-size:.5em;font-weight:400;opacity:.6">v5.66</small></h1>
+    <h1>Cerf-volant sonore <small style="font-size:.5em;font-weight:400;opacity:.6">v5.67</small></h1>
     <p class="sub">Choisissez une source, cliquez les sommets du cerf-volant pour l’identifier, puis écoutez-le jouer.</p>
 
     <div class="layout">
@@ -412,11 +412,11 @@
 </details>
     <details class="sec" data-sec="visuel"><summary><h2>Visuel</h2></summary>
       <div class="mh"><label title="Ce que montre la zone vidéo (et l’enregistrement, et la fenêtre projecteur) : la vidéo et le suivi, le visuel seul, ou le visuel incrusté sur la vidéo. Le suivi du cerf-volant continue dans tous les cas.">Image <select id="vizmode"><option value="video">vidéo et suivi</option><option value="viz">visuel</option><option value="mix">visuel incrusté sur la vidéo</option></select></label>
-        <label title="Le visuel : un shader (programme dessiné par la carte graphique), piloté par le son de l’appli (spectre, volume), le cerf-volant (position, vitesse, orientation, Axel), les notes jouées et la tonalité.">Visuel <select id="vizsel"><option value="2am">2AM (P. Marzin, d’après I. Quilez)</option><option value="halo">Halo du cerf-volant</option><option value="custom">Mon shader…</option></select></label></div>
+        <label title="Le visuel : un shader (programme dessiné par la carte graphique), piloté par le son de l’appli (spectre, volume), le cerf-volant (position, vitesse, orientation, Axel), les notes jouées et la tonalité.">Visuel <select id="vizsel"><option value="2am">2AM (P. Marzin, d’après I. Quilez)</option><option value="sillage">Sillage du cerf-volant</option><option value="halo">Halo du cerf-volant</option><option value="custom">Mon shader…</option></select></label></div>
       <div class="mh"><label title="Résolution du visuel : plus basse, il demande moins à la carte graphique (utile sur téléphone, pour ne pas ralentir le suivi).">Résolution <select id="vizres"><option value="1">pleine</option><option value=".5" selected>moitié</option><option value=".33">tiers</option></select></label>
         <button id="vizwin" title="Ouvre une seconde fenêtre qui montre l’image choisie, à placer sur le projecteur (double-clic ou bouton dans cette fenêtre : plein écran). L’appli et ses réglages restent sur cet écran.">Fenêtre projecteur</button></div>
       <div id="vizcbox" style="display:none">
-        <textarea id="vizcode" spellcheck="false" style="width:100%;box-sizing:border-box;height:220px;font:12px/1.35 ui-monospace,Menlo,Consolas,monospace" title="Code GLSL au format Shadertoy (fonction mainImage) ou avec main() et gl_FragColor. Disponibles : iTime, iResolution, iMouse (position du cerf-volant), iChannel0 (spectre en y = 0,25, forme d’onde en y = 0,75), volume, uKite (x, y, vitesse, orientation), uAxel, uNote (hauteur, intensité), uEvent (compteur d’événements), uKey (tonalité, en douzièmes)."></textarea>
+        <textarea id="vizcode" spellcheck="false" style="width:100%;box-sizing:border-box;height:220px;font:12px/1.35 ui-monospace,Menlo,Consolas,monospace" title="Code GLSL au format Shadertoy (fonction mainImage) ou avec main() et gl_FragColor. Disponibles : iTime, iResolution, iMouse (position du cerf-volant), iChannel0 (spectre en y = 0,25, forme d’onde en y = 0,75), iChannel1 (trajectoire des 2 dernières secondes : 64 points, x et y sur 16 bits en rangée 0, vitesse, orientation et suivi en rangée 1), uPhase (rotation de caméra), volume, uKite (x, y, vitesse, orientation), uAxel, uNote (hauteur, intensité), uEvent (compteur d’événements), uKey (tonalité, en douzièmes)."></textarea>
         <div class="row" style="gap:6px"><button id="vizapply" title="Compile ce code et l’affiche (il est mémorisé sur cet appareil)">Appliquer</button><button id="vizfrom" title="Recopie ici le code du visuel « 2AM », comme point de départ">Partir de 2AM</button></div>
       </div>
       <p class="sub" id="vizmsg" style="margin:4px 0 0;font-size:.85rem"></p>
@@ -3593,7 +3593,8 @@ $("tres").addEventListener("change", () => { if (REF) { REF = null; ref = null; 
    iChannel0 : texture 256 × 2 (spectre en y = 0,25, forme d’onde en y = 0,75), comme Shadertoy ; iMouse = position du cerf-volant (pixels).
    Affiché sur la zone vidéo (seul ou incrusté), recopié dans VIZ.out pour l’enregistrement et la fenêtre projecteur. */
 const VIZ_2AM = `// 2AM — Pierre Marzin, 01/2019 ; adapté d’un shader d’Inigo Quilez (iq/2013)
-// Licence Creative Commons BY-NC-SA 3.0. Dans l’appli : la caméra tourne avec la position du cerf-volant (iMouse).
+// Licence Creative Commons BY-NC-SA 3.0. Dans l’appli : la caméra tourne avec la position gauche-droite du cerf-volant et sa vitesse (uPhase),
+// plonge quand il monte, s’incline avec son orientation ; un Axel fait vriller et embrase les lignes.
 vec3 hash3( float n ) { return fract(sin(vec3(n,n+1.0,n+2.0))*vec3(43758.5453123,22578.1459123,19642.3490423)); }
 vec3 snoise3( in float x ) { float p = floor(x); float f = fract(x); f = f*f*(3.0-2.0*f); return -1.0 + 2.0*mix( hash3(p+0.0), hash3(p+1.0), f ); }
 float freqs[16];
@@ -3620,14 +3621,13 @@ void main() {
   vec2 q = gl_FragCoord.xy/iResolution.xy; vec2 p = -1.0+2.0*q; p.x *= iResolution.x/iResolution.y;
   vec2 mo = iMouse.xy/iResolution.xy; float time = iTime;
   for( int i=0; i<16; i++ ) freqs[i] = clamp( 1.9*pow( texture2D( iChannel0, vec2( 0.05 + 0.5*float(i)/16.0, 0.25 ) ).x, 3.0 ), 0.0, 1.0 );
-  float camSpeed = .5*volume;
   vec3 ta = 0.2*vec3( cos(0.1*time), 0.0, sin(0.07*time) );
-  vec3 ro = vec3(2.0*cos(camSpeed*0.5*time+6.28*mo.x), 0.0, 2.0*sin(camSpeed*0.5*time+6.2831*mo.x) );
-  float roll = 0.25*sin(camSpeed*time);
+  vec3 ro = vec3(2.0*cos(uPhase+6.2831*mo.x), 0.0, 2.0*sin(uPhase+6.2831*mo.x) );
+  float roll = 0.25*sin(2.0*uPhase) + 0.45*sin(uKite.w) + 3.0*uAxel*sin(6.0*iTime);
   vec3 cw = normalize( ta-ro ); vec3 cp = vec3( sin(roll), cos(roll),0.0 ); vec3 cu = normalize( cross(cw,cp) ); vec3 cv = normalize( cross(cu,cw) );
   vec3 rd = normalize( p.x*cu + p.y*cv + 1.2*cw );
-  ro *= 1.0 - .5*freqs[1];
-  vec3 col = castRay( ro, rd, 12.0 ); col = col*col*2.4;
+  ro *= (1.0 - .5*freqs[1])*(1.35 - .7*uKite.y);
+  vec3 col = castRay( ro, rd, 12.0 + 30.0*uAxel ); col = col*col*2.4*(1.0 + 2.0*uAxel);
   col *= smoothstep( 0.0, 4.0, iTime );
   col *= 0.15+0.85*pow( 16.0*q.x*q.y*(1.0-q.x)*(1.0-q.y), 0.15 );
   gl_FragColor = vec4( col, 1.0 );
@@ -3643,21 +3643,47 @@ void mainImage( out vec4 o, in vec2 fc ) {
   col += .04*c*(1. - length(uv)*.6);
   o = vec4(col, 1.);
 }`;
+const VIZ_SILLAGE = `// Sillage : un ruban lumineux qui suit la trajectoire du cerf-volant (2 dernières secondes, iChannel1), plus large quand le vol est vif,
+// coloré par la hauteur et la tonalité, qui pulse sur les notes ; l’Axel fait jaillir des étincelles.
+vec2 P(float i) { vec4 a = texture2D(iChannel1, vec2((i + .5)/64., .25)); return vec2((a.r*65280. + a.g*255.)/65535., (a.b*65280. + a.a*255.)/65535.); }
+vec4 Q(float i) { return texture2D(iChannel1, vec2((i + .5)/64., .75)); }
+void mainImage( out vec4 o, in vec2 fc ) {
+  float asp = iResolution.x/iResolution.y; vec2 uv = fc/iResolution.xy; uv.x *= asp;
+  vec3 col = vec3(0.); vec2 pv = P(0.); pv.x *= asp; float okp = Q(0.).a;
+  for (int k = 1; k < 64; k++) {
+    float i = float(k); vec4 b = Q(i); vec2 cu = P(i); cu.x *= asp;
+    if (b.a > .5 && okp > .5) {
+      vec2 pa = uv - pv, ba = cu - pv; float h = clamp(dot(pa, ba)/max(dot(ba, ba), 1e-7), 0., 1.); float d = length(pa - ba*h);
+      float fresh = i/63., w = (.0025 + .016*b.r)*(1. + .6*uNote.y);
+      vec3 c = .55 + .45*cos(6.2831*(cu.y*.5 + uKey + vec3(0., .33, .67)) + .3*iTime);
+      col = max(col, c*fresh*(.85*exp(-d*d/(w*w)) + .18*exp(-d/(4.*w)))); // la lueur la plus forte, pas la somme (sinon le ruban sature)
+    }
+    pv = cu; okp = b.a;
+  }
+  vec2 hd = P(63.); hd.x *= asp; float dh = length(uv - hd);
+  if (Q(63.).a > .5) {
+    col += vec3(1., .92, .75)*exp(-dh*dh/.0006)*(.4 + uNote.y);
+    float an = atan(uv.y - hd.y, uv.x - hd.x), sp = pow(max(0., sin(an*13. + iTime*25.)), 24.)*exp(-dh*7.);
+    col += vec3(1., .8, .4)*sp*uAxel*2.5;
+  }
+  col += .03*vec3(.2, .3, .5)*(1. + volume);
+  o = vec4(col, 1.);
+}`;
 const VIZ = { gl: null, prog: null, tex: null, t0: 0, note: [0, 0], ev: 0, out: document.createElement("canvas"), an: null, fb: new Uint8Array(256), wb: new Uint8Array(256), tx: new Uint8Array(512), win: null, key: "" };
 const vizOn = () => $("vizmode").value !== "video";
-function vizSrc() { const v = $("vizsel").value; if (v === "halo") return VIZ_HALO; if (v === "custom") { let c = ""; try { c = localStorage.getItem("cvs_vizcode") || "" } catch (e) { } return c || VIZ_HALO } return VIZ_2AM }
+function vizSrc() { const v = $("vizsel").value; if (v === "halo") return VIZ_HALO; if (v === "sillage") return VIZ_SILLAGE; if (v === "custom") { let c = ""; try { c = localStorage.getItem("cvs_vizcode") || "" } catch (e) { } return c || VIZ_HALO } return VIZ_2AM }
 function vizBuild() { // compile le visuel choisi
   const cv = $("viz"); if (!VIZ.gl) { VIZ.gl = cv.getContext("webgl", { preserveDrawingBuffer: true, antialias: false }); if (!VIZ.gl) { $("vizmsg").textContent = "Ce navigateur ne permet pas les shaders (WebGL absent)."; return false }
     const gl = VIZ.gl, b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
-    VIZ.tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, VIZ.tex); ["TEXTURE_MIN_FILTER", "TEXTURE_MAG_FILTER"].forEach(k => gl.texParameteri(gl.TEXTURE_2D, gl[k], gl.NEAREST)); ["TEXTURE_WRAP_S", "TEXTURE_WRAP_T"].forEach(k => gl.texParameteri(gl.TEXTURE_2D, gl[k], gl.CLAMP_TO_EDGE)) }
+    const mk = () => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); ["TEXTURE_MIN_FILTER", "TEXTURE_MAG_FILTER"].forEach(k => gl.texParameteri(gl.TEXTURE_2D, gl[k], gl.NEAREST)); ["TEXTURE_WRAP_S", "TEXTURE_WRAP_T"].forEach(k => gl.texParameteri(gl.TEXTURE_2D, gl[k], gl.CLAMP_TO_EDGE)); return t }; VIZ.tex = mk(); VIZ.tex1 = mk() }
   const gl = VIZ.gl, src = vizSrc();
-  let code = src.split("\n").filter(l => !/^\s*precision\s/.test(l) && !/^\s*varying\s/.test(l) && !/^\s*uniform\s+\w+\s+(iTime|iResolution|iMouse|iChannel0|volume|iFrame|iTimeDelta|uKite|uAxel|uNote|uEvent|uKey)\b/.test(l)).join("\n");
+  let code = src.split("\n").filter(l => !/^\s*precision\s/.test(l) && !/^\s*varying\s/.test(l) && !/^\s*uniform\s+\w+\s+(iTime|iResolution|iMouse|iChannel0|iChannel1|volume|iFrame|iTimeDelta|uKite|uAxel|uNote|uEvent|uKey|uPhase)\b/.test(l)).join("\n");
   if (/mainImage/.test(code) && !/void\s+main\s*\(/.test(code)) code += "\nvoid main(){ vec4 c = vec4(0.); mainImage(c, gl_FragCoord.xy); gl_FragColor = vec4(c.rgb, 1.); }";
-  const head = "precision highp float;\nuniform vec3 iResolution; uniform float iTime; uniform vec4 iMouse; uniform sampler2D iChannel0; uniform float volume; uniform vec4 uKite; uniform float uAxel; uniform vec2 uNote; uniform float uEvent; uniform float uKey;\n#define texture texture2D\n";
+  const head = "precision highp float;\nuniform vec3 iResolution; uniform float iTime; uniform vec4 iMouse; uniform sampler2D iChannel0; uniform sampler2D iChannel1; uniform float volume; uniform vec4 uKite; uniform float uAxel; uniform vec2 uNote; uniform float uEvent; uniform float uKey; uniform float uPhase;\n#define texture texture2D\n";
   const sh = (t, c) => { const x = gl.createShader(t); gl.shaderSource(x, c); gl.compileShader(x); if (!gl.getShaderParameter(x, gl.COMPILE_STATUS)) { const e = gl.getShaderInfoLog(x); gl.deleteShader(x); throw new Error(e) } return x };
   try { const vs = sh(gl.VERTEX_SHADER, "attribute vec2 a; void main(){ gl_Position = vec4(a, 0., 1.); }"), fs = sh(gl.FRAGMENT_SHADER, head + code), pr = gl.createProgram();
     gl.attachShader(pr, vs); gl.attachShader(pr, fs); gl.linkProgram(pr); if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(pr));
-    if (VIZ.prog) gl.deleteProgram(VIZ.prog); VIZ.prog = pr; VIZ.loc = {}; ["iResolution", "iTime", "iMouse", "iChannel0", "volume", "uKite", "uAxel", "uNote", "uEvent", "uKey"].forEach(n => VIZ.loc[n] = gl.getUniformLocation(pr, n));
+    if (VIZ.prog) gl.deleteProgram(VIZ.prog); VIZ.prog = pr; VIZ.loc = {}; ["iResolution", "iTime", "iMouse", "iChannel0", "iChannel1", "volume", "uKite", "uAxel", "uNote", "uEvent", "uKey", "uPhase"].forEach(n => VIZ.loc[n] = gl.getUniformLocation(pr, n));
     const al = gl.getAttribLocation(pr, "a"); gl.enableVertexAttribArray(al); gl.vertexAttribPointer(al, 2, gl.FLOAT, false, 0, 0); VIZ.t0 = performance.now(); $("vizmsg").textContent = ""; return true }
   catch (e) { const L = String(e.message || e).split("\n").filter(Boolean).slice(0, 4).map(l => l.replace(/ERROR: 0:(\d+)/, (m, n) => "erreur ligne " + Math.max(1, n - 3))); $("vizmsg").textContent = "Le shader ne compile pas : " + L.join(" — "); return false }
 }
@@ -3670,9 +3696,18 @@ function vizFrame() { // une image du visuel (appelée à chaque image de la pag
   if (ac && master && !VIZ.an) { VIZ.an = ac.createAnalyser(); VIZ.an.fftSize = 512; VIZ.an.smoothingTimeConstant = .8; master.connect(VIZ.an) }
   let lvl = 0; if (VIZ.an) { VIZ.an.getByteFrequencyData(VIZ.fb); VIZ.an.getByteTimeDomainData(VIZ.wb); let s2 = 0; for (let i = 0; i < 256; i++) { const x = (VIZ.wb[i] - 128) / 128; s2 += x * x } lvl = Math.sqrt(s2 / 256) }
   VIZ.tx.set(VIZ.fb, 0); VIZ.tx.set(VIZ.wb, 256);
+  { // trajectoire des 2 dernières secondes : 64 points (x, y sur 16 bits ; vitesse, orientation, suivi)
+    const now = performance.now(), H = VIZ.trail || (VIZ.trail = []); H.push([now, tr.found ? tr.x : NaN, tr.found ? 1 - tr.y : NaN, srcVal("spd"), tr.ang || 0]); while (H.length > 2 && now - H[1][0] > 2200) H.shift();
+    const T = VIZ.t1 || (VIZ.t1 = new Uint8Array(64 * 2 * 4)); let j = 0;
+    for (let i = 0; i < 64; i++) { const t = now - 2000 + i * 2000 / 63; while (j < H.length - 1 && H[j + 1][0] <= t) j++; const h = H[j], ok = h && h[0] <= t + 60 && isFinite(h[1]);
+      const x = ok ? Math.round(cl(h[1]) * 65535) : 0, y = ok ? Math.round(cl(h[2]) * 65535) : 0, o = i * 4, o2 = 256 + i * 4;
+      T[o] = x >> 8; T[o + 1] = x & 255; T[o + 2] = y >> 8; T[o + 3] = y & 255; T[o2] = ok ? Math.round(cl(h[3]) * 255) : 0; T[o2 + 1] = 0; T[o2 + 2] = ok ? Math.round(((h[4] % 6.2832) + 6.2832) % 6.2832 / 6.2832 * 255) : 0; T[o2 + 3] = ok ? 255 : 0 }
+    gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, VIZ.tex1); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 64, 2, 0, gl.RGBA, gl.UNSIGNED_BYTE, T); gl.activeTexture(gl.TEXTURE0);
+    const dt = Math.min(.1, (now - (VIZ.lt || now)) / 1000); VIZ.lt = now; VIZ.ph = (VIZ.ph || 0) + dt * (.12 + .25 * Math.pow(lvl, .6) + .9 * srcVal("spd")); // phase de la caméra : avance avec le son et la vitesse du cerf-volant
+  }
   gl.bindTexture(gl.TEXTURE_2D, VIZ.tex); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); gl.texImage2D(gl.TEXTURE_2D, 0, gl.LUMINANCE, 256, 2, 0, gl.LUMINANCE, gl.UNSIGNED_BYTE, VIZ.tx);
   const L = VIZ.loc, kx = tr.found ? tr.x : .5, ky = tr.found ? 1 - tr.y : .5; gl.useProgram(VIZ.prog);
-  gl.uniform3f(L.iResolution, W, H, 1); gl.uniform1f(L.iTime, (performance.now() - VIZ.t0) / 1000); gl.uniform4f(L.iMouse, kx * W, ky * H, 0, 0); gl.uniform1i(L.iChannel0, 0);
+  gl.uniform3f(L.iResolution, W, H, 1); gl.uniform1f(L.iTime, (performance.now() - VIZ.t0) / 1000); gl.uniform4f(L.iMouse, kx * W, ky * H, 0, 0); gl.uniform1i(L.iChannel0, 0); gl.uniform1i(L.iChannel1, 1); gl.uniform1f(L.uPhase, VIZ.ph || 0);
   gl.uniform1f(L.volume, .2 + Math.pow(lvl, .6)); gl.uniform4f(L.uKite, kx, ky, srcVal("spd"), tr.ang || 0); gl.uniform1f(L.uAxel, AX.v); gl.uniform2f(L.uNote, VIZ.note[0], VIZ.note[1]); gl.uniform1f(L.uEvent, VIZ.ev); gl.uniform1f(L.uKey, ((KEYSH % 12) + 12) % 12 / 12);
   gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); VIZ.note[1] *= .94;
   if (recM || (VIZ.win && !VIZ.win.closed)) { const o = VIZ.out, c = $("c"), ow = c.width || 1280, oh = c.height || 720; if (o.width !== ow || o.height !== oh) { o.width = ow; o.height = oh } const g = o.getContext("2d"); // image de sortie : enregistrement, projecteur
