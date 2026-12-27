@@ -4,7 +4,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Cerf-volant sonore v5.68</title>
+  <title>Cerf-volant sonore v5.69</title>
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap"
     rel="stylesheet">
   <style>
@@ -329,7 +329,7 @@
 
 <body>
   <main>
-    <h1>Cerf-volant sonore <small style="font-size:.5em;font-weight:400;opacity:.6">v5.68</small></h1>
+    <h1>Cerf-volant sonore <small style="font-size:.5em;font-weight:400;opacity:.6">v5.69</small></h1>
     <p class="sub">Choisissez une source, cliquez les sommets du cerf-volant pour l’identifier, puis écoutez-le jouer.</p>
 
     <div class="layout">
@@ -1170,8 +1170,9 @@
         }
         case "autoGo": if (tr.autoS) tr.autoS.t0 = NOW; return;
         case "bgBegin": AN.BS = []; reply(); return;
-        case "bgFrame": AN.BS.push(data); return;
+        case "bgFrame": if (AN.BS) AN.BS.push(data); return;
         case "bgEnd": { // vidéo enregistrée : les 20 échantillons de chaque pixel viennent de 20 images réparties sur toute la vidéo
+          if (!AN.BS || AN.BS.length < NS || AN.BS.some(b => !b || b.length < AN.w * AN.h * 4)) { AN.BS = null; anGrab(data); bgSnapshot(null); reply(); return } // apprentissage interrompu ou incomplet : fond pris sur l’image courante
           const S2 = AN.BS, M = AN.w * AN.h; vbAlloc(); const B = AN.B, col = new Uint8Array(NS), mid = NS >> 1;
           for (let i = 0; i < M; i++) {
             for (let k = 0; k < NS; k++) vbSet(i, k, S2[k][i * 4], S2[k][i * 4 + 1], S2[k][i * 4 + 2]);
@@ -1544,6 +1545,7 @@
     }
     async function bgFromVideo() { // vidéo enregistrée : 20 images réparties sur toute la vidéo, envoyées au fil de calcul (fond ViBe)
       const dur = vid.duration; if (vid.srcObject || !isFinite(dur) || dur < 2) return false;
+      if (AV.learning) return true; // un apprentissage est déjà en cours (double déclenchement) : on ne le relance pas
       const t0 = vid.currentTime, NS = 20;
       AV.frz = document.createElement("canvas"); AV.frz.width = cv.width; AV.frz.height = cv.height; AV.frz.getContext("2d").drawImage(cv, 0, 0); AV.learning = true; // l’image reste figée à l’écran pendant les allers-retours dans la vidéo
       try {
