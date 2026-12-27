@@ -4,7 +4,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Cerf-volant sonore v5.65</title>
+  <title>Cerf-volant sonore v5.66</title>
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap"
     rel="stylesheet">
   <style>
@@ -329,7 +329,7 @@
 
 <body>
   <main>
-    <h1>Cerf-volant sonore <small style="font-size:.5em;font-weight:400;opacity:.6">v5.65</small></h1>
+    <h1>Cerf-volant sonore <small style="font-size:.5em;font-weight:400;opacity:.6">v5.66</small></h1>
     <p class="sub">Choisissez une source, cliquez les sommets du cerf-volant pour l’identifier, puis écoutez-le jouer.</p>
 
     <div class="layout">
@@ -1605,8 +1605,11 @@
     }
     const MVINFO = () => (tr.found && tr.blur ? " · image floue (pose gelée)" : "") + (tr.prov ? " · suivi provisoire" : "") + ((!tr.found || tr.prov) && tr.why ? " · reprise : " + tr.why : "") + (tr.found && !tr.prov ? " · pose : " + ({ coins: "coins", axes: "axes principaux", centre: "centre seul" }[tr.mode] || "–") + " · inclinaison " + Math.round(tr.tilt * 57.3) + "° (tangage " + Math.round(tr.pitch * 57.3) + "°, lacet " + Math.round(tr.yaw * 57.3) + "°)" + (tr.mode === "coins" && tr.back ? " · vu de dos" : "") + " · score " + (tr.sc || 0).toFixed(2) : "") + (AV.res && AV.res.an && AV.res.an.ready ? " · lumière ×" + AV.res.an.gain.toFixed(2) + (AV.res.an.sx || AV.res.an.sy ? " · tremblement " + AV.res.an.sx + "," + AV.res.an.sy + " px" : "") + " · taches " + (tr.nb || 0) : "");
 
-    function loop() {
-      requestAnimationFrame(loop);
+    function loop() { rafLast = performance.now(); requestAnimationFrame(loop); step() }
+    window.cvsStep = () => { if (performance.now() - rafLast > 120) step() }; // relais quand la fenêtre est cachée (Chrome n’anime plus une fenêtre recouverte : fenêtre projecteur par-dessus…)
+    setInterval(() => { try { window.cvsStep() } catch (e) { } }, 40);
+    let rafLast = 0;
+    function step() {
       if (!mask) return;
       if (AV.learning && AV.frz) { ctx.drawImage(AV.frz, 0, 0); return }
       if (vid.srcObject) {
@@ -3676,7 +3679,9 @@ function vizFrame() { // une image du visuel (appelée à chaque image de la pag
     if ($("vizmode").value === "mix") { g.globalCompositeOperation = "source-over"; g.drawImage(c, 0, 0, ow, oh); g.globalCompositeOperation = "screen" } else { g.globalCompositeOperation = "source-over"; g.fillStyle = "#000"; g.fillRect(0, 0, ow, oh) }
     g.drawImage(cv, 0, 0, ow, oh); g.globalCompositeOperation = "source-over" }
 }
-(function vizLoop() { try { vizFrame() } catch (e) { } requestAnimationFrame(vizLoop) })();
+(function vizLoop() { VIZ.rafT = performance.now(); try { vizFrame() } catch (e) { } requestAnimationFrame(vizLoop) })();
+window.cvsVizStep = () => { if (performance.now() - (VIZ.rafT || 0) > 120) try { vizFrame() } catch (e) { } }; // même relais pour le visuel
+setInterval(() => window.cvsVizStep(), 40);
 { // réglages du visuel
   const showC = () => { $("vizcbox").style.display = $("vizsel").value === "custom" ? "" : "none" }; showC();
   try { $("vizcode").value = localStorage.getItem("cvs_vizcode") || VIZ_HALO } catch (e) { $("vizcode").value = VIZ_HALO }
@@ -3688,6 +3693,7 @@ function vizFrame() { // une image du visuel (appelée à chaque image de la pag
     VIZ.win = w; w.document.write('<!doctype html><title>Cerf-volant sonore — projecteur</title><style>html,body{margin:0;height:100%;background:#000;overflow:hidden}video{width:100%;height:100%;object-fit:contain;display:block}button{position:fixed;right:10px;top:10px;opacity:.5;font-size:16px}body:fullscreen button{display:none}</style><video autoplay muted playsinline></video><button>Plein écran</button>');
     w.document.close(); const vid2 = w.document.querySelector("video"), fs = () => (w.document.body.requestFullscreen || w.document.body.webkitRequestFullscreen || (() => { })).call(w.document.body);
     w.document.querySelector("button").onclick = fs; vid2.ondblclick = fs;
+    const pump = () => { try { if (window.cvsStep) window.cvsStep(); if (window.cvsVizStep) window.cvsVizStep() } catch (e) { } if (!w.closed) w.requestAnimationFrame(pump) }; w.requestAnimationFrame(pump); // si l’appli est recouverte, c’est la fenêtre projecteur qui fait avancer le suivi et le visuel
     const feed = () => { const src = vizOn() ? VIZ.out : $("c"); if (VIZ.feedSrc === src) return; VIZ.feedSrc = src; try { vid2.srcObject = src.captureStream(30) } catch (e) { } };
     feed(); VIZ.feedT = setInterval(() => { if (w.closed) { clearInterval(VIZ.feedT); VIZ.win = null; VIZ.feedSrc = null; return } feed() }, 500);
   });
