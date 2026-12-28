@@ -4,7 +4,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Cerf-volant sonore v5.83</title>
+  <title>Cerf-volant sonore v5.84</title>
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap"
     rel="stylesheet">
   <style>
@@ -329,7 +329,7 @@
 
 <body>
   <main>
-    <h1>Cerf-volant sonore <small style="font-size:.5em;font-weight:400;opacity:.6">v5.83</small></h1>
+    <h1>Cerf-volant sonore <small style="font-size:.5em;font-weight:400;opacity:.6">v5.84</small></h1>
     <p class="sub">Choisissez une source, cliquez les sommets du cerf-volant pour l’identifier, puis écoutez-le jouer.</p>
 
     <div class="layout">
@@ -4103,7 +4103,7 @@ function inkFrame(mode) { mode = mode || "ink";
   const hasSrc = liq || pv("pp") > 0 ? inkSrc() : false, m = liq ? 0 : pv("mat"); // m : matière (0 encre fluide → 1 pâte épaisse)
   if (I.mode !== mode || VIZ.clrReq) { const first = I.mode !== mode; I.mode = mode; VIZ.clrReq = false; inkClear(); I.ns = now + 600;
     if (liq) { if (hasSrc) inkPass("relax", I.dye.w, (u, tex, gl) => { tex("uT", I.dye.r.t); tex("uS", I.src); gl.uniform1f(u.uK, 1) }), I.dye.swap() } // on part de l’image
-    else if (first) [[.27, .68], [.73, .7], [.3, .3], [.7, .32]].forEach((q, k) => inkSpawn(q[0] + (Math.random() - .5) * .06, q[1] + (Math.random() - .5) * .06, [0, 1, 2, m < .45 ? 5 : 3][k], now + k * 900, 1, mode)) } // premières taches, l’une après l’autre
+    else if (first) [[.37, .62], [.63, .63], [.38, .38], [.62, .37]].forEach((q, k) => inkSpawn(q[0] + (Math.random() - .5) * .05, q[1] + (Math.random() - .5) * .05, [0, 1, 2, m < .45 ? 5 : 3][k], now + k * 900, 1, mode)) } // premières taches, l’une après l’autre
   const K = tr.found ? [tr.x, 1 - tr.y] : null; if (K && I.kp) { I.kv[0] += ((K[0] - I.kp[0]) / dt - I.kv[0]) * .35; I.kv[1] += ((K[1] - I.kp[1]) / dt - I.kv[1]) * .35 } else I.kv = [0, 0]; I.kp = K;
   if (K && Math.hypot(I.kv[0], I.kv[1]) > .01) { const fx = I.kv[0] * I.sw * 1.6 * pv("f"), fy = I.kv[1] * I.sh * 1.6 * pv("f"), r2 = Math.pow(pv("r"), 2);
     inkSplat(I.vel, K[0], K[1], [fx * (1 - .7 * m), fy * (1 - .7 * m), 0], (liq ? .0012 : .0025 - .0009 * m) * r2); // le cerf-volant pousse le fluide
@@ -4111,7 +4111,7 @@ function inkFrame(mode) { mode = mode || "ink";
   if (VIZ.ev !== I.ev) { I.ev = VIZ.ev; if (pv("ev") > .5) { const q = K || [.5, .5];
     if (liq) for (let k = 0; k < 6; k++) { const a = k / 6 * 6.2832, x = q[0] + .08 * Math.cos(a) * H / W, y = q[1] + .08 * Math.sin(a); inkSplat(I.vel, x, y, [-Math.sin(a) * I.sh * 1.2, Math.cos(a) * I.sh * 1.2, 0], .004) } // grand remous
     else inkSpawn(q[0], q[1], pigPick(m), now, .5, mode) } }
-  if (!liq) { if (pv("pm") > 0 && Math.random() < pv("pm") / 60 * dt) inkSpawn(.1 + .8 * Math.random(), .12 + .76 * Math.random(), pigPick(m), now, 1, mode); // taches au hasard
+  if (!liq) { if (pv("pm") > 0 && Math.random() < pv("pm") / 60 * dt) inkSpawn(.5 + (Math.random() + Math.random() - 1) * .32, .5 + (Math.random() + Math.random() - 1) * .3, pigPick(m), now, 1, mode); // taches au hasard, plutôt vers le centre
     I.sp = I.sp.filter(q => { if (now < q.t0) return true; const a = Math.min(1, dt * 1000 / q.d); inkDab(q.x, q.y, q.c, q.r, .6 * a, m); return now - q.t0 < q.d }) } // une tache est déposée peu à peu
   const vt = pv("vt") * (1 - m); if (vt > 0) { inkPass("curl", I.curl, (u, tex) => tex("uV", I.vel.r.t)); inkPass("vort", I.vel.w, (u, tex, gl) => { tex("uV", I.vel.r.t); tex("uC", I.curl.t); gl.uniform1f(u.uCurl, 25 * vt); gl.uniform1f(u.uDt, dt) }); I.vel.swap() }
   inkPass("div", I.div, (u, tex) => tex("uV", I.vel.r.t));
