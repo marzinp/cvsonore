@@ -4,7 +4,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Cerf-volant sonore v5.91</title>
+  <title>Cerf-volant sonore v5.92</title>
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap"
     rel="stylesheet">
   <style>
@@ -329,7 +329,7 @@
 
 <body>
   <main>
-    <h1>Cerf-volant sonore <small style="font-size:.5em;font-weight:400;opacity:.6">v5.91</small></h1>
+    <h1>Cerf-volant sonore <small style="font-size:.5em;font-weight:400;opacity:.6">v5.92</small></h1>
     <p class="sub">Choisissez une source, cliquez les sommets du cerf-volant pour l’identifier, puis écoutez-le jouer.</p>
 
     <div class="layout">
@@ -4140,7 +4140,7 @@ function inkInit(W, H) { const gl = VIZ.gl, I = INK; I.ok = false; I.fail = "";
       impasto: "uniform sampler2D uT, uS; uniform vec2 uTd; uniform float uK, uP; void main(){ vec4 d = texture2D(uT, vUv); float h = d.a, hx = texture2D(uT, vUv + vec2(uTd.x, 0.)).a - texture2D(uT, vUv - vec2(uTd.x, 0.)).a, hy = texture2D(uT, vUv + vec2(0., uTd.y)).a - texture2D(uT, vUv - vec2(0., uTd.y)).a; vec3 n = normalize(vec3(-hx*uK*25., -hy*uK*25., 1.)), L = normalize(vec3(-.45, .6, .75)); float dif = clamp(dot(n, L), 0., 1.), cov = smoothstep(0., .06, h); float spec = pow(clamp(dot(reflect(-L, n), vec3(0., 0., 1.)), 0., 1.), 28.)*.5*min(uK, 1.5)*smoothstep(.03, .2, h); vec2 f = gl_FragCoord.xy; float wv = sin(f.x*1.7)*sin(f.y*1.7), g = fract(sin(dot(floor(f*.7), vec2(12.9898, 78.233)))*43758.5453); vec3 toile = mix(vec3(.94, .92, .88)*(.95 + .04*wv + .03*g), texture2D(uS, vUv).rgb, uP); vec3 pc = d.rgb/max(h, 1e-3); vec3 col = mix(toile, pc, cov)*mix(1., .5 + .7*dif, min(1., uK)*cov) + spec; gl_FragColor = vec4(col, 1.); }",
       buoy: "uniform sampler2D uV, uD; uniform float uB, uDt; void main(){ vec2 v = texture2D(uV, vUv).xy; v.y += uB*min(texture2D(uD, vUv).a, 2.)*uDt; gl_FragColor = vec4(v, 0., 1.); }",
       smk: "uniform sampler2D uT, uS; uniform float uP, uK; void main(){ vec4 d = texture2D(uT, vUv); float a = 1. - exp(-max(d.a, 0.)*uK); vec3 c = d.rgb/max(d.a, 1e-3); gl_FragColor = vec4(mix(texture2D(uS, vUv).rgb*uP, c, a), 1.); }",
-      stamp: "uniform sampler2D uT, uS; uniform vec2 uPt; uniform float uR, uAsp, uO; void main(){ vec2 p = vUv - uPt; p.x *= uAsp; float w = smoothstep(uR, uR*.5, length(p))*uO; vec4 b = texture2D(uT, vUv); gl_FragColor = vec4(mix(b.rgb, texture2D(uS, vUv).rgb, w), max(b.a, w)); }",
+      stamp: "uniform sampler2D uT, uS; uniform vec2 uPt; uniform float uR, uAsp, uO; void main(){ vec2 p = vUv - uPt; p.x *= uAsp; float w = smoothstep(uR, uR*.5, length(p))*uO; vec4 b = texture2D(uT, vUv); float na = w + b.a*(1. - w); gl_FragColor = vec4((texture2D(uS, vUv).rgb*w + b.rgb*b.a*(1. - w))/max(na, 1e-4), na); }",
       chfade: "uniform sampler2D uT; uniform float uK; void main(){ vec4 b = texture2D(uT, vUv); gl_FragColor = vec4(b.rgb, b.a*uK); }",
       chshow: "uniform sampler2D uT, uS; uniform float uO; void main(){ vec4 b = texture2D(uT, vUv); gl_FragColor = vec4(mix(texture2D(uS, vUv).rgb, b.rgb, b.a*uO), 1.); }",
       cpy: "uniform sampler2D uS; void main(){ gl_FragColor = vec4(texture2D(uS, vUv).rgb, 1.); }",
